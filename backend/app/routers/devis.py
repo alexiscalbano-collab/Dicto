@@ -1,13 +1,26 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import Utilisateur
 from app.security import utilisateur_courant
-from app.services import llm, rag, transcription
+from app.services import devis as redaction
+from app.services import llm, transcription
 
 router = APIRouter(prefix="/devis", tags=["Devis"])
+
+
+class Demande(BaseModel):
+    transcription: str = Field(min_length=5, max_length=8000)
+
+
+class Source(BaseModel):
+    document_id: str
+    nom: str
+    extrait: str
 
 
 class Ligne(BaseModel):
@@ -15,18 +28,35 @@ class Ligne(BaseModel):
     quantite: float
     unite: str
     prix_unitaire: float
-    source: str | None = None
+    total_ht: float
+    statut: Literal["ok", "a_verifier", "a_completer"]
+    remarque: str | None = None
+    source: Source | None = None
 
 
-class DevisGenere(BaseModel):
+class Suggestion(BaseModel):
+    libelle: str
+    raison: str
+
+
+class DevisPropose(BaseModel):
     titre: str
+    client: str
+    adresse: str
     lignes: list[Ligne]
-    suggestions: list[Ligne] = []
-    taux_tva: float = 10.0
+    suggestions: list[Suggestion]
+    taux_tva: float
+    total_ht: float
+    total_tva: float
+    total_ttc: float
+    a_revoir: int
+    moteur: str
 
 
-class Demande(BaseModel):
-    transcription: str
+class EtatMoteur(BaseModel):
+    disponible: bool
+    moteur: str
+    message: str | None = None
 
 
 AUDIO_MAX_MO = 25
@@ -44,17 +74,11 @@ FORMATS_AUDIO = {
 }
 
 
-class EtatTranscription(BaseModel):
-    disponible: bool
-    moteur: str
-    message: str | None = None
-
-
-@router.get("/transcription/etat", response_model=EtatTranscription)
+@router.get("/transcription/etat", response_model=EtatMoteur)
 def etat_transcription(user: Utilisateur = Depends(utilisateur_courant)):
     """Le moteur de dictée est-il prêt ? (sinon, message qui dit quoi installer)"""
     e = transcription.etat()
-    return EtatTranscription(disponible=e.disponible, moteur=e.moteur, message=e.message)
+    return EtatMoteur(disponible=e.disponible, moteur=e.moteur, message=e.message)
 
 
 @router.post("/transcrire")
@@ -78,7 +102,19 @@ def transcrire(audio: UploadFile, user: Utilisateur = Depends(utilisateur_couran
     return {"transcription": texte}
 
 
-@router.post("/generer", response_model=DevisGenere)
+@router.get("/generation/etat", response_model=EtatMoteur)
+def etat_generation(user: Utilisateur = Depends(utilisateur_courant)):
+    """Le moteur de rédaction est-il prêt ? (sinon, message qui dit quoi faire)"""
+    disponible, moteur, message = llm.etat()
+    return EtatMoteur(disponible=disponible, moteur=moteur, message=message)
+
+
+@router.post("/generer", response_model=DevisPropose)
 def generer(demande: Demande, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
-    contexte = rag.rechercher(db, user.entreprise_id, demande.transcription, k=8)
-    return llm.generer_devis(demande.transcription, contexte)
+    """Brouillon de devis : lignes rédigées par l'IA, prix vérifiés dans les documents, totaux calculés."""
+    try:
+        return redaction.rediger(db, user.entreprise_id, demande.transcription)
+    except llm.LLMIndisponible as e:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e))
+    except llm.ReponseInvalide:
+        raise HTTPException(502, "L'IA a mal répondu. Réessayez.")
