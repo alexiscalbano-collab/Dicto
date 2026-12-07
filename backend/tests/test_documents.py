@@ -198,3 +198,18 @@ def test_suppression_du_compte_efface_les_fichiers(client):
     assert list(Path(settings.dossier_documents).rglob(f"{doc['id']}*"))
     client.request("DELETE", "/compte", json={"mot_de_passe": MDP, "confirmation": "SUPPRIMER"}, headers=auth(token))
     assert not list(Path(settings.dossier_documents).rglob(f"{doc['id']}*"))
+
+
+# ---------- Robustesse ----------
+
+def test_erreur_inattendue_de_lecture_ne_fait_pas_planter(client, monkeypatch):
+    from app.services import extraction
+
+    def plante(*_):
+        raise ImportError("librairie absente")
+
+    monkeypatch.setattr(extraction, "extraire_texte", plante)
+    token = inscrire(client)
+    r = envoyer(client, token, "cgv.docx", docx_(), "legal")
+    assert r.status_code == 201
+    assert r.json()["statut"] == "erreur" and "Lecture impossible" in r.json()["message"]
