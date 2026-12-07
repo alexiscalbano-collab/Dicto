@@ -123,13 +123,3 @@ def appeler_json(systeme: str, message: str, schema: dict) -> dict:
         except json.JSONDecodeError:
             pass
     raise ReponseInvalide("Le modèle n'a pas répondu au bon format.")
-
-
-def _contexte_texte(contexte: list[dict]) -> str:
-    return "\n\n".join(f"[{c.get('nom')}]\n{c.get('contenu')}" for c in contexte)
-
-
-def repondre(question: str, contexte: list[dict]) -> dict:
-    systeme = "Réponds en français, court, uniquement à partir des documents fournis. Cite la source."
-    message = f"Documents :\n{_contexte_texte(contexte)}\n\nQuestion : {question}"
-    return {"reponse": appeler(systeme, message), "sources": [c.get("nom") for c in contexte]}
