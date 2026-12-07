@@ -370,9 +370,15 @@ def envoyer(devis_id: uuid.UUID, data: Envoi, user: Utilisateur = Depends(utilis
         f"Cordialement,\n{nom}"
     )
     piece = (_nom_fichier(d), _pdf(d), "application/pdf")
-    email.envoyer(str(data.email), f"Devis {d.numero} – {nom}", corps, pieces_jointes=[piece], repondre_a=repondre_a)
+    try:
+        email.envoyer(str(data.email), f"Devis {d.numero} – {nom}", corps, pieces_jointes=[piece], repondre_a=repondre_a)
+    except email.EnvoiImpossible as e:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(e))
     if data.copie and user.email.lower() != str(data.email).lower():
-        email.envoyer(user.email, f"[Copie] Devis {d.numero} envoyé à {data.email}", corps, pieces_jointes=[piece])
+        try:
+            email.envoyer(user.email, f"[Copie] Devis {d.numero} envoyé à {data.email}", corps, pieces_jointes=[piece])
+        except email.EnvoiImpossible:
+            pass  # le devis est parti chez le client : la copie manquée ne doit pas annuler l'envoi
     envois.echec(cle)  # compte l'envoi dans la limite horaire
 
     d.client_email = str(data.email)

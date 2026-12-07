@@ -12,6 +12,10 @@ from app.config import settings
 log = logging.getLogger("dicto.email")
 
 
+class EnvoiImpossible(Exception):
+    """Le serveur d'e-mails a refusé ou n'a pas répondu (message lisible, sans détail technique sensible)."""
+
+
 def envoyer(
     destinataire: str,
     sujet: str,
@@ -41,11 +45,23 @@ def envoyer(
     for nom, contenu, type_mime in pieces_jointes:
         principal, secondaire = type_mime.split("/", 1)
         msg.add_attachment(contenu, maintype=principal, subtype=secondaire, filename=nom)
-    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
-        smtp.starttls()
-        if settings.smtp_utilisateur:
-            smtp.login(settings.smtp_utilisateur, settings.smtp_mot_de_passe)
-        smtp.send_message(msg)
+    try:
+        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as smtp:
+            smtp.starttls()
+            if settings.smtp_utilisateur:
+                smtp.login(settings.smtp_utilisateur, settings.smtp_mot_de_passe)
+            smtp.send_message(msg)
+    except smtplib.SMTPAuthenticationError:
+        log.error("SMTP : identifiants refusés")
+        raise EnvoiImpossible("Le serveur d'e-mails refuse les identifiants (SMTP_UTILISATEUR / SMTP_MOT_DE_PASSE).")
+    except smtplib.SMTPSenderRefused:
+        log.error("SMTP : expéditeur refusé")
+        raise EnvoiImpossible("Adresse d'expéditeur refusée : vérifiez-la chez votre fournisseur d'e-mails (SMTP_EXPEDITEUR).")
+    except smtplib.SMTPRecipientsRefused:
+        raise EnvoiImpossible("L'adresse du destinataire a été refusée.")
+    except (smtplib.SMTPException, OSError) as e:
+        log.error("SMTP : échec d'envoi (%s)", type(e).__name__)
+        raise EnvoiImpossible("Le serveur d'e-mails ne répond pas. Réessayez dans un instant.")
 
 
 def envoyer_code(destinataire: str, code: str, but: str) -> None:
