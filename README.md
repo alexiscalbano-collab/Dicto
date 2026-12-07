@@ -122,12 +122,12 @@ python -m pytest -q
 
 ## Recherche dans les documents (RAG)
 
-1. **Découpage** (`services/decoupage.py`) : passages d'environ 600 caractères, avec leur contexte (document, page ou feuille). L'en-tête d'un tableau est répété dans chaque passage pour qu'il se comprenne seul.
+1. **Découpage** (`services/decoupage.py`) : passages d'environ 600 caractères, et de 8 lignes au plus pour les listes (catalogues, tableaux), avec leur contexte (document, page ou feuille). L'en-tête d'un tableau est répété dans chaque passage pour qu'il se comprenne seul.
 2. **Embeddings** (`services/embeddings.py`) : modèle multilingue [model2vec](https://github.com/MinishLab/model2vec) qui tourne **sur le serveur**. Aucun texte d'artisan n'est envoyé à un service extérieur. Le modèle (~500 Mo) se télécharge au premier usage.
-3. **Recherche hybride** (`services/rag.py`) : 60 % sens (similarité des vecteurs) + 40 % mots (mots de la question présents dans le passage, les mots rares comme les références comptant plus). Ainsi « douche italienne » trouve « receveur extra-plat », et « REC-120 » ou « 120x90 » ressortent toujours.
+3. **Recherche hybride** (`services/rag.py`) : 60 % sens (similarité des vecteurs) + 40 % mots (mots de la question présents dans le passage, les mots rares comme les références comptant plus). Ainsi « douche italienne » trouve « receveur extra-plat », et « REC-120 » ou « 120x90 » ressortent toujours. Les mots vides (« par », « de »…) sont ignorés, et une dimension « 120x90 » ou « 120×90 » compte aussi comme « 120 » et « 90 ».
 4. Les vecteurs sont stockés en base (octets) et comparés en mémoire, entreprise par entreprise : simple et suffisant jusqu'à ~100 000 passages par entreprise. Au-delà, passer à pgvector.
 
-Un document envoyé est indexé tout de suite. Si l'indexation échoue (modèle pas encore téléchargé, hors ligne), il reste « À préparer » et un bouton relance l'indexation.
+Un document envoyé est indexé tout de suite. S'il n'a pas pu l'être (modèle pas encore téléchargé, hors ligne), ou s'il a été indexé avec un ancien découpage ou un autre modèle (`version_index`), il passe « À préparer » et un bouton relance l'indexation.
 
 ## Données & confidentialité
 
