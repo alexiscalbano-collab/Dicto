@@ -94,6 +94,7 @@ class Document(Base):
     texte: Mapped[str | None] = mapped_column(Text, nullable=True)
     nb_caracteres: Mapped[int] = mapped_column(Integer, default=0)
     nb_morceaux: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0)  # passages indexés pour la recherche
+    version_index: Mapped[str | None] = mapped_column(String(200), nullable=True)  # découpage + modèle utilisés
     statut: Mapped[str] = mapped_column(String(20))  # pret | vide | erreur
     message: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)

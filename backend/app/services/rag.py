@@ -15,13 +15,24 @@ import numpy as np
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import Document, Morceau
-from app.services import embeddings
+from app.services import decoupage, embeddings
 from app.services.decoupage import decouper
 
 POIDS_SENS = 0.6
 POIDS_MOTS = 0.4
 SCORE_MIN = 0.15
+
+
+def version_actuelle() -> str:
+    """Identifie la façon d'indexer : si elle change (découpage ou modèle), il faut réindexer."""
+    return f"decoupage-{decoupage.VERSION}|{settings.embeddings_fournisseur}:{settings.embeddings_modele}"
+
+
+def a_preparer(doc: Document) -> bool:
+    """Document lisible mais pas (ou plus) indexé avec la version actuelle."""
+    return doc.statut == "pret" and (not doc.nb_morceaux or doc.version_index != version_actuelle())
 
 
 def _texte_a_encoder(contexte: str, contenu: str) -> str:
@@ -46,6 +57,7 @@ def indexer(db: Session, doc: Document) -> int:
                 )
             )
     doc.nb_morceaux = len(passages)
+    doc.version_index = version_actuelle()
     return len(passages)
 
 
