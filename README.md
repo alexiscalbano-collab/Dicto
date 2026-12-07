@@ -209,6 +209,19 @@ La page Assistant affiche chaque réponse avec ses sources, et le passage surlig
 - Installation : sur Android/Chrome, « Installer l'application » ; sur iPhone/Safari, Partager → « Sur l'écran d'accueil ».
   Depuis un autre appareil que l'ordinateur de développement, il faut un site en **https** (mise en ligne).
 
+## Compte de démonstration
+
+Pour tester sans tout saisir, l'API étant lancée :
+
+```bash
+cd backend
+python scripts/preparer_demo.py
+```
+
+Le script crée le compte `demo@plomberie-martin.fr` (mot de passe `Demo-Dicto-2026!`), remplit « Mon entreprise »
+avec des informations **fictives**, ajoute un logo, envoie les documents de `~/dicto-exemples` et crée deux devis :
+l'un prêt à envoyer, l'autre avec des lignes à relire. Options : `--email`, `--exemples`, `--api`.
+
 ## Fonctionnement du devis
 
 1. Audio → `POST /devis/transcrire` → texte (whisper.cpp en local), relu et corrigé par l'artisan
