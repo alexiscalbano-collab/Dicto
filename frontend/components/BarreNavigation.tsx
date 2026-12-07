@@ -30,6 +30,11 @@ const liens = [
     ),
   },
   {
+    href: "/assistant",
+    label: "Assistant",
+    icone: <path d="M4 5h16v11H9l-5 4z" />,
+  },
+  {
     href: "/securite",
     label: "Compte",
     icone: (
@@ -54,7 +59,7 @@ export function BarreNavigation() {
               <Link
                 href={l.href}
                 aria-current={courant ? "page" : undefined}
-                className={`flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 text-xs ${courant ? "font-semibold text-primaire" : "font-medium text-texte-doux"}`}
+                className={`flex min-h-12 min-w-14 flex-col items-center justify-center gap-1 text-xs ${courant ? "font-semibold text-primaire" : "font-medium text-texte-doux"}`}
               >
                 <svg
                   width="24"
