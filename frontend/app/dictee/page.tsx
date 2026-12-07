@@ -21,15 +21,61 @@ import {
 const DUREE_MAX = 5 * 60; // secondes, comme l'API
 const BROUILLON = "dicto-brouillon"; // texte et devis gardés si on recharge la page (onglet seulement)
 
-// Ce qu'un bon devis doit contenir : repéré dans le texte, pour aider l'artisan à ne rien oublier
-const A_PRECISER: { titre: string; exemple: string; motif: RegExp }[] = [
-  { titre: "Le client", exemple: "« chez M. Martin »", motif: /\b(m\.|mme|mr|monsieur|madame|client|cliente|chez)\b/i },
-  { titre: "L'adresse du chantier", exemple: "« à Balma, rue des Lilas »", motif: /\b(rue|avenue|av\.|chemin|impasse|allée|boulevard|place|route|\d{5})\b|\bà [A-ZÉ]/i },
-  { titre: "Les dimensions", exemple: "« 120 par 90 », « 6 m² »", motif: /\d+\s*(m²|m2|m\b|mètres?|cm|mm|x|par)\s*\d*/i },
-  { titre: "Les matériaux ou références", exemple: "« receveur extra-plat », « mitigeur thermostatique »", motif: /\b(receveur|carrelage|faïence|paroi|mitigeur|ballon|chauffe-eau|wc|lavabo|vasque|meuble|robinet|tuyau|per|cuivre|pvc|parquet|peinture|placo)\w*/i },
-  { titre: "La dépose de l'existant", exemple: "« dépose de l'ancienne baignoire »", motif: /\b(dépose|déposer|démont|enlever|retirer|évacuation des gravats|existant)\w*/i },
-  { titre: "Le délai ou la date", exemple: "« début en mars », « sous 2 semaines »", motif: /\b(semaines?|jours?|mois|urgent|date|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|lundi|mardi|mercredi|jeudi|vendredi)\b/i },
+// Ce qu'un bon devis doit contenir : repéré dans le texte, pour aider l'artisan à ne rien oublier.
+// Les motifs portent sur le texte en minuscules SANS accents (« déposée » → « deposee ») ;
+// (?:^|[^a-z0-9]) remplace \b, qui ne marche pas avec les lettres accentuées en JavaScript.
+const D = "(?:^|[^a-z0-9])";
+/** Un des mots de la liste, entier (« per » ne trouve pas « perceuse »). */
+const mots = (liste: string) => (texte: string) => new RegExp(`${D}(?:${liste})(?![a-z])`).test(texte);
+/** Un mot qui commence ainsi (« depos » trouve « dépose », « déposée », « déposer »). */
+const debuts = (liste: string) => (texte: string) => new RegExp(`${D}(?:${liste})`).test(texte);
+
+const A_PRECISER: { titre: string; exemple: string; present: (normalise: string, brut: string) => boolean }[] = [
+  {
+    titre: "Le client",
+    exemple: "« chez M. Martin »",
+    present: (n) => mots("m\\.|mme|mr|monsieur|madame|clients?|clientes?|chez")(n),
+  },
+  {
+    titre: "L'adresse du chantier",
+    exemple: "« à Balma, rue des Lilas »",
+    // un mot de voirie, un code postal, ou « à » suivi d'un nom de ville en majuscule
+    present: (n, brut) =>
+      mots("rue|avenue|av\\.|chemin|impasse|allee|boulevard|bd|place|route|lotissement|residence|quartier")(n) ||
+      /\b\d{5}\b/.test(n) ||
+      /(?:^|\s)(?:à|a|au)\s+[A-ZÀ-Ý]/.test(brut),
+  },
+  {
+    titre: "Les dimensions",
+    exemple: "« 120 par 90 », « 6 m² »",
+    present: (n) => /\d+(?:[.,]\d+)?\s*(?:m²|m2|m3|ml|m|metres?|cm|mm|x|par)(?![a-z])/.test(n),
+  },
+  {
+    titre: "Les matériaux ou références",
+    exemple: "« receveur extra-plat », « mitigeur thermostatique »",
+    present: (n) =>
+      mots(
+        "receveur|carrelage|faience|paroi|mitigeur|ballon|chauffe-eau|wc|lavabo|vasque|meuble|robinet|tuyau|per|cuivre|pvc|parquet|peinture|placo|douche|baignoire|evier|radiateur|chaudiere|[a-z]{2,4}-\\d+[a-z0-9]*",
+      )(n),
+  },
+  {
+    titre: "La dépose de l'existant",
+    exemple: "« dépose de l'ancienne baignoire »",
+    present: (n) => debuts("depos|demont|enlev|retir|evacu|existant|ancien|casse")(n),
+  },
+  {
+    titre: "Le délai ou la date",
+    exemple: "« début en mars », « sous 2 semaines »",
+    present: (n) =>
+      mots(
+        "semaines?|jours?|mois|urgent|date|delai|debut|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|lundi|mardi|mercredi|jeudi|vendredi|samedi",
+      )(n),
+  },
 ];
+
+function sansAccents(texte: string) {
+  return texte.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
 
 function duree(s: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -314,7 +360,8 @@ function Jauge({ niveau }: { niveau: number }) {
 }
 
 function APreciser({ texte }: { texte: string }) {
-  const points = A_PRECISER.map((p) => ({ ...p, ok: p.motif.test(texte) }));
+  const normalise = sansAccents(texte);
+  const points = A_PRECISER.map((p) => ({ ...p, ok: p.present(normalise, texte) }));
   const manquants = points.filter((p) => !p.ok).length;
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-bordure bg-white p-4">
