@@ -211,6 +211,26 @@ Avant la mise en ligne : hébergement France/UE chiffré, sauvegardes chiffrées
 - Une source ne peut pas pointer vers le document d'une autre entreprise ; un devis d'une autre entreprise répond 404.
 - Les devis font partie de l'export RGPD.
 
+## PDF et envoi du devis
+
+| Route | Rôle |
+| --- | --- |
+| `GET /entreprise` · `PUT /entreprise` | Informations légales imprimées sur les devis (modifiables par le patron) |
+| `POST /entreprise/logo` · `GET` · `DELETE` | Logo PNG ou JPEG, réenregistré en PNG (sans métadonnées), 800 px max |
+| `GET /devis/{id}/pdf` | PDF du devis ; `?apercu=true` donne un aperçu en filigrane tant qu'il manque quelque chose |
+| `POST /devis/{id}/envoyer` | Envoie le PDF au client par e-mail (réponses adressées à l'artisan, copie possible) |
+
+Le PDF est mis en page par le code (ReportLab), jamais par l'IA. Il porte les mentions d'un devis du bâtiment :
+identité, SIRET et immatriculation de l'entreprise, date, durée de validité et gratuité du devis, détail HT des
+prestations, TVA (ou « TVA non applicable, art. 293 B du CGI » en franchise), total TTC, date de début et durée
+des travaux, conditions de paiement, gestion des déchets, assurance décennale (assureur et zone couverte),
+médiateur de la consommation, délai de rétractation hors établissement, et la case « Devis reçu avant l'exécution
+des travaux » à signer.
+
+Le PDF et l'envoi sont refusés tant que le devis a des lignes à revoir, pas de client, ou qu'il manque une
+information obligatoire dans « Mon entreprise ». Envois limités à 30 par heure et par entreprise.
+Sans `SMTP_HOST` dans le `.env`, l'e-mail s'affiche dans le terminal de l'API, avec le nom de la pièce jointe.
+
 ## Roadmap
 
 - [x] Comptes, sessions et double authentification
@@ -220,6 +240,6 @@ Avant la mise en ligne : hébergement France/UE chiffré, sauvegardes chiffrées
 - [x] Dictée et transcription (whisper.cpp en local)
 - [x] Génération du devis (Ollama ou Claude, prix vérifiés par le code)
 - [x] Devis enregistrés, modifiables, avec totaux recalculés
-- [ ] Export PDF et envoi par e-mail
+- [x] PDF conforme et envoi par e-mail
 - [ ] Assistant sur les documents
 - [ ] PWA installable, mise en ligne, abonnements
