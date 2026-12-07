@@ -14,4 +14,6 @@ anthropic
 openai
 pypdf
 openpyxl
+numpy
+model2vec
 python-docx

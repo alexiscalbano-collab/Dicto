@@ -82,6 +82,7 @@ class DocumentOut(BaseModel):
     statut: str  # pret | vide | erreur
     message: str | None
     nb_caracteres: int
+    nb_morceaux: int  # passages indexés pour la recherche (0 = pas encore indexé)
     created_at: datetime
 
 
@@ -92,3 +93,17 @@ class ModificationDocument(BaseModel):
 class DocumentDetail(DocumentOut):
     apercu: str | None  # début du texte extrait
     apercu_tronque: bool
+
+
+class ResultatRecherche(BaseModel):
+    document_id: uuid.UUID
+    nom: str
+    categorie: str
+    contexte: str
+    contenu: str
+    score: float
+
+
+class BilanIndexation(BaseModel):
+    documents: int
+    passages: int

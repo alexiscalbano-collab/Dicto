@@ -7,7 +7,7 @@ import hashlib
 import logging
 import uuid
 
-from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,8 +16,8 @@ from app import security
 from app.config import settings
 from app.db import get_db
 from app.models import Document, Utilisateur
-from app.schemas import Categorie, DocumentDetail, DocumentOut, ModificationDocument
-from app.services import extraction, stockage
+from app.schemas import BilanIndexation, Categorie, DocumentDetail, DocumentOut, ModificationDocument, ResultatRecherche
+from app.services import extraction, rag, stockage
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 log = logging.getLogger("dicto.documents")
@@ -36,6 +36,7 @@ def _sortie(d: Document) -> DocumentOut:
         statut=d.statut,
         message=d.message,
         nb_caracteres=d.nb_caracteres,
+        nb_morceaux=d.nb_morceaux or 0,
         created_at=d.created_at,
     )
 
@@ -44,6 +45,16 @@ def _document(db: Session, document_id: uuid.UUID, user: Utilisateur) -> Documen
     d = db.get(Document, document_id)
     security.verifier_appartenance(d, user)
     return d
+
+
+def _indexer_sans_bloquer(db: Session, doc: Document) -> None:
+    """Indexe pour la recherche ; si ça échoue (modèle pas encore téléchargé, hors ligne...),
+    le document est gardé et pourra être indexé plus tard via /documents/reindexer."""
+    try:
+        rag.indexer(db, doc)
+    except Exception:
+        log.exception("Indexation impossible pour le document %s", doc.id)
+        doc.nb_morceaux = 0
 
 
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
@@ -98,6 +109,7 @@ def ajouter(
     doc.nb_caracteres = len(texte or "")
     stockage.enregistrer(doc.chemin, contenu)
     db.add(doc)
+    _indexer_sans_bloquer(db, doc)
     try:
         db.commit()
     except Exception:
@@ -112,6 +124,32 @@ def lister(user: Utilisateur = Depends(security.utilisateur_courant), db: Sessio
         select(Document).where(Document.entreprise_id == user.entreprise_id).order_by(Document.created_at.desc())
     )
     return [_sortie(d) for d in docs]
+
+
+@router.get("/recherche", response_model=list[ResultatRecherche])
+def rechercher(
+    q: str = Query(min_length=2, max_length=500),
+    k: int = Query(5, ge=1, le=20),
+    user: Utilisateur = Depends(security.utilisateur_courant),
+    db: Session = Depends(get_db),
+):
+    """Les passages des documents de l'entreprise les plus utiles pour la question (ce que l'IA lira)."""
+    try:
+        return rag.rechercher(db, user.entreprise_id, q, k=k)
+    except RuntimeError as e:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(e))
+
+
+@router.post("/reindexer", response_model=BilanIndexation)
+def reindexer(
+    tout: bool = False, user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)
+):
+    """Indexe les documents lisibles pas encore indexés (ou tous avec ?tout=true, après un changement de modèle)."""
+    docs = db.scalars(select(Document).where(Document.entreprise_id == user.entreprise_id, Document.statut == "pret")).all()
+    a_faire = [d for d in docs if tout or not d.nb_morceaux]
+    passages = sum(rag.indexer(db, d) for d in a_faire)
+    db.commit()
+    return BilanIndexation(documents=len(a_faire), passages=passages)
 
 
 @router.get("/{document_id}", response_model=DocumentDetail)

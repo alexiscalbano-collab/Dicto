@@ -20,6 +20,12 @@ class Settings(BaseSettings):
     dossier_documents: str = "uploads"
     taille_max_document_mo: int = 10
 
+    # Recherche dans les documents (RAG)
+    # "local" : modèle d'embeddings sur le serveur, rien ne sort (téléchargé au premier usage)
+    # "mots_cles" : sans modèle, pour les tests
+    embeddings_fournisseur: str = "local"
+    embeddings_modele: str = "minishlab/potion-multilingual-128M"
+
     # Clé Fernet pour chiffrer les données sensibles en base (secret 2FA...).
     # Générer : python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
     data_encryption_key: str = ""

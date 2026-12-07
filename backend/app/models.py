@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, Uuid
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -93,8 +93,30 @@ class Document(Base):
     chemin: Mapped[str] = mapped_column(String(500))  # relatif au dossier de stockage
     texte: Mapped[str | None] = mapped_column(Text, nullable=True)
     nb_caracteres: Mapped[int] = mapped_column(Integer, default=0)
+    nb_morceaux: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0)  # passages indexés pour la recherche
     statut: Mapped[str] = mapped_column(String(20))  # pret | vide | erreur
     message: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
 
     entreprise: Mapped[Entreprise] = relationship(back_populates="documents")
+    morceaux: Mapped[list["Morceau"]] = relationship(back_populates="document", cascade="all, delete-orphan")
+
+
+class Morceau(Base):
+    """Passage d'un document, avec son vecteur (embedding), pour la recherche (RAG).
+
+    Le vecteur est stocké en octets (float32) : ça marche avec SQLite comme avec PostgreSQL.
+    Passer sur une colonne pgvector indexée quand une entreprise dépassera ~100 000 passages.
+    """
+
+    __tablename__ = "morceaux"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), index=True)
+    entreprise_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("entreprises.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    contexte: Mapped[str] = mapped_column(String(500))  # ex. "Catalogue 2026.pdf · Page 1"
+    contenu: Mapped[str] = mapped_column(Text)
+    vecteur: Mapped[bytes] = mapped_column(LargeBinary)
+
+    document: Mapped[Document] = relationship(back_populates="morceaux")
