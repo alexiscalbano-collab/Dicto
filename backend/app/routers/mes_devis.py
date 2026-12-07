@@ -9,14 +9,16 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import Devis, Document, LigneDevis, Utilisateur
-from app.security import utilisateur_courant, verifier_appartenance
+from app.models import Devis, Document, Entreprise, LigneDevis, Utilisateur
+from app.routers.entreprise import champs_manquants, valeur
+from app.security import LimiteurTentatives, utilisateur_courant, verifier_appartenance
+from app.services import email, pdf_devis, stockage
 from app.services.devis import nombres
 
 router = APIRouter(prefix="/devis", tags=["Devis enregistrés"])
@@ -53,6 +55,8 @@ class DevisEntree(BaseModel):
     titre: str = Field(default="Devis", max_length=120)
     client: str = Field(default="", max_length=120)
     adresse: str = Field(default="", max_length=200)
+    client_email: EmailStr | None = None
+    delai: str = Field(default="", max_length=200)
     taux_tva: Literal[5.5, 10.0, 20.0] = 10.0
     lignes: list[LigneEntree] = Field(default_factory=list, max_length=100)
     suggestions: list[Suggestion] = Field(default_factory=list, max_length=10)
@@ -104,8 +108,14 @@ class DevisResume(Totaux):
 
 class DevisDetail(DevisResume):
     adresse: str
+    client_email: str | None
+    delai: str
     dictee: str
     taux_tva: float
+    franchise_tva: bool  # entreprise non assujettie : TVA à 0, mention de l'art. 293 B du CGI
+    envoye_le: datetime | None
+    envoye_a: str | None
+    a_completer_avant_envoi: list[str]  # vide quand le PDF peut partir
     lignes: list[LigneSortie]
     suggestions: list[Suggestion]
 
@@ -120,9 +130,13 @@ def total_ligne(l: LigneDevis) -> int:
     return int((Decimal(str(l.quantite)) * l.prix_unitaire_centimes).quantize(Decimal("1"), ROUND_HALF_UP))
 
 
+def taux_applique(d: Devis) -> float:
+    return 0.0 if d.entreprise and d.entreprise.franchise_tva else d.taux_tva
+
+
 def totaux(d: Devis) -> Totaux:
     ht = sum(total_ligne(l) for l in d.lignes if l.statut in COMPTES_DANS_LE_TOTAL)
-    tva = int((Decimal(ht) * Decimal(str(d.taux_tva)) / 100).quantize(Decimal("1"), ROUND_HALF_UP))
+    tva = int((Decimal(ht) * Decimal(str(taux_applique(d))) / 100).quantize(Decimal("1"), ROUND_HALF_UP))
     return Totaux(
         total_ht=ht / 100,
         total_tva=tva / 100,
@@ -153,9 +167,27 @@ def detail(d: Devis) -> DevisDetail:
         for l in d.lignes
     ]
     return DevisDetail(
-        **resume(d).model_dump(), adresse=d.client_adresse, dictee=d.dictee, taux_tva=d.taux_tva,
+        **resume(d).model_dump(), adresse=d.client_adresse, client_email=d.client_email, delai=d.delai or "",
+        dictee=d.dictee, taux_tva=d.taux_tva, franchise_tva=bool(d.entreprise.franchise_tva),
+        envoye_le=d.envoye_le, envoye_a=d.envoye_a, a_completer_avant_envoi=problemes(d),
         lignes=lignes, suggestions=[Suggestion(**s) for s in (d.suggestions or [])],
     )
+
+
+def problemes(d: Devis) -> list[str]:
+    """Ce qui empêche d'envoyer un devis conforme (vide = prêt)."""
+    liste = []
+    if not d.client_nom.strip():
+        liste.append("Nom du client")
+    if not d.lignes:
+        liste.append("Au moins une ligne")
+    revoir = sum(1 for l in d.lignes if l.statut not in COMPTES_DANS_LE_TOTAL)
+    if revoir:
+        liste.append(f"{revoir} ligne{'s' if revoir > 1 else ''} à revoir (prix à valider ou à saisir)")
+    manquants = champs_manquants(d.entreprise)
+    if manquants:
+        liste.append("Mon entreprise : " + ", ".join(manquants))
+    return liste
 
 
 # ---------- Règles appliquées à chaque enregistrement ----------
@@ -176,6 +208,8 @@ def _appliquer(d: Devis, data: DevisEntree, db: Session, user: Utilisateur) -> N
     d.titre = data.titre.strip() or "Devis"
     d.client_nom = data.client.strip()
     d.client_adresse = data.adresse.strip()
+    d.client_email = str(data.client_email) if data.client_email else None
+    d.delai = data.delai.strip() or None
     d.taux_tva = float(data.taux_tva)
     d.suggestions = [s.model_dump() for s in data.suggestions if s.libelle.strip()]
     d.lignes.clear()
@@ -277,3 +311,76 @@ def supprimer(devis_id: uuid.UUID, user: Utilisateur = Depends(utilisateur_coura
     db.delete(d)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---------- PDF et envoi ----------
+
+envois = LimiteurTentatives(max_echecs=30, fenetre=60 * 60)  # 30 envois par heure et par entreprise
+
+
+def _pdf(d: Devis, apercu: list[str] | None = None) -> bytes:
+    e: Entreprise = d.entreprise
+    logo = None
+    if e.logo and stockage.chemin_absolu(e.logo).exists():
+        logo = stockage.chemin_absolu(e.logo).read_bytes()
+    return pdf_devis.generer(d, e, totaux(d), logo, valeur, total_ligne, apercu=apercu)
+
+
+def _nom_fichier(d: Devis) -> str:
+    return f"Devis-{d.numero}.pdf"
+
+
+@router.get("/{devis_id:uuid}/pdf")
+def pdf(devis_id: uuid.UUID, apercu: bool = False, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
+    """PDF du devis. Refusé tant qu'il manque une information obligatoire, sauf en aperçu (filigrane « APERÇU »)."""
+    d = _charger(db, devis_id, user)
+    manque = problemes(d)
+    if manque and not apercu:
+        raise HTTPException(status.HTTP_409_CONFLICT, "À compléter avant le PDF : " + " ; ".join(manque))
+    contenu = _pdf(d, apercu=manque if apercu else None)
+    return Response(
+        contenu, media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{_nom_fichier(d)}"', "Cache-Control": "private, no-store"},
+    )
+
+
+class Envoi(BaseModel):
+    email: EmailStr
+    message: str = Field(default="", max_length=3000)
+    copie: bool = True  # copie à l'artisan
+
+
+@router.post("/{devis_id:uuid}/envoyer", response_model=DevisDetail)
+def envoyer(devis_id: uuid.UUID, data: Envoi, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
+    """Envoie le PDF au client par e-mail ; les réponses du client arrivent chez l'artisan (Reply-To)."""
+    d = _charger(db, devis_id, user)
+    manque = problemes(d)
+    if manque:
+        raise HTTPException(status.HTTP_409_CONFLICT, "À compléter avant l'envoi : " + " ; ".join(manque))
+    cle = f"envoi:{user.entreprise_id}"
+    envois.verifier(cle)
+
+    e = d.entreprise
+    repondre_a = e.email_contact or user.email
+    nom = " ".join(e.nom.split())  # pas de retour à la ligne dans un en-tête d'e-mail
+    corps = data.message.strip() or (
+        f"Bonjour,\n\nVeuillez trouver ci-joint notre devis {d.numero} pour : {d.titre}.\n"
+        f"Montant : {pdf_devis.montant(totaux(d).total_ttc).replace(chr(160), ' ')} TTC.\n\n"
+        "Pour l'accepter, renvoyez-le signé avec la mention « Devis reçu avant l'exécution des travaux ».\n\n"
+        f"Cordialement,\n{nom}"
+    )
+    piece = (_nom_fichier(d), _pdf(d), "application/pdf")
+    email.envoyer(str(data.email), f"Devis {d.numero} – {nom}", corps, pieces_jointes=[piece], repondre_a=repondre_a)
+    if data.copie and user.email.lower() != str(data.email).lower():
+        email.envoyer(user.email, f"[Copie] Devis {d.numero} envoyé à {data.email}", corps, pieces_jointes=[piece])
+    envois.echec(cle)  # compte l'envoi dans la limite horaire
+
+    d.client_email = str(data.email)
+    d.envoye_le = datetime.now(timezone.utc)
+    d.envoye_a = str(data.email)
+    if d.statut == "brouillon":
+        d.statut = "envoye"
+    d.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(d)
+    return detail(d)
