@@ -43,6 +43,7 @@ class DevisPropose(BaseModel):
     titre: str
     client: str
     adresse: str
+    delai: str
     lignes: list[Ligne]
     suggestions: list[Suggestion]
     taux_tva: float

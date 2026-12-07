@@ -139,6 +139,7 @@ function Studio() {
         titre: devis.titre,
         client: devis.client,
         adresse: devis.adresse,
+        delai: devis.delai ?? "",
         taux_tva: devis.taux_tva,
         dictee: devisPour,
         suggestions: devis.suggestions,

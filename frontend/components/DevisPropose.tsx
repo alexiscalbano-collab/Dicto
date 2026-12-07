@@ -27,12 +27,13 @@ export function DevisPropose({ devis }: { devis: Devis }) {
           {devis.client || "Client non précisé"}
           {devis.adresse && ` · ${devis.adresse}`}
         </p>
+        {devis.delai && <p className="text-sm text-texte-doux">Délai : {devis.delai}</p>}
       </div>
 
       {devis.a_revoir > 0 ? (
         <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <strong>{devis.a_revoir === 1 ? "1 ligne à revoir" : `${devis.a_revoir} lignes à revoir`}</strong> : prix ou
-          quantité à confirmer, ou poste que vous n&apos;avez pas dicté. Rien n&apos;est compté sans être vérifié.
+          quantité à confirmer, poste que vous n&apos;avez pas dicté, ou poste dicté sans prix dans vos documents. Rien n&apos;est compté sans être vérifié.
         </p>
       ) : (
         <p role="status" className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">
