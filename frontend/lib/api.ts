@@ -189,6 +189,7 @@ export type DevisPropose = {
   total_ht: number;
   total_tva: number;
   total_ttc: number;
+  total_a_verifier: number; // lignes chiffrées mais non vérifiées : hors total
   a_revoir: number;
   moteur: string;
 };

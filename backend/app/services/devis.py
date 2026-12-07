@@ -10,9 +10,9 @@ import uuid
 
 from sqlalchemy.orm import Session
 
-from app.services import llm, rag
+from app.services import embeddings, llm, rag
 
-EXTRAITS_MAX = 14
+EXTRAITS_MAX = 10
 LIGNES_MAX = 40
 TAUX_TVA = (5.5, 10.0, 20.0)
 
@@ -20,16 +20,26 @@ SYSTEME = """Tu prépares le brouillon d'un devis pour un artisan du bâtiment, 
 et d'extraits numérotés de SES documents (catalogue, tarifs, anciens devis, CGV).
 
 Règles :
-1. Un prix ne vient JAMAIS de toi. Chaque prix_unitaire est un prix HT recopié tel quel d'un extrait, \
-et "source" est le numéro de cet extrait. Si aucun extrait ne donne le prix, mets prix_unitaire à 0 et source à null.
-2. Une ligne par fourniture ou prestation dictée. Si ses tarifs facturent la pose à part, ajoute la ligne de pose.
-3. Quantités : celles dictées, sinon 1. Unités : u, m², ml, h, forfait, lot.
-4. Libellés courts et professionnels, comme dans ses anciens devis, avec la référence produit si elle existe.
+1. "lignes" = UNIQUEMENT les travaux et fournitures que la dictée cite, plus la pose de ces fournitures \
+si ses tarifs la facturent à part. Rien d'autre : pas de ligne pour un travail que la dictée ne cite pas.
+2. Un prix ne vient JAMAIS de toi. prix_unitaire = prix HT recopié tel quel d'un extrait, \
+"source" = numéro de cet extrait. Si aucun extrait ne donne le prix : prix_unitaire 0 et source null.
+3. Quantités : celles dictées ; sinon 1. Une dimension (« 120 par 90 ») n'est PAS une quantité.
+4. Libellés courts et professionnels, avec la référence produit si elle existe.
 5. N'invente ni client ni adresse : chaîne vide s'ils ne sont pas dictés.
-6. "suggestions" : au plus 4 postes que ses anciens devis contiennent pour un chantier semblable mais que \
-la dictée n'a pas cités (ex. évacuation des gravats). Sans prix.
+6. "suggestions" : au plus 3 postes qu'un ANCIEN DEVIS de l'artisan contient pour un chantier semblable \
+et que la dictée ne cite pas. Jamais dans "lignes". Pas de prix.
 7. taux_tva : 10 pour des travaux dans un logement de plus de 2 ans, 5.5 pour une rénovation énergétique, 20 sinon.
-8. Réponds uniquement avec le JSON demandé."""
+
+Exemple. Extraits : [1] « REC-120 Receveur extra-plat 120x90 blanc u 389,00 € » ; \
+[2] « Pose receveur | forfait | 150 » ; [3] ancien devis : « Kit étanchéité SPEC 1 u 145,00 € ».
+Dictée : « Douche chez Mme Roux, receveur 120 par 90. »
+Réponse : {"titre": "Douche – receveur extra-plat", "client": "Mme Roux", "adresse": "", \
+"lignes": [{"libelle": "Receveur extra-plat 120x90 blanc (REC-120)", "quantite": 1, "unite": "u", "prix_unitaire": 389, "source": 1}, \
+{"libelle": "Pose du receveur", "quantite": 1, "unite": "forfait", "prix_unitaire": 150, "source": 2}], \
+"suggestions": [{"libelle": "Kit étanchéité SPEC", "raison": "présent dans un ancien devis de douche"}], "taux_tva": 10}
+
+Réponds uniquement avec le JSON demandé."""
 
 SCHEMA = {
     "type": "object",
@@ -86,7 +96,9 @@ def extraits_utiles(db: Session, entreprise_id: uuid.UUID, dictee: str) -> list[
 
     for element in _elements(dictee)[:10]:
         ajouter(rag.rechercher(db, entreprise_id, element, k=2))
-    ajouter(rag.rechercher(db, entreprise_id, dictee, k=6))
+    ajouter(rag.rechercher(db, entreprise_id, dictee, k=4))
+    # Les anciens devis servent aux suggestions : on en garde toujours un peu
+    ajouter(rag.rechercher(db, entreprise_id, dictee, k=2, categories=["ancien_devis"]))
     return resultats
 
 
@@ -117,18 +129,63 @@ def _nombre(valeur, defaut: float = 0.0) -> float:
     return n if n == n and abs(n) != float("inf") else defaut
 
 
-def verifier(brut: dict, extraits: list[dict]) -> dict:
-    """Transforme la réponse du modèle en devis sûr : prix contrôlés, TVA autorisée, totaux calculés."""
-    lignes = []
+# Mots trop généraux pour dire qu'une ligne « parle » d'un élément dicté
+GENERIQUES = frozenset(
+    "pose poser fourniture fournitures forfait main oeuvre travaux travail installation mise place "
+    "ensemble lot blanc extra plat fixe neuf neuve compris hors chantier prestation "
+    "remplacement remplacer creation refection renovation reprise changement".split()
+)
+
+
+DIMENSION = re.compile(r"\d+(?:[.,]\d+)?\s*(?:x|par|sur)\s*\d+(?:[.,]\d+)?")
+
+
+def racines(texte: str) -> set[str]:
+    """Débuts de mots utiles (5 lettres) : « vitrée » et « vitre », « dépose » et « déposé » se rejoignent."""
+    return {m[:5] for m in embeddings.mots(texte) if len(m) >= 3 and not m.isdigit() and m not in GENERIQUES}
+
+
+def _est_suggestion(libelle: str) -> bool:
+    return embeddings.normaliser(libelle).lstrip().startswith(("suggestion", "option", "en option"))
+
+
+def _sans_prefixe(libelle: str) -> str:
+    return libelle.split(":", 1)[1].strip() if ":" in libelle else libelle
+
+
+def verifier(brut: dict, extraits: list[dict], dictee: str = "") -> dict:
+    """Transforme la réponse du modèle en devis sûr.
+
+    - chaque prix doit figurer dans l'extrait cité ;
+    - une ligne qui ne correspond à rien de dicté, ou une quantité jamais dite, est « à vérifier » ;
+    - une suggestion n'est gardée que si un ANCIEN DEVIS de l'artisan la contient ;
+    - le total ne compte que les prix vérifiés ; le reste est chiffré à part.
+    """
+    racines_dictee = racines(dictee)
+    # Quantités dites : les nombres de la dictée, sauf ceux des dimensions (« 120 par 90 », « 120x90 »)
+    nombres_dictee = nombres(DIMENSION.sub(" ", embeddings.normaliser(dictee)))
+    lignes: list[dict] = []
+    vus: set[str] = set()
+    candidates = list(brut.get("suggestions") or [])
+
     for l in (brut.get("lignes") or [])[:LIGNES_MAX]:
         if not isinstance(l, dict) or not str(l.get("libelle", "")).strip():
             continue
+        libelle = str(l["libelle"]).strip()[:200]
+        if _est_suggestion(libelle):  # le modèle a mis une suggestion dans les lignes
+            candidates.append({"libelle": _sans_prefixe(libelle), "raison": ""})
+            continue
+        cle = embeddings.normaliser(libelle)
+        if cle in vus:
+            continue
+        vus.add(cle)
+
         quantite = _nombre(l.get("quantite"), 1.0)
         quantite = quantite if quantite > 0 else 1.0
         prix = round(max(_nombre(l.get("prix_unitaire")), 0.0), 2)
         source_num = l.get("source")
         extrait = None
-        if isinstance(source_num, (int, float)) and 1 <= int(source_num) <= len(extraits):
+        if isinstance(source_num, (int, float)) and not isinstance(source_num, bool) and 1 <= int(source_num) <= len(extraits):
             extrait = extraits[int(source_num) - 1]
 
         if prix == 0:
@@ -137,12 +194,16 @@ def verifier(brut: dict, extraits: list[dict]) -> dict:
             statut, remarque = "a_verifier", "Prix sans source : à vérifier."
         elif prix not in nombres(extrait["contenu"]):
             statut, remarque = "a_verifier", "Ce prix n'apparaît pas dans l'extrait cité : à vérifier."
+        elif racines_dictee and not (racines(libelle) & racines_dictee):
+            statut, remarque = "a_verifier", "Non cité dans la dictée : à confirmer."
+        elif quantite != 1 and round(quantite, 2) not in nombres_dictee:
+            statut, remarque = "a_verifier", "Quantité non dictée : à vérifier."
         else:
             statut, remarque = "ok", None
 
         lignes.append(
             {
-                "libelle": str(l["libelle"]).strip()[:200],
+                "libelle": libelle,
                 "quantite": round(quantite, 2),
                 "unite": (str(l.get("unite") or "u").strip() or "u")[:12],
                 "prix_unitaire": prix,
@@ -157,15 +218,31 @@ def verifier(brut: dict, extraits: list[dict]) -> dict:
             }
         )
 
+    # Suggestions : seulement ce qu'un ancien devis contient, et pas déjà dans les lignes
+    anciens = [e for e in extraits if e.get("categorie") == "ancien_devis"]
+    racines_lignes = set().union(*(racines(l["libelle"]) for l in lignes)) if lignes else set()
+    suggestions, deja = [], set()
+    for s in candidates:
+        if not isinstance(s, dict):
+            continue
+        libelle = _sans_prefixe(str(s.get("libelle", "")).strip())[:200]
+        r = racines(libelle)
+        if not r or r & racines_lignes or r & racines_dictee or frozenset(r) in deja:
+            continue
+        # au moins la moitié de ses mots-clés dans un même ancien devis
+        seuil = max(1, -(-len(r) // 2))
+        origine = next((e for e in anciens if len(r & racines(e["contenu"])) >= seuil), None)
+        if origine is None:
+            continue
+        deja.add(frozenset(r))
+        suggestions.append({"libelle": libelle, "raison": f"Présent dans « {origine['nom']} »"})
+        if len(suggestions) == 3:
+            break
+
     taux = _nombre(brut.get("taux_tva"), 10.0)
     taux = min(TAUX_TVA, key=lambda t: abs(t - taux))
-    total_ht = round(sum(l["total_ht"] for l in lignes), 2)
+    total_ht = round(sum(l["total_ht"] for l in lignes if l["statut"] == "ok"), 2)
     total_tva = round(total_ht * taux / 100, 2)
-    suggestions = [
-        {"libelle": str(s.get("libelle", "")).strip()[:200], "raison": str(s.get("raison", "")).strip()[:300]}
-        for s in (brut.get("suggestions") or [])[:4]
-        if isinstance(s, dict) and str(s.get("libelle", "")).strip()
-    ]
     return {
         "titre": str(brut.get("titre") or "Devis").strip()[:120],
         "client": str(brut.get("client") or "").strip()[:120],
@@ -176,6 +253,7 @@ def verifier(brut: dict, extraits: list[dict]) -> dict:
         "total_ht": total_ht,
         "total_tva": total_tva,
         "total_ttc": round(total_ht + total_tva, 2),
+        "total_a_verifier": round(sum(l["total_ht"] for l in lignes if l["statut"] == "a_verifier"), 2),
         "a_revoir": sum(1 for l in lignes if l["statut"] != "ok"),
     }
 
@@ -190,6 +268,6 @@ def rediger(db: Session, entreprise_id: uuid.UUID, dictee: str) -> dict:
     ) or "(aucun document)"
     message = f"EXTRAITS DES DOCUMENTS DE L'ARTISAN :\n\n{numerotes}\n\nCHANTIER DICTÉ :\n{dictee.strip()}"
     brut = llm.appeler_json(SYSTEME, message, SCHEMA)
-    devis = verifier(brut, extraits)
+    devis = verifier(brut, extraits, dictee)
     devis["moteur"] = llm.settings.llm_fournisseur
     return devis

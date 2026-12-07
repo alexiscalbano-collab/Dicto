@@ -51,7 +51,7 @@ def _ollama(systeme: str, message: str, schema: dict | None) -> str:
         "model": settings.ollama_modele,
         "stream": False,
         "messages": [{"role": "system", "content": systeme}, {"role": "user", "content": message}],
-        "options": {"temperature": 0, "num_ctx": 8192},
+        "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 2000},
     }
     if schema:
         corps["format"] = schema  # sortie JSON contrainte par le schéma
