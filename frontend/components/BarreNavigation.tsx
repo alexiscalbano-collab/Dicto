@@ -10,6 +10,16 @@ const liens = [
     icone: <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" />,
   },
   {
+    href: "/devis",
+    label: "Devis",
+    icone: (
+      <>
+        <rect x="5" y="3" width="14" height="18" rx="1" />
+        <path d="M9 8h6M9 12h6M9 16h3" />
+      </>
+    ),
+  },
+  {
     href: "/documents",
     label: "Documents",
     icone: (
@@ -44,7 +54,7 @@ export function BarreNavigation() {
               <Link
                 href={l.href}
                 aria-current={courant ? "page" : undefined}
-                className={`flex min-h-12 min-w-20 flex-col items-center justify-center gap-1 text-xs ${courant ? "font-semibold text-primaire" : "font-medium text-texte-doux"}`}
+                className={`flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 text-xs ${courant ? "font-semibold text-primaire" : "font-medium text-texte-doux"}`}
               >
                 <svg
                   width="24"

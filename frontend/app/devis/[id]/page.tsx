@@ -1,0 +1,488 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { BarreNavigation } from "@/components/BarreNavigation";
+import { PassageSurligne } from "@/components/PassageSurligne";
+import { Protege } from "@/components/Protege";
+import { Bouton, Champ, Erreur } from "@/components/ui";
+import { devisApi, type DevisEnregistre, type LigneEnregistree, type StatutDevis, type StatutLigne } from "@/lib/api";
+import {
+  BADGES_LIGNE,
+  COMPTES_DANS_LE_TOTAL,
+  STATUTS_DEVIS,
+  calculerTotaux,
+  ecrireNombre,
+  euros,
+  lireNombre,
+  totalLigneCentimes,
+} from "@/lib/devis";
+
+const TAUX_TVA = [
+  { valeur: 5.5, label: "5,5 % (rénovation énergétique)" },
+  { valeur: 10, label: "10 % (travaux, logement de plus de 2 ans)" },
+  { valeur: 20, label: "20 % (taux normal)" },
+];
+
+/** Ligne en cours de saisie : quantité et prix gardés en texte pour pouvoir taper « 42, » sans être corrigé. */
+type LigneEdition = {
+  cle: string;
+  libelle: string;
+  quantite: string;
+  unite: string;
+  prix: string;
+  statut: StatutLigne;
+  remarque: string | null;
+  source: LigneEnregistree["source"];
+};
+
+type Edition = {
+  titre: string;
+  client: string;
+  adresse: string;
+  taux_tva: number;
+  statut: StatutDevis;
+  lignes: LigneEdition[];
+  suggestions: { libelle: string; raison: string }[];
+};
+
+let compteur = 0;
+const nouvelleCle = () => `l${Date.now()}-${compteur++}`;
+
+function versEdition(d: DevisEnregistre): Edition {
+  return {
+    titre: d.titre,
+    client: d.client,
+    adresse: d.adresse,
+    taux_tva: d.taux_tva,
+    statut: d.statut,
+    suggestions: d.suggestions,
+    lignes: d.lignes.map((l) => ({
+      cle: l.id,
+      libelle: l.libelle,
+      quantite: ecrireNombre(l.quantite),
+      unite: l.unite,
+      prix: ecrireNombre(l.prix_unitaire),
+      statut: l.statut,
+      remarque: l.remarque,
+      source: l.source,
+    })),
+  };
+}
+
+export default function PageDevis() {
+  const { id } = useParams<{ id: string }>();
+  return (
+    <Protege>
+      {() => (
+        <>
+          <main className="mx-auto flex max-w-md flex-col gap-5 p-5 pb-44">
+            <Editeur id={id} />
+          </main>
+          <BarreNavigation />
+        </>
+      )}
+    </Protege>
+  );
+}
+
+function Editeur({ id }: { id: string }) {
+  const router = useRouter();
+  const [devis, setDevis] = useState<DevisEnregistre | null>(null);
+  const [edition, setEdition] = useState<Edition | null>(null);
+  const [reference, setReference] = useState(""); // dernier état enregistré, pour savoir s'il y a des changements
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [enregistrement, setEnregistrement] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [introuvable, setIntrouvable] = useState(false);
+
+  useEffect(() => {
+    devisApi.lire(id).then(
+      (d) => {
+        const e = versEdition(d);
+        setDevis(d);
+        setEdition(e);
+        setReference(JSON.stringify(e));
+      },
+      () => setIntrouvable(true),
+    );
+  }, [id]);
+
+  const modifie = edition !== null && JSON.stringify(edition) !== reference;
+
+  // Prévenir avant de quitter la page avec des changements non enregistrés
+  useEffect(() => {
+    if (!modifie) return;
+    const avertir = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", avertir);
+    return () => window.removeEventListener("beforeunload", avertir);
+  }, [modifie]);
+
+  const totaux = useMemo(
+    () =>
+      edition
+        ? calculerTotaux(
+            edition.lignes.map((l) => ({ quantite: lireNombre(l.quantite), prix: lireNombre(l.prix), statut: l.statut })),
+            edition.taux_tva,
+          )
+        : null,
+    [edition],
+  );
+
+  if (introuvable)
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="rounded-2xl border border-bordure bg-white p-4">Ce devis n&apos;existe pas ou a été supprimé.</p>
+        <Link href="/devis" className="font-semibold text-primaire underline">
+          Retour à mes devis
+        </Link>
+      </div>
+    );
+  if (!devis || !edition || !totaux) return <p role="status">Chargement…</p>;
+
+  const changer = (champs: Partial<Edition>) => {
+    setMessage(null);
+    setEdition({ ...edition, ...champs });
+  };
+  const changerLigne = (cle: string, champs: Partial<LigneEdition>) =>
+    changer({ lignes: edition.lignes.map((l) => (l.cle === cle ? { ...l, ...champs } : l)) });
+
+  function ajouterLigne(libelle = "") {
+    const cle = nouvelleCle();
+    changer({
+      lignes: [...edition!.lignes, { cle, libelle, quantite: "1", unite: "u", prix: "0", statut: "a_completer", remarque: null, source: null }],
+      suggestions: edition!.suggestions.filter((s) => s.libelle !== libelle),
+    });
+    setTimeout(() => document.getElementById(`libelle-${cle}`)?.focus(), 50);
+  }
+
+  function deplacer(index: number, sens: -1 | 1) {
+    const lignes = [...edition!.lignes];
+    const cible = index + sens;
+    if (cible < 0 || cible >= lignes.length) return;
+    [lignes[index], lignes[cible]] = [lignes[cible], lignes[index]];
+    changer({ lignes });
+  }
+
+  async function enregistrer() {
+    setErreur(null);
+    setMessage(null);
+    const lignes = [];
+    for (const [i, l] of edition!.lignes.entries()) {
+      const quantite = lireNombre(l.quantite);
+      const prix = lireNombre(l.prix);
+      if (!l.libelle.trim()) return setErreur(`Ligne ${i + 1} : la désignation est vide.`);
+      if (!(quantite > 0)) return setErreur(`Ligne ${i + 1} : quantité invalide (« ${l.quantite} »).`);
+      if (!(prix >= 0)) return setErreur(`Ligne ${i + 1} : prix invalide (« ${l.prix} »).`);
+      lignes.push({ libelle: l.libelle.trim(), quantite, unite: l.unite.trim() || "u", prix_unitaire: prix, statut: l.statut, remarque: l.remarque, source: l.source });
+    }
+    setEnregistrement(true);
+    try {
+      const d = await devisApi.modifier(id, { ...edition!, lignes });
+      const e = versEdition(d);
+      setDevis(d);
+      setEdition(e);
+      setReference(JSON.stringify(e));
+      setMessage("Devis enregistré.");
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "L'enregistrement a échoué.");
+    } finally {
+      setEnregistrement(false);
+    }
+  }
+
+  async function supprimer() {
+    if (!window.confirm(`Supprimer définitivement le devis ${devis!.numero} ?`)) return;
+    try {
+      await devisApi.supprimer(id);
+      setReference(JSON.stringify(edition)); // plus d'avertissement en partant
+      router.push("/devis");
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "La suppression a échoué.");
+    }
+  }
+
+  return (
+    <>
+      <header className="flex items-center gap-3">
+        <Link
+          href="/devis"
+          aria-label="Retour à mes devis"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-bordure bg-white text-xl"
+        >
+          ‹
+        </Link>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-texte-doux">Devis {devis.numero}</p>
+          <h1 className="truncate text-xl font-bold">{edition.titre || "Devis"}</h1>
+        </div>
+        <label className="sr-only" htmlFor="statut">
+          Statut du devis
+        </label>
+        <select
+          id="statut"
+          value={edition.statut}
+          onChange={(e) => changer({ statut: e.target.value as StatutDevis })}
+          className={`min-h-11 rounded-lg border-0 px-2 text-sm font-semibold ${STATUTS_DEVIS.find((s) => s.valeur === edition.statut)?.style}`}
+        >
+          {STATUTS_DEVIS.map((s) => (
+            <option key={s.valeur} value={s.valeur}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </header>
+
+      <section className="flex flex-col gap-4 rounded-2xl border border-bordure bg-white p-4">
+        <Champ label="Titre du devis" id="titre" value={edition.titre} onChange={(e) => changer({ titre: e.target.value })} maxLength={120} />
+        <Champ label="Client" id="client" value={edition.client} onChange={(e) => changer({ client: e.target.value })} maxLength={120} placeholder="Ex. : M. Martin" />
+        <Champ label="Adresse du chantier" id="adresse" value={edition.adresse} onChange={(e) => changer({ adresse: e.target.value })} maxLength={200} placeholder="Ex. : 12 rue des Lilas, 31130 Balma" />
+      </section>
+
+      {totaux.aRevoir > 0 && (
+        <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <strong>{totaux.aRevoir === 1 ? "1 ligne à revoir" : `${totaux.aRevoir} lignes à revoir`}</strong> : validez-les ou
+          saisissez leur prix. Elles ne comptent pas dans le total tant qu&apos;elles ne sont pas validées.
+        </p>
+      )}
+
+      <section aria-labelledby="titre-lignes" className="flex flex-col gap-3">
+        <h2 id="titre-lignes" className="font-semibold">
+          Lignes du devis
+        </h2>
+        {edition.lignes.length === 0 && <p className="text-sm text-texte-doux">Aucune ligne. Ajoutez-en une ci-dessous.</p>}
+        <ol className="flex flex-col gap-3">
+          {edition.lignes.map((l, i) => (
+            <LigneEditable
+              key={l.cle}
+              ligne={l}
+              numero={i + 1}
+              premier={i === 0}
+              dernier={i === edition.lignes.length - 1}
+              changer={(champs) => changerLigne(l.cle, champs)}
+              supprimer={() => changer({ lignes: edition.lignes.filter((x) => x.cle !== l.cle) })}
+              deplacer={(sens) => deplacer(i, sens)}
+            />
+          ))}
+        </ol>
+        <Bouton variante="secondaire" onClick={() => ajouterLigne()}>
+          + Ajouter une ligne
+        </Bouton>
+      </section>
+
+      {edition.suggestions.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-2xl border border-bordure bg-white p-4">
+          <h2 className="font-semibold">Souvent dans vos devis, pas dans celui-ci</h2>
+          <ul className="flex flex-col gap-2">
+            {edition.suggestions.map((s) => (
+              <li key={s.libelle} className="flex items-center justify-between gap-3">
+                <span className="text-sm">
+                  <span className="font-semibold">{s.libelle}</span>
+                  {s.raison && <span className="block text-texte-doux">{s.raison}</span>}
+                </span>
+                <button
+                  onClick={() => ajouterLigne(s.libelle)}
+                  className="min-h-11 shrink-0 rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-50"
+                >
+                  + Ajouter
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="flex flex-col gap-3 rounded-2xl border border-bordure bg-white p-4">
+        <label htmlFor="tva" className="text-sm font-semibold">
+          TVA
+        </label>
+        <select
+          id="tva"
+          value={edition.taux_tva}
+          onChange={(e) => changer({ taux_tva: Number(e.target.value) })}
+          className="min-h-12 rounded-xl border border-slate-300 bg-white px-3"
+        >
+          {TAUX_TVA.map((t) => (
+            <option key={t.valeur} value={t.valeur}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+        <dl className="flex flex-col gap-1.5 text-sm">
+          <div className="flex justify-between">
+            <dt className="text-texte-doux">Total HT</dt>
+            <dd className="font-semibold tabular-nums">{euros.format(totaux.ht)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-texte-doux">TVA {ecrireNombre(edition.taux_tva)} %</dt>
+            <dd className="tabular-nums">{euros.format(totaux.tva)}</dd>
+          </div>
+          <div className="mt-1 flex justify-between border-t border-bordure pt-2.5 text-base">
+            <dt className="font-semibold">Total TTC</dt>
+            <dd className="font-bold tabular-nums">{euros.format(totaux.ttc)}</dd>
+          </div>
+        </dl>
+        {totaux.aVerifier > 0 && (
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            + {euros.format(totaux.aVerifier)} HT de lignes à vérifier, <strong>non comptées</strong>.
+          </p>
+        )}
+      </section>
+
+      {devis.dictee && (
+        <details className="rounded-2xl border border-bordure bg-white p-4 text-sm">
+          <summary className="cursor-pointer font-semibold">Ce que vous avez dicté</summary>
+          <p className="mt-2 whitespace-pre-line text-texte-doux">{devis.dictee}</p>
+        </details>
+      )}
+
+      <button onClick={supprimer} className="min-h-11 self-center text-sm font-semibold text-red-700 underline">
+        Supprimer ce devis
+      </button>
+
+      {/* Barre d'enregistrement, au-dessus de la navigation */}
+      <div className="fixed inset-x-0 bottom-[4.5rem] z-10 border-t border-bordure bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-md flex-col gap-1.5 px-5 py-3">
+          <Erreur message={erreur} />
+          <div className="flex items-center gap-3">
+            <p role="status" className="flex-1 text-sm text-texte-doux">
+              {modifie ? "Modifications non enregistrées" : (message ?? "Tout est enregistré")}
+            </p>
+            <Bouton onClick={enregistrer} chargement={enregistrement} disabled={!modifie} className="min-h-12 px-6">
+              Enregistrer
+            </Bouton>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function LigneEditable({
+  ligne: l,
+  numero,
+  premier,
+  dernier,
+  changer,
+  supprimer,
+  deplacer,
+}: {
+  ligne: LigneEdition;
+  numero: number;
+  premier: boolean;
+  dernier: boolean;
+  changer: (champs: Partial<LigneEdition>) => void;
+  supprimer: () => void;
+  deplacer: (sens: -1 | 1) => void;
+}) {
+  const [sourceOuverte, setSourceOuverte] = useState(false);
+  const quantite = lireNombre(l.quantite);
+  const prix = lireNombre(l.prix);
+  const badge = BADGES_LIGNE[l.statut];
+  const total = totalLigneCentimes(quantite, prix) / 100;
+  const prixRef = useRef(l.prix);
+
+  // Saisir ou corriger un prix : c'est l'artisan qui en répond désormais
+  function changerPrix(texte: string) {
+    const valeur = lireNombre(texte);
+    const statut: StatutLigne =
+      valeur === 0 ? "a_completer" : l.statut === "ok" && texte === prixRef.current ? "ok" : "valide";
+    changer({ prix: texte, statut, remarque: statut === "valide" ? null : l.remarque });
+  }
+
+  const champ = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-base outline-none focus:border-primaire focus:ring-2 focus:ring-blue-200";
+
+  return (
+    <li className="flex flex-col gap-2.5 rounded-2xl border border-bordure bg-white p-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${badge.style}`}>{badge.texte}</span>
+        <span className="flex items-center gap-1">
+          <button onClick={() => deplacer(-1)} disabled={premier} aria-label={`Monter la ligne ${numero}`} className="h-9 w-9 rounded-lg text-texte-doux hover:bg-slate-100 disabled:opacity-30">
+            ↑
+          </button>
+          <button onClick={() => deplacer(1)} disabled={dernier} aria-label={`Descendre la ligne ${numero}`} className="h-9 w-9 rounded-lg text-texte-doux hover:bg-slate-100 disabled:opacity-30">
+            ↓
+          </button>
+          <button onClick={supprimer} aria-label={`Supprimer la ligne ${numero}`} className="h-9 w-9 rounded-lg text-red-700 hover:bg-red-50">
+            ✕
+          </button>
+        </span>
+      </div>
+
+      <label className="sr-only" htmlFor={`libelle-${l.cle}`}>
+        Désignation de la ligne {numero}
+      </label>
+      <textarea
+        id={`libelle-${l.cle}`}
+        value={l.libelle}
+        onChange={(e) => changer({ libelle: e.target.value })}
+        rows={2}
+        maxLength={200}
+        placeholder="Désignation (ex. : Pose paroi vitrée)"
+        className="resize-none rounded-lg border border-slate-300 p-2.5 text-base font-semibold outline-none focus:border-primaire focus:ring-2 focus:ring-blue-200"
+      />
+
+      <div className="grid grid-cols-[1fr_1fr_1.4fr] gap-2">
+        <label className="flex flex-col gap-1 text-xs font-semibold text-texte-doux">
+          Quantité
+          <input
+            inputMode="decimal"
+            value={l.quantite}
+            onChange={(e) =>
+              changer({
+                quantite: e.target.value,
+                // une quantité douteuse corrigée par l'artisan devient la sienne
+                ...(l.statut === "a_verifier" && l.remarque?.startsWith("Quantité") ? { statut: "valide" as const, remarque: null } : {}),
+              })
+            }
+            aria-invalid={!(quantite > 0)}
+            className={`${champ} ${quantite > 0 ? "" : "border-red-500"}`}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-semibold text-texte-doux">
+          Unité
+          <input value={l.unite} onChange={(e) => changer({ unite: e.target.value })} maxLength={12} className={champ} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-semibold text-texte-doux">
+          Prix unitaire HT (€)
+          <input
+            inputMode="decimal"
+            value={l.prix}
+            onChange={(e) => changerPrix(e.target.value)}
+            aria-invalid={!(prix >= 0)}
+            className={`${champ} ${prix >= 0 ? "" : "border-red-500"}`}
+          />
+        </label>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <span className="text-texte-doux">{l.remarque}</span>
+        {COMPTES_DANS_LE_TOTAL.includes(l.statut) ? (
+          <span className="shrink-0 font-semibold tabular-nums">{euros.format(total)}</span>
+        ) : (
+          <span className="shrink-0 text-right tabular-nums text-texte-doux">
+            {euros.format(total)}
+            <span className="block text-xs">non compté</span>
+          </span>
+        )}
+      </div>
+
+      {l.statut === "a_verifier" && (
+        <Bouton variante="secondaire" onClick={() => changer({ statut: "valide", remarque: null })} className="min-h-11">
+          ✓ Valider cette ligne
+        </Bouton>
+      )}
+
+      {l.source && (
+        <>
+          <button onClick={() => setSourceOuverte(!sourceOuverte)} aria-expanded={sourceOuverte} className="self-start text-left text-sm font-semibold text-primaire underline">
+            {sourceOuverte ? "Masquer la source" : `Source : ${l.source.nom}`}
+          </button>
+          {sourceOuverte && <PassageSurligne contenu={l.source.extrait} question={`${l.libelle} ${l.prix}`} />}
+        </>
+      )}
+    </li>
+  );
+}
