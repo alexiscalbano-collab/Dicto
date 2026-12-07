@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 
 export function Logo({ grand = false }: { grand?: boolean }) {
   return (
@@ -83,5 +83,51 @@ export function ChampCode(props: Omit<ChampProps, "label"> & { label?: string })
       className="text-center text-2xl font-semibold tracking-[0.5em]"
       {...props}
     />
+  );
+}
+
+type ListeProps = SelectHTMLAttributes<HTMLSelectElement> & {
+  label: string;
+  aide?: ReactNode;
+  options: { valeur: string; titre: string }[];
+};
+
+/** Liste déroulante au même style que les champs (Safari compris : on retire son style natif). */
+export function Liste({ label, aide, options, id, className = "", ...props }: ListeProps) {
+  const champId = id ?? props.name;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={champId} className="text-sm font-semibold">
+        {label}
+      </label>
+      <div className="relative">
+        <select
+          id={champId}
+          className={`min-h-12 w-full appearance-none rounded-xl border border-slate-300 bg-white py-0 pr-10 pl-3.5 text-base text-encre outline-none focus:border-primaire focus:ring-2 focus:ring-blue-200 disabled:opacity-60 ${className}`}
+          {...props}
+        >
+          {options.map((o) => (
+            <option key={o.valeur} value={o.valeur}>
+              {o.titre}
+            </option>
+          ))}
+        </select>
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-texte-doux"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </div>
+      {aide && <p className="text-sm text-texte-doux">{aide}</p>}
+    </div>
   );
 }
