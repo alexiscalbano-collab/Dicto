@@ -1,9 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import { ServiceWorker } from "@/components/ServiceWorker";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Dicto",
   description: "Vos devis à la voix, à vos prix.",
+  applicationName: "Dicto",
+  // iPhone : ouverture en plein écran depuis l'écran d'accueil
+  appleWebApp: { capable: true, title: "Dicto", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
@@ -15,7 +20,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr">
-      <body className="min-h-screen font-sans">{children}</body>
+      <body className="min-h-screen font-sans">
+        {children}
+        <ServiceWorker />
+      </body>
     </html>
   );
 }
