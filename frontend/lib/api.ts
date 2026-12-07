@@ -133,9 +133,18 @@ export type DocumentArtisan = {
   statut: "pret" | "vide" | "erreur";
   message: string | null;
   nb_caracteres: number;
+  nb_morceaux: number; // passages indexés pour la recherche (0 = pas encore prêt)
   created_at: string;
 };
 export type DocumentDetail = DocumentArtisan & { apercu: string | null; apercu_tronque: boolean };
+export type ResultatRecherche = {
+  document_id: string;
+  nom: string;
+  categorie: Categorie;
+  contexte: string;
+  contenu: string;
+  score: number;
+};
 
 export const documentsApi = {
   lister: () => api<DocumentArtisan[]>("/documents"),
@@ -150,4 +159,6 @@ export const documentsApi = {
     api<DocumentArtisan>(`/documents/${id}`, { method: "PATCH", json: { categorie } }),
   supprimer: (id: string) => api(`/documents/${id}`, { method: "DELETE" }),
   urlFichier: (id: string) => `${API}/documents/${id}/fichier`,
+  rechercher: (q: string, k = 5) => api<ResultatRecherche[]>(`/documents/recherche?${new URLSearchParams({ q, k: String(k) })}`),
+  reindexer: () => api<{ documents: number; passages: number }>("/documents/reindexer", { method: "POST" }),
 };
