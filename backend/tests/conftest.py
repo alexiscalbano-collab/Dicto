@@ -1,7 +1,9 @@
 import os
+import tempfile
 
 # Base SQLite en mémoire pour les tests (pas besoin de PostgreSQL)
 os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
+os.environ["DOSSIER_DOCUMENTS"] = tempfile.mkdtemp(prefix="dicto-docs-")
 os.environ["DATA_ENCRYPTION_KEY"] = "ZmDfcTF7_60GrrY167zsiPd67pEvs0aGOv2oasOM1Pg="
 os.environ["JWT_SECRET"] = "secret-de-test-0123456789abcdef0123456789"
 
