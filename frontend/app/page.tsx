@@ -3,21 +3,9 @@
 import Link from "next/link";
 
 import { BarreNavigation } from "@/components/BarreNavigation";
+import { ListeDevis } from "@/components/ListeDevis";
 import { Protege } from "@/components/Protege";
 import { Logo } from "@/components/ui";
-
-// Données d'exemple en attendant l'étape 3 (devis)
-const devisRecents = [
-  { titre: "SDB – douche italienne", client: "M. Martin", montant: "1 833,70 €", statut: "Brouillon" },
-  { titre: "Remplacement chauffe-eau", client: "Mme Roux", montant: "1 240,00 €", statut: "Envoyé" },
-  { titre: "Fuite sous évier", client: "M. Leroy", montant: "185,00 €", statut: "Accepté" },
-];
-
-const couleurStatut: Record<string, string> = {
-  Brouillon: "bg-slate-100 text-slate-700",
-  Envoyé: "bg-blue-100 text-blue-800",
-  Accepté: "bg-green-100 text-green-800",
-};
 
 function initiales(nom: string) {
   return nom
@@ -82,21 +70,20 @@ export default function Accueil() {
             </Link>
 
             <section className="flex flex-col gap-3">
-              <h2 className="font-semibold">Devis récents</h2>
-              <ul className="divide-y divide-bordure overflow-hidden rounded-2xl border border-bordure bg-white">
-                {devisRecents.map((d) => (
-                  <li key={d.titre} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <div>
-                      <p className="font-semibold">{d.titre}</p>
-                      <p className="text-sm text-texte-doux">{d.client}</p>
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <span className="font-semibold">{d.montant}</span>
-                      <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${couleurStatut[d.statut]}`}>{d.statut}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold">Devis récents</h2>
+                <Link href="/devis" className="text-sm font-semibold text-primaire underline">
+                  Tout voir
+                </Link>
+              </div>
+              <ListeDevis
+                limite={5}
+                vide={
+                  <p className="rounded-2xl border border-bordure bg-white p-4 text-sm text-texte-doux">
+                    Vos devis enregistrés apparaîtront ici.
+                  </p>
+                }
+              />
             </section>
           </main>
           <BarreNavigation />

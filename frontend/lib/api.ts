@@ -205,3 +205,64 @@ export const dicteeApi = {
   etatGeneration: () => api<EtatMoteur>("/devis/generation/etat"),
   generer: (transcription: string) => api<DevisPropose>("/devis/generer", { method: "POST", json: { transcription } }),
 };
+
+// ---------- Devis enregistrés ----------
+
+export type StatutLigne = LigneDevis["statut"] | "valide";
+export type StatutDevis = "brouillon" | "envoye" | "accepte" | "refuse";
+
+export type LigneEnregistree = Omit<LigneDevis, "statut" | "source"> & {
+  id: string;
+  statut: StatutLigne;
+  source: { document_id: string | null; nom: string; extrait: string } | null;
+};
+
+export type ResumeDevis = {
+  id: string;
+  numero: string;
+  titre: string;
+  client: string;
+  statut: StatutDevis;
+  total_ht: number;
+  total_tva: number;
+  total_ttc: number;
+  total_a_verifier: number;
+  a_revoir: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DevisEnregistre = ResumeDevis & {
+  adresse: string;
+  dictee: string;
+  taux_tva: number;
+  lignes: LigneEnregistree[];
+  suggestions: { libelle: string; raison: string }[];
+};
+
+/** Ce que l'API attend pour créer ou modifier un devis (les totaux sont recalculés par le serveur). */
+export type DevisAEnregistrer = {
+  titre: string;
+  client: string;
+  adresse: string;
+  taux_tva: number;
+  lignes: {
+    libelle: string;
+    quantite: number;
+    unite: string;
+    prix_unitaire: number;
+    statut: StatutLigne;
+    remarque: string | null;
+    source: { document_id: string | null; nom: string; extrait: string } | null;
+  }[];
+  suggestions: { libelle: string; raison: string }[];
+};
+
+export const devisApi = {
+  lister: (limite = 50) => api<ResumeDevis[]>(`/devis?limite=${limite}`),
+  lire: (id: string) => api<DevisEnregistre>(`/devis/${id}`),
+  creer: (devis: DevisAEnregistrer & { dictee: string }) => api<DevisEnregistre>("/devis", { method: "POST", json: devis }),
+  modifier: (id: string, devis: DevisAEnregistrer & { statut: StatutDevis }) =>
+    api<DevisEnregistre>(`/devis/${id}`, { method: "PUT", json: devis }),
+  supprimer: (id: string) => api<void>(`/devis/${id}`, { method: "DELETE" }),
+};

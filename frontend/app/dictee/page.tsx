@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { BarreNavigation } from "@/components/BarreNavigation";
@@ -10,6 +11,7 @@ import { Protege } from "@/components/Protege";
 import { Bouton, Erreur } from "@/components/ui";
 import { demarrerEnregistrement, type Enregistrement } from "@/lib/enregistreur";
 import {
+  devisApi,
   dicteeApi,
   documentsApi,
   type DevisPropose as Devis,
@@ -123,6 +125,43 @@ function Studio() {
   const enregistrement = useRef<Enregistrement | null>(null);
   const zoneTexte = useRef<HTMLTextAreaElement>(null);
   const resultat = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const [sauvegarde, setSauvegarde] = useState(false);
+  const [erreurSauvegarde, setErreurSauvegarde] = useState<string | null>(null);
+
+  // Le brouillon de l'IA devient un vrai devis, modifiable
+  async function enregistrerDevis() {
+    if (!devis) return;
+    setErreurSauvegarde(null);
+    setSauvegarde(true);
+    try {
+      const d = await devisApi.creer({
+        titre: devis.titre,
+        client: devis.client,
+        adresse: devis.adresse,
+        taux_tva: devis.taux_tva,
+        dictee: devisPour,
+        suggestions: devis.suggestions,
+        lignes: devis.lignes.map((l) => ({
+          libelle: l.libelle,
+          quantite: l.quantite,
+          unite: l.unite,
+          prix_unitaire: l.prix_unitaire,
+          statut: l.statut,
+          remarque: l.remarque,
+          source: l.source,
+        })),
+      });
+      try {
+        sessionStorage.removeItem(BROUILLON);
+      } catch {}
+      setRestaure(false); // ne pas réécrire le brouillon pendant la navigation
+      router.push(`/devis/${d.id}`);
+    } catch (e) {
+      setErreurSauvegarde(e instanceof Error ? e.message : "L'enregistrement a échoué.");
+      setSauvegarde(false);
+    }
+  }
 
   // Brouillon gardé dans l'onglet : un rechargement ne perd ni la dictée ni le devis
   useEffect(() => {
@@ -335,9 +374,12 @@ function Studio() {
       {devis && (
         <div ref={resultat} className="flex scroll-mt-4 flex-col gap-4">
           <DevisPropose devis={devis} />
-          <p className="text-center text-xs text-texte-doux">Modifier les lignes et sortir le PDF : prochaine étape.</p>
+          <Bouton onClick={enregistrerDevis} chargement={sauvegarde} className="min-h-14">
+            Enregistrer et modifier le devis
+          </Bouton>
+          <Erreur message={erreurSauvegarde} />
           <Bouton variante="secondaire" onClick={recommencer}>
-            Nouveau devis
+            Recommencer
           </Bouton>
         </div>
       )}
