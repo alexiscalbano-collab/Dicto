@@ -163,3 +163,17 @@ export const documentsApi = {
   rechercher: (q: string, k = 5) => api<ResultatRecherche[]>(`/documents/recherche?${new URLSearchParams({ q, k: String(k) })}`),
   reindexer: () => api<{ documents: number; passages: number }>("/documents/reindexer", { method: "POST" }),
 };
+
+// ---------- Dictée ----------
+
+export type EtatTranscription = { disponible: boolean; moteur: string; message: string | null };
+
+export const dicteeApi = {
+  etat: () => api<EtatTranscription>("/devis/transcription/etat"),
+  transcrire: (audio: Blob) => {
+    const donnees = new FormData();
+    const extension = audio.type.includes("mp4") ? "mp4" : audio.type.includes("ogg") ? "ogg" : "webm";
+    donnees.append("audio", audio, `dictee.${extension}`);
+    return api<{ transcription: string }>("/devis/transcrire", { method: "POST", multipart: donnees });
+  },
+};
