@@ -7,7 +7,7 @@ from app import models  # noqa: F401  (enregistre les tables)
 from app.config import settings
 from app.db import Base, engine
 from app.migrations import ajouter_colonnes_manquantes
-from app.routers import auth, compte
+from app.routers import assistant, auth, compte, devis, documents
 
 
 @asynccontextmanager
@@ -30,6 +30,9 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(compte.router)
+app.include_router(devis.router)
+app.include_router(documents.router)
+app.include_router(assistant.router)
 
 
 @app.get("/health")
