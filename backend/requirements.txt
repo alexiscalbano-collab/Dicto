@@ -16,3 +16,4 @@ openpyxl
 numpy
 model2vec
 python-docx
+reportlab

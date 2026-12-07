@@ -1,0 +1,222 @@
+"""PDF du devis, mis en page par le code (pas par l'IA) avec ReportLab.
+
+Contient les mentions obligatoires d'un devis du bâtiment : identité et immatriculation de l'entreprise,
+date et durée de validité, gratuité, détail HT des prestations, TVA, total TTC, délai d'exécution,
+conditions de paiement, gestion des déchets, assurance décennale (assureur et zone couverte),
+médiateur de la consommation, et la zone « Devis reçu avant l'exécution des travaux » à signer.
+"""
+import io
+from datetime import datetime, timedelta, timezone
+from xml.sax.saxutils import escape
+
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_RIGHT
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+ENCRE = colors.HexColor("#0f172a")
+DOUX = colors.HexColor("#475569")
+BORDURE = colors.HexColor("#cbd5e1")
+FOND = colors.HexColor("#f1f5f9")
+PRIMAIRE = colors.HexColor("#1d4ed8")
+
+MARGE = 16 * mm
+LARGEUR = A4[0] - 2 * MARGE
+
+STYLE = ParagraphStyle("normal", fontName="Helvetica", fontSize=9, leading=12, textColor=ENCRE)
+PETIT = ParagraphStyle("petit", parent=STYLE, fontSize=7.5, leading=10, textColor=DOUX)
+GRAS = ParagraphStyle("gras", parent=STYLE, fontName="Helvetica-Bold")
+TITRE = ParagraphStyle("titre", parent=STYLE, fontName="Helvetica-Bold", fontSize=20, leading=24, textColor=PRIMAIRE, alignment=TA_RIGHT)
+DROITE = ParagraphStyle("droite", parent=STYLE, alignment=TA_RIGHT)
+SECTION = ParagraphStyle("section", parent=GRAS, fontSize=9.5, spaceBefore=5, spaceAfter=2)
+
+
+def montant(euros: float) -> str:
+    """1240.5 → « 1 240,50 € » (espaces insécables, lisibles par la police du PDF)."""
+    return f"{euros:,.2f}".replace(",", " ").replace(".", ",") + " €"
+
+
+def nombre(n: float) -> str:
+    return (f"{n:.3f}".rstrip("0").rstrip(".")).replace(".", ",")
+
+
+def texte(s: str | None) -> str:
+    """Texte saisi par l'utilisateur → texte sûr pour un Paragraph (balises neutralisées, espaces fines remplacées)."""
+    return escape((s or "").replace(" ", " ").replace(" ", " ")).replace("\n", "<br/>")
+
+
+def p(contenu: str, style=STYLE) -> Paragraph:
+    return Paragraph(contenu, style)
+
+
+def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, apercu: list[str] | None = None) -> bytes:
+    """devis : modèle Devis ; totaux : schéma Totaux ; valeur(entreprise, champ) donne la valeur ou le défaut ;
+    total_ligne(ligne) en centimes (le même calcul que l'API) ; apercu : problèmes à afficher en filigrane."""
+    tampon = io.BytesIO()
+    date_devis = (devis.updated_at or devis.created_at or datetime.now(timezone.utc)).date()
+    validite = int(valeur(entreprise, "validite_jours") or 30)
+    franchise = bool(valeur(entreprise, "franchise_tva"))
+
+    pied = " · ".join(
+        x for x in [
+            entreprise.nom,
+            entreprise.forme_juridique,
+            f"capital {entreprise.capital}" if entreprise.capital else "",
+            f"SIRET {entreprise.siret}" if entreprise.siret else "",
+            entreprise.immatriculation,
+            f"TVA intracom. {entreprise.tva_intracom}" if entreprise.tva_intracom and not franchise else "",
+        ] if x
+    )
+
+    def decor(canvas, doc):
+        canvas.saveState()
+        canvas.setFont("Helvetica", 7)
+        canvas.setFillColor(DOUX)
+        canvas.drawString(MARGE, 8 * mm, pied[:160])
+        canvas.drawRightString(A4[0] - MARGE, 8 * mm, f"Devis {devis.numero} · page {doc.page}")
+        if apercu is not None:
+            # Filigrane : un aperçu incomplet ne doit jamais passer pour le vrai devis
+            canvas.setFillColor(colors.Color(0.86, 0.15, 0.15, alpha=0.13))
+            canvas.setFont("Helvetica-Bold", 64)
+            canvas.translate(A4[0] / 2, A4[1] / 2)
+            canvas.rotate(35)
+            canvas.drawCentredString(0, 0, "APERÇU")
+            canvas.setFont("Helvetica-Bold", 20)
+            canvas.drawCentredString(0, -28, "document non valable")
+        canvas.restoreState()
+
+    doc = SimpleDocTemplate(
+        tampon, pagesize=A4, leftMargin=MARGE, rightMargin=MARGE, topMargin=14 * mm, bottomMargin=15 * mm,
+        title=f"Devis {devis.numero}", author=entreprise.nom, subject=devis.titre, creator="Dicto",
+    )
+    elements: list = []
+    if apercu:
+        alerte = Table([[p("<b>Aperçu : à compléter avant envoi</b><br/>" + "<br/>".join("• " + texte(x) for x in apercu))]], colWidths=[LARGEUR])
+        alerte.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#dc2626")), ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#fef2f2")), ("LEFTPADDING", (0, 0), (-1, -1), 8), ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
+        elements += [alerte, Spacer(1, 5 * mm)]
+
+    # ---------- En-tête : entreprise à gauche, titre à droite ----------
+    bloc_entreprise: list = []
+    if logo:
+        image = Image(io.BytesIO(logo))
+        ratio = min(45 * mm / image.imageWidth, 20 * mm / image.imageHeight)
+        image.drawWidth, image.drawHeight = image.imageWidth * ratio, image.imageHeight * ratio
+        image.hAlign = "LEFT"
+        bloc_entreprise += [image, Spacer(1, 3 * mm)]
+    coordonnees = [
+        f"<font size=11><b>{texte(entreprise.nom)}</b></font>",
+        texte(entreprise.adresse),
+        texte(" ".join(x for x in [entreprise.code_postal, entreprise.ville] if x)),
+        texte(entreprise.telephone),
+        texte(entreprise.email_contact),
+    ]
+    bloc_entreprise.append(p("<br/>".join(c for c in coordonnees if c)))
+
+    bloc_titre = [
+        p("DEVIS", TITRE),
+        p(f"<b>N° {texte(devis.numero)}</b>", DROITE),
+        p(f"Date : {date_devis.strftime('%d/%m/%Y')}", DROITE),
+        p(f"Valable jusqu'au {(date_devis + timedelta(days=validite)).strftime('%d/%m/%Y')} ({validite} jours)", DROITE),
+        p("Devis gratuit" if valeur(entreprise, "devis_gratuit") else "Devis payant", DROITE),
+    ]
+    entete = Table([[bloc_entreprise, bloc_titre]], colWidths=[LARGEUR * 0.55, LARGEUR * 0.45])
+    entete.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
+    elements += [entete, Spacer(1, 5 * mm)]
+
+    # ---------- Client et chantier ----------
+    client = [p("<b>Client</b>", PETIT), p(f"<b>{texte(devis.client_nom)}</b>")]
+    if devis.client_email:
+        client.append(p(texte(devis.client_email)))
+    chantier = [p("<b>Adresse du chantier</b>", PETIT), p(texte(devis.client_adresse) or "—")]
+    bloc_client = Table([[client, chantier]], colWidths=[LARGEUR / 2, LARGEUR / 2])
+    bloc_client.setStyle(TableStyle([
+        ("BOX", (0, 0), (-1, -1), 0.6, BORDURE), ("LINEAFTER", (0, 0), (0, 0), 0.6, BORDURE),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8),
+    ]))
+    elements += [bloc_client, Spacer(1, 4 * mm)]
+    elements.append(p(f"<b>Objet :</b> {texte(devis.titre)}"))
+    if devis.delai:
+        elements.append(p(f"<b>Date de début et durée des travaux :</b> {texte(devis.delai)}"))
+    elements.append(Spacer(1, 3 * mm))
+
+    # ---------- Lignes ----------
+    entetes = [p("<b>Désignation</b>"), p("<b>Qté</b>", DROITE), p("<b>Unité</b>"), p("<b>Prix unit. HT</b>", DROITE), p("<b>Total HT</b>", DROITE)]
+    lignes = [entetes]
+    for l in devis.lignes:
+        lignes.append([
+            p(texte(l.libelle)), p(nombre(l.quantite), DROITE), p(texte(l.unite)),
+            p(montant(l.prix_unitaire_centimes / 100), DROITE), p(montant(total_ligne(l) / 100), DROITE),
+        ])
+    tableau = Table(lignes, colWidths=[LARGEUR * 0.48, LARGEUR * 0.09, LARGEUR * 0.11, LARGEUR * 0.16, LARGEUR * 0.16], repeatRows=1)
+    style = [
+        ("BACKGROUND", (0, 0), (-1, 0), FOND), ("LINEBELOW", (0, 0), (-1, 0), 0.8, ENCRE),
+        ("LINEBELOW", (0, 1), (-1, -1), 0.3, BORDURE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]
+    tableau.setStyle(TableStyle(style))
+    elements += [tableau, Spacer(1, 3 * mm)]
+
+    # ---------- Totaux ----------
+    lignes_totaux = [[p("Total HT"), p(montant(totaux.total_ht), DROITE)]]
+    if franchise:
+        lignes_totaux.append([p("TVA"), p("non applicable", DROITE)])
+    else:
+        lignes_totaux.append([p(f"TVA {nombre(devis.taux_tva)} %"), p(montant(totaux.total_tva), DROITE)])
+    lignes_totaux.append([p("<b>Total TTC</b>"), p(f"<b>{montant(totaux.total_ttc)}</b>", DROITE)])
+    bloc_totaux = Table(lignes_totaux, colWidths=[LARGEUR * 0.24, LARGEUR * 0.18], hAlign="RIGHT")
+    bloc_totaux.setStyle(TableStyle([
+        ("LINEABOVE", (0, -1), (-1, -1), 0.8, ENCRE), ("BACKGROUND", (0, -1), (-1, -1), FOND),
+        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    bloc = [bloc_totaux]
+    if franchise:
+        bloc += [Spacer(1, 1.5 * mm), p("TVA non applicable, art. 293 B du CGI", DROITE)]
+    elements += [KeepTogether(bloc), Spacer(1, 3 * mm)]
+
+    # ---------- Conditions et mentions ----------
+    conditions = [
+        p("Conditions", SECTION),
+        p(f"<b>Paiement :</b> {texte(valeur(entreprise, 'conditions_paiement'))}"),
+        p(f"<b>Validité :</b> ce devis est valable {validite} jours à compter de sa date."),
+    ]
+    if not devis.delai:
+        conditions.append(p("<b>Délai :</b> à défaut de date convenue, les travaux sont réalisés au plus tard 30 jours après la signature du devis."))
+    conditions.append(p(f"<b>Gestion des déchets :</b> {texte(valeur(entreprise, 'gestion_dechets'))}"))
+
+    assurance = f"Assurance de responsabilité civile décennale souscrite auprès de {texte(entreprise.assurance_nom)}"
+    if entreprise.assurance_coordonnees:
+        assurance += f" ({texte(entreprise.assurance_coordonnees)})"
+    if entreprise.assurance_contrat:
+        assurance += f", contrat n° {texte(entreprise.assurance_contrat)}"
+    assurance += f", couvrant les travaux réalisés en {texte(valeur(entreprise, 'assurance_zone'))}."
+    mediateur = f"En cas de litige, le client consommateur peut recourir gratuitement au médiateur de la consommation : {texte(entreprise.mediateur_nom)}"
+    mediateur += f" ({texte(entreprise.mediateur_site)})." if entreprise.mediateur_site else "."
+    conditions += [
+        p("Mentions légales", SECTION),
+        p(assurance, PETIT),
+        p(mediateur, PETIT),
+        p("Si ce devis est signé hors de l'établissement de l'entreprise (au domicile du client par exemple), "
+          "le client dispose d'un délai de rétractation de 14 jours à compter de la signature.", PETIT),
+    ]
+    elements += conditions + [Spacer(1, 4 * mm)]
+
+    # ---------- Signature ----------
+    case = Table(
+        [[
+            [p("<b>Bon pour accord du client</b>"),
+             p("Mention manuscrite « Devis reçu avant l'exécution des travaux », date et signature :", PETIT)],
+            [p(f"<b>Pour {texte(entreprise.nom)}</b>"), p("Date et signature :", PETIT)],
+        ]],
+        colWidths=[LARGEUR / 2, LARGEUR / 2], rowHeights=[30 * mm],
+    )
+    case.setStyle(TableStyle([
+        ("BOX", (0, 0), (-1, -1), 0.6, BORDURE), ("LINEAFTER", (0, 0), (0, 0), 0.6, BORDURE),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 6), ("LEFTPADDING", (0, 0), (-1, -1), 8),
+    ]))
+    elements.append(KeepTogether(case))
+
+    doc.build(elements, onFirstPage=decor, onLaterPages=decor)
+    return tampon.getvalue()

@@ -18,6 +18,30 @@ class Entreprise(Base):
     nom: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
 
+    # Informations légales imprimées sur les devis (toutes facultatives en base : remplies dans « Mon entreprise »)
+    forme_juridique: Mapped[str | None] = mapped_column(String(40), nullable=True)  # EI, SARL, SAS...
+    capital: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    adresse: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    code_postal: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    ville: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    telephone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    email_contact: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    siret: Mapped[str | None] = mapped_column(String(14), nullable=True)
+    immatriculation: Mapped[str | None] = mapped_column(String(80), nullable=True)  # « RM 123 456 789 Toulouse »
+    tva_intracom: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    franchise_tva: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # art. 293 B du CGI
+    assurance_nom: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    assurance_coordonnees: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    assurance_contrat: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    assurance_zone: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    mediateur_nom: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    mediateur_site: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    validite_jours: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    devis_gratuit: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    conditions_paiement: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    gestion_dechets: Mapped[str | None] = mapped_column(String(400), nullable=True)
+    logo: Mapped[str | None] = mapped_column(String(300), nullable=True)  # chemin relatif au dossier de stockage
+
     utilisateurs: Mapped[list["Utilisateur"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
     documents: Mapped[list["Document"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
     devis: Mapped[list["Devis"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
@@ -142,6 +166,10 @@ class Devis(Base):
     titre: Mapped[str] = mapped_column(String(120))
     client_nom: Mapped[str] = mapped_column(String(120), default="")
     client_adresse: Mapped[str] = mapped_column(String(200), default="")
+    client_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    delai: Mapped[str | None] = mapped_column(String(200), nullable=True)  # « Début en mars, 3 jours de travaux »
+    envoye_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    envoye_a: Mapped[str | None] = mapped_column(String(254), nullable=True)
     dictee: Mapped[str] = mapped_column(Text, default="")  # ce que l'artisan a dit, pour mémoire
     taux_tva: Mapped[float] = mapped_column(Float, default=10.0)  # 5.5 | 10 | 20
     suggestions: Mapped[list] = mapped_column(JSON, default=list)  # [{"libelle", "raison"}]

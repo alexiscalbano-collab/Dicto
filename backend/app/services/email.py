@@ -12,17 +12,35 @@ from app.config import settings
 log = logging.getLogger("dicto.email")
 
 
-def envoyer(destinataire: str, sujet: str, texte: str) -> None:
+def envoyer(
+    destinataire: str,
+    sujet: str,
+    texte: str,
+    pieces_jointes: list[tuple[str, bytes, str]] | None = None,
+    repondre_a: str | None = None,
+) -> None:
+    """pieces_jointes : [(nom du fichier, contenu, type MIME)]."""
+    pieces_jointes = pieces_jointes or []
     if not settings.smtp_host:
         # Mode dev : jamais en production (voir README)
-        print(f"\n===== E-MAIL (mode dev, pas de SMTP) =====\nÀ : {destinataire}\nSujet : {sujet}\n\n{texte}\n==========================================\n", flush=True)
+        entetes = [f"À : {destinataire}", f"Sujet : {sujet}"]
+        if repondre_a:
+            entetes.append(f"Répondre à : {repondre_a}")
+        entetes += [f"Pièce jointe : {nom} ({len(contenu) // 1024 + 1} Ko)" for nom, contenu, _ in pieces_jointes]
+        print("\n===== E-MAIL (mode dev, pas de SMTP) =====\n" + "\n".join(entetes) + f"\n\n{texte}\n"
+              "==========================================\n", flush=True)
         return
 
     msg = EmailMessage()
     msg["From"] = settings.smtp_expediteur
     msg["To"] = destinataire
     msg["Subject"] = sujet
+    if repondre_a:
+        msg["Reply-To"] = repondre_a
     msg.set_content(texte)
+    for nom, contenu, type_mime in pieces_jointes:
+        principal, secondaire = type_mime.split("/", 1)
+        msg.add_attachment(contenu, maintype=principal, subtype=secondaire, filename=nom)
     with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
         smtp.starttls()
         if settings.smtp_utilisateur:
