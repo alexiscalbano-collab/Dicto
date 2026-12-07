@@ -29,6 +29,18 @@ function messageErreur(detail: unknown): string {
   return "Vérifiez les champs du formulaire.";
 }
 
+/** Message lisible pour une réponse en erreur, même quand le serveur n'a pas renvoyé de JSON. */
+async function messageDeReponse(res: Response): Promise<string> {
+  try {
+    const data = await res.json();
+    if (data?.detail !== undefined) return messageErreur(data.detail);
+  } catch {}
+  if (res.status === 413) return "Fichier trop lourd.";
+  if (res.status === 429) return "Trop de tentatives, réessayez dans quelques minutes.";
+  if (res.status >= 500) return `Erreur du serveur (${res.status}). Réessayez dans un instant ; si ça continue, vérifiez que l'API tourne.`;
+  return `Erreur inattendue (${res.status}).`;
+}
+
 export async function api<T>(chemin: string, { json, form, multipart, headers, ...reste }: Options = {}): Promise<T> {
   let body: BodyInit | undefined;
   const entetes: Record<string, string> = {};
@@ -54,11 +66,7 @@ export async function api<T>(chemin: string, { json, form, multipart, headers, .
   }
 
   if (!res.ok) {
-    let message = "Une erreur est survenue.";
-    try {
-      message = messageErreur((await res.json()).detail);
-    } catch {}
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, await messageDeReponse(res));
   }
   return res.status === 204 ? (undefined as T) : res.json();
 }
