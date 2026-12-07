@@ -4,6 +4,7 @@ Chaque document appartient à une entreprise : toute lecture par id passe par
 security.verifier_appartenance() (404 si le document est à une autre entreprise).
 """
 import hashlib
+import logging
 import uuid
 
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, status
@@ -19,6 +20,7 @@ from app.schemas import Categorie, DocumentDetail, DocumentOut
 from app.services import extraction, stockage
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
+log = logging.getLogger("dicto.documents")
 
 APERCU_MAX = 3000
 TEXTE_MIN = 20  # en dessous, on considère qu'aucun texte n'a été trouvé
@@ -86,6 +88,11 @@ def ajouter(
             doc.statut = "pret"
     except extraction.ErreurExtraction as e:
         texte, doc.statut, doc.message = None, "erreur", str(e)
+    except Exception:
+        # Lecture inattendue (librairie absente, fichier exotique...) : le document est gardé,
+        # marqué illisible, et l'erreur complète va dans les logs (sans le contenu du fichier).
+        log.exception("Extraction impossible pour un fichier %s", ext)
+        texte, doc.statut, doc.message = None, "erreur", "Lecture impossible pour le moment. Réessayez plus tard ou envoyez-le dans un autre format."
 
     doc.texte = texte
     doc.nb_caracteres = len(texte or "")
