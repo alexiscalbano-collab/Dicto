@@ -16,6 +16,30 @@ router = APIRouter(prefix="/compte", tags=["Données personnelles"])
 PHRASE_CONFIRMATION = "SUPPRIMER"
 
 
+# Tout le profil « Mon entreprise » (mentions du devis), sans le chemin interne du logo
+CHAMPS_ENTREPRISE = (
+    "forme_juridique", "capital", "adresse", "code_postal", "ville", "telephone", "email_contact",
+    "siret", "immatriculation", "tva_intracom", "franchise_tva", "assurance_nom", "assurance_coordonnees",
+    "assurance_contrat", "assurance_zone", "mediateur_nom", "mediateur_site", "validite_jours",
+    "devis_gratuit", "conditions_paiement", "gestion_dechets",
+)
+DATES_DEVIS = ("created_at", "updated_at", "envoye_le")
+
+
+def _date(d: datetime | None) -> str | None:
+    """Toutes les dates en UTC explicite (SQLite rend les dates sans fuseau)."""
+    if d is None:
+        return None
+    return (d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)).isoformat()
+
+
+def _devis(d) -> dict:
+    sortie = mes_devis.detail(d).model_dump(mode="json")
+    for cle in DATES_DEVIS:
+        sortie[cle] = _date(getattr(d, cle, None))
+    return sortie
+
+
 class Suppression(BaseModel):
     mot_de_passe: str
     confirmation: str  # doit valoir "SUPPRIMER"
@@ -34,9 +58,9 @@ def exporter(user: Utilisateur = Depends(security.utilisateur_courant)):
             "email": u.email,
             "role": u.role,
             "double_authentification": u.totp_actif,
-            "cree_le": u.created_at.isoformat(),
+            "cree_le": _date(u.created_at),
             "appareils": [
-                {"appareil": s.appareil, "ip": s.ip, "derniere_activite": s.derniere_activite.isoformat(), "deconnecte": s.revoquee}
+                {"appareil": s.appareil, "ip": s.ip, "derniere_activite": _date(s.derniere_activite), "deconnecte": s.revoquee}
                 for s in u.sessions
             ],
         }
@@ -48,13 +72,18 @@ def exporter(user: Utilisateur = Depends(security.utilisateur_courant)):
     devis = [d for d in user.entreprise.devis if user.role == "patron" or d.auteur_id == user.id]
     return {
         "exporte_le": datetime.now(timezone.utc).isoformat(),
-        "entreprise": {"nom": user.entreprise.nom, "creee_le": user.entreprise.created_at.isoformat()},
+        "entreprise": {
+            "nom": user.entreprise.nom,
+            "creee_le": _date(user.entreprise.created_at),
+            **{c: getattr(user.entreprise, c) for c in CHAMPS_ENTREPRISE},
+            "logo": bool(user.entreprise.logo),
+        },
         "utilisateurs": [infos(u) for u in membres],
         "documents": [
-            {"nom": d.nom, "categorie": d.categorie, "taille_octets": d.taille, "ajoute_le": d.created_at.isoformat()}
+            {"nom": d.nom, "categorie": d.categorie, "taille_octets": d.taille, "ajoute_le": _date(d.created_at)}
             for d in documents
         ],
-        "devis": [mes_devis.detail(d).model_dump(mode="json") for d in devis],
+        "devis": [_devis(d) for d in devis],
     }
 
 
