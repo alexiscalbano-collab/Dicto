@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type DragEvent } from "react"
 
 import { BarreNavigation } from "@/components/BarreNavigation";
 import { Protege } from "@/components/Protege";
-import { Bouton, Erreur } from "@/components/ui";
+import { Bouton, Erreur, Liste } from "@/components/ui";
 import { documentsApi, type Categorie, type DocumentArtisan, type DocumentDetail } from "@/lib/api";
 
 const CATEGORIES: { valeur: Categorie; titre: string; exemple: string }[] = [
@@ -135,24 +135,14 @@ function PageDocuments() {
       {/* Envoi */}
       <section className="flex flex-col gap-3 rounded-2xl border border-bordure bg-white p-4">
         <h2 className="font-semibold">Ajouter des documents</h2>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="categorie" className="text-sm font-semibold">
-            Type de document
-          </label>
-          <select
-            id="categorie"
-            value={categorie}
-            onChange={(e) => setCategorie(e.target.value as Categorie)}
-            className="min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-base"
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c.valeur} value={c.valeur}>
-                {c.titre}
-              </option>
-            ))}
-          </select>
-          <p className="text-sm text-texte-doux">Ex. : {CATEGORIES.find((c) => c.valeur === categorie)?.exemple}</p>
-        </div>
+        <Liste
+          label="Type de document"
+          id="categorie"
+          value={categorie}
+          onChange={(e) => setCategorie(e.target.value as Categorie)}
+          options={CATEGORIES}
+          aide={<>Ex. : {CATEGORIES.find((c) => c.valeur === categorie)?.exemple}</>}
+        />
 
         <label
           onDragOver={(e) => {
