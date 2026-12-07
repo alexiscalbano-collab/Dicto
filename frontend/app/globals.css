@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primaire: #1d4ed8;
+  --color-primaire-fonce: #1e3a8a;
+  --color-encre: #0f172a;
+  --color-texte-doux: #475569;
+  --color-bordure: #e2e8f0;
+  --color-fond: #f8fafc;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-fond);
+  color: var(--color-encre);
+}
