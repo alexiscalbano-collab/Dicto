@@ -234,8 +234,14 @@ export type ResumeDevis = {
 
 export type DevisEnregistre = ResumeDevis & {
   adresse: string;
+  client_email: string | null;
+  delai: string;
   dictee: string;
   taux_tva: number;
+  franchise_tva: boolean;
+  envoye_le: string | null;
+  envoye_a: string | null;
+  a_completer_avant_envoi: string[];
   lignes: LigneEnregistree[];
   suggestions: { libelle: string; raison: string }[];
 };
@@ -245,6 +251,8 @@ export type DevisAEnregistrer = {
   titre: string;
   client: string;
   adresse: string;
+  client_email?: string | null;
+  delai?: string;
   taux_tva: number;
   lignes: {
     libelle: string;
@@ -265,4 +273,48 @@ export const devisApi = {
   modifier: (id: string, devis: DevisAEnregistrer & { statut: StatutDevis }) =>
     api<DevisEnregistre>(`/devis/${id}`, { method: "PUT", json: devis }),
   supprimer: (id: string) => api<void>(`/devis/${id}`, { method: "DELETE" }),
+  urlPdf: (id: string, apercu = false) => `${API}/devis/${id}/pdf${apercu ? "?apercu=true" : ""}`,
+  envoyer: (id: string, envoi: { email: string; message: string; copie: boolean }) =>
+    api<DevisEnregistre>(`/devis/${id}/envoyer`, { method: "POST", json: envoi }),
+};
+
+// ---------- Mon entreprise ----------
+
+export type ProfilEntreprise = {
+  nom: string;
+  forme_juridique: string;
+  capital: string;
+  adresse: string;
+  code_postal: string;
+  ville: string;
+  telephone: string;
+  email_contact: string | null;
+  siret: string;
+  immatriculation: string;
+  tva_intracom: string;
+  franchise_tva: boolean;
+  assurance_nom: string;
+  assurance_coordonnees: string;
+  assurance_contrat: string;
+  assurance_zone: string;
+  mediateur_nom: string;
+  mediateur_site: string;
+  validite_jours: number;
+  devis_gratuit: boolean;
+  conditions_paiement: string;
+  gestion_dechets: string;
+};
+
+export type ProfilSortie = ProfilEntreprise & { a_un_logo: boolean; manquants: string[]; modifiable: boolean };
+
+export const entrepriseApi = {
+  lire: () => api<ProfilSortie>("/entreprise"),
+  modifier: (profil: ProfilEntreprise) => api<ProfilSortie>("/entreprise", { method: "PUT", json: profil }),
+  envoyerLogo: (fichier: File) => {
+    const donnees = new FormData();
+    donnees.append("fichier", fichier);
+    return api<ProfilSortie>("/entreprise/logo", { method: "POST", multipart: donnees });
+  },
+  supprimerLogo: () => api<ProfilSortie>("/entreprise/logo", { method: "DELETE" }),
+  urlLogo: () => `${API}/entreprise/logo`,
 };

@@ -42,6 +42,8 @@ type Edition = {
   titre: string;
   client: string;
   adresse: string;
+  client_email: string;
+  delai: string;
   taux_tva: number;
   statut: StatutDevis;
   lignes: LigneEdition[];
@@ -56,6 +58,8 @@ function versEdition(d: DevisEnregistre): Edition {
     titre: d.titre,
     client: d.client,
     adresse: d.adresse,
+    client_email: d.client_email ?? "",
+    delai: d.delai,
     taux_tva: d.taux_tva,
     statut: d.statut,
     suggestions: d.suggestions,
@@ -125,10 +129,10 @@ function Editeur({ id }: { id: string }) {
       edition
         ? calculerTotaux(
             edition.lignes.map((l) => ({ quantite: lireNombre(l.quantite), prix: lireNombre(l.prix), statut: l.statut })),
-            edition.taux_tva,
+            devis?.franchise_tva ? 0 : edition.taux_tva,
           )
         : null,
-    [edition],
+    [edition, devis?.franchise_tva],
   );
 
   if (introuvable)
@@ -180,7 +184,7 @@ function Editeur({ id }: { id: string }) {
     }
     setEnregistrement(true);
     try {
-      const d = await devisApi.modifier(id, { ...edition!, lignes });
+      const d = await devisApi.modifier(id, { ...edition!, client_email: edition!.client_email.trim() || null, lignes });
       const e = versEdition(d);
       setDevis(d);
       setEdition(e);
@@ -239,6 +243,8 @@ function Editeur({ id }: { id: string }) {
         <Champ label="Titre du devis" id="titre" value={edition.titre} onChange={(e) => changer({ titre: e.target.value })} maxLength={120} />
         <Champ label="Client" id="client" value={edition.client} onChange={(e) => changer({ client: e.target.value })} maxLength={120} placeholder="Ex. : M. Martin" />
         <Champ label="Adresse du chantier" id="adresse" value={edition.adresse} onChange={(e) => changer({ adresse: e.target.value })} maxLength={200} placeholder="Ex. : 12 rue des Lilas, 31130 Balma" />
+        <Champ label="E-mail du client" id="client_email" type="email" value={edition.client_email} onChange={(e) => changer({ client_email: e.target.value })} maxLength={254} placeholder="Pour lui envoyer le devis" />
+        <Champ label="Date de début et durée des travaux" id="delai" value={edition.delai} onChange={(e) => changer({ delai: e.target.value })} maxLength={200} placeholder="Ex. : début en mars, 3 jours de travaux" />
       </section>
 
       {totaux.aRevoir > 0 && (
@@ -295,6 +301,16 @@ function Editeur({ id }: { id: string }) {
       )}
 
       <section className="flex flex-col gap-3 rounded-2xl border border-bordure bg-white p-4">
+        {devis.franchise_tva ? (
+          <p className="text-sm">
+            <strong>TVA non applicable</strong> (art. 293 B du CGI) : réglé dans{" "}
+            <Link href="/entreprise" className="font-semibold text-primaire underline">
+              Mon entreprise
+            </Link>
+            .
+          </p>
+        ) : (
+        <>
         <label htmlFor="tva" className="text-sm font-semibold">
           TVA
         </label>
@@ -310,13 +326,15 @@ function Editeur({ id }: { id: string }) {
             </option>
           ))}
         </select>
+        </>
+        )}
         <dl className="flex flex-col gap-1.5 text-sm">
           <div className="flex justify-between">
             <dt className="text-texte-doux">Total HT</dt>
             <dd className="font-semibold tabular-nums">{euros.format(totaux.ht)}</dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-texte-doux">TVA {ecrireNombre(edition.taux_tva)} %</dt>
+            <dt className="text-texte-doux">{devis.franchise_tva ? "TVA" : `TVA ${ecrireNombre(edition.taux_tva)} %`}</dt>
             <dd className="tabular-nums">{euros.format(totaux.tva)}</dd>
           </div>
           <div className="mt-1 flex justify-between border-t border-bordure pt-2.5 text-base">
@@ -330,6 +348,13 @@ function Editeur({ id }: { id: string }) {
           </p>
         )}
       </section>
+
+      <PdfEtEnvoi devis={devis} modifie={modifie} apresEnvoi={(d) => {
+        const e = versEdition(d);
+        setDevis(d);
+        setEdition(e);
+        setReference(JSON.stringify(e));
+      }} />
 
       {devis.dictee && (
         <details className="rounded-2xl border border-bordure bg-white p-4 text-sm">
@@ -484,5 +509,119 @@ function LigneEditable({
         </>
       )}
     </li>
+  );
+}
+
+function PdfEtEnvoi({ devis, modifie, apresEnvoi }: { devis: DevisEnregistre; modifie: boolean; apresEnvoi: (d: DevisEnregistre) => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [email, setEmail] = useState(devis.client_email ?? "");
+  const [message, setMessage] = useState("");
+  const [copie, setCopie] = useState(true);
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [succes, setSucces] = useState<string | null>(null);
+  const pret = devis.a_completer_avant_envoi.length === 0;
+
+  useEffect(() => setEmail(devis.client_email ?? ""), [devis.client_email]);
+
+  async function envoyer(e: React.FormEvent) {
+    e.preventDefault();
+    setErreur(null);
+    setEnvoi(true);
+    try {
+      const d = await devisApi.envoyer(devis.id, { email: email.trim(), message, copie });
+      apresEnvoi(d);
+      setOuvert(false);
+      setMessage("");
+      setSucces(`Devis envoyé à ${d.envoye_a}.`);
+    } catch (err) {
+      setErreur(err instanceof Error ? err.message : "L'envoi a échoué.");
+    } finally {
+      setEnvoi(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="titre-envoi" className="flex flex-col gap-3 rounded-2xl border border-bordure bg-white p-4">
+      <h2 id="titre-envoi" className="font-semibold">
+        PDF et envoi au client
+      </h2>
+
+      {!pret && (
+        <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="font-semibold">À compléter avant l&apos;envoi :</p>
+          <ul className="ml-4 list-disc">
+            {devis.a_completer_avant_envoi.map((m) => (
+              <li key={m}>
+                {m.startsWith("Mon entreprise") ? (
+                  <Link href="/entreprise" className="underline">
+                    {m}
+                  </Link>
+                ) : (
+                  m
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {modifie && <p className="text-sm text-texte-doux">Enregistrez vos modifications pour qu&apos;elles apparaissent dans le PDF.</p>}
+      {devis.envoye_le && !succes && (
+        <p className="text-sm text-texte-doux">
+          Envoyé à {devis.envoye_a} le {new Date(devis.envoye_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.
+        </p>
+      )}
+      {succes && (
+        <p role="status" className="rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-900">
+          {succes}
+        </p>
+      )}
+
+      <a
+        href={devisApi.urlPdf(devis.id, !pret)}
+        target="_blank"
+        rel="noopener"
+        className="flex min-h-12 items-center justify-center rounded-xl border border-slate-300 font-semibold hover:bg-slate-50"
+      >
+        {pret ? "Voir le PDF" : "Aperçu du PDF (non valable)"}
+      </a>
+
+      {!ouvert ? (
+        <Bouton onClick={() => setOuvert(true)} disabled={!pret || modifie} className="min-h-12">
+          {devis.envoye_le ? "Renvoyer au client" : "Envoyer au client"}
+        </Bouton>
+      ) : (
+        <form onSubmit={envoyer} className="flex flex-col gap-3 border-t border-bordure pt-3">
+          <Champ label="E-mail du client" id="envoi-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} />
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="envoi-message" className="text-sm font-semibold">
+              Message (facultatif)
+            </label>
+            <textarea
+              id="envoi-message"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              rows={4}
+              maxLength={3000}
+              placeholder="Laissez vide pour un message standard avec le montant et la marche à suivre."
+              className="rounded-xl border border-slate-300 bg-white p-3 text-base outline-none focus:border-primaire focus:ring-2 focus:ring-blue-200"
+            />
+          </div>
+          <label className="flex min-h-11 items-center gap-3 text-sm">
+            <input type="checkbox" checked={copie} onChange={(e) => setCopie(e.target.checked)} className="h-5 w-5" />
+            M&apos;envoyer une copie
+          </label>
+          <Erreur message={erreur} />
+          <div className="flex gap-2">
+            <Bouton type="button" variante="secondaire" onClick={() => setOuvert(false)} className="flex-1">
+              Annuler
+            </Bouton>
+            <Bouton type="submit" chargement={envoi} className="flex-1">
+              Envoyer le PDF
+            </Bouton>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }
