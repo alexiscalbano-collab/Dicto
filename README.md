@@ -7,6 +7,7 @@ Dicto permet aux artisans (plombiers, électriciens, carreleurs…) de créer un
 ## Fonctionnalités
 
 - 🎤 Dictée vocale et transcription automatique
+- 📂 Envoi des documents de l'artisan (PDF, Excel, Word, CSV) et lecture automatique du texte
 - 📄 Devis généré à partir des prix de l'artisan (RAG)
 - 💡 Suggestion des postes oubliés, à partir des anciens devis
 - 💬 Assistant qui répond aux questions sur ses documents
@@ -30,12 +31,12 @@ dicto/
 ├── backend/          # API FastAPI
 │   ├── app/
 │   │   ├── routers/  # auth, compte, devis, documents, assistant
-│   │   ├── services/ # e-mail, RAG, LLM, transcription
+│   │   ├── services/ # e-mail, extraction, stockage, RAG, LLM, transcription
 │   │   ├── models.py, schemas.py, security.py
 │   │   └── main.py
 │   └── tests/
 ├── frontend/         # Application Next.js
-│   ├── app/          # pages : accueil, inscription, connexion, sécurité
+│   ├── app/          # pages : accueil, documents, inscription, connexion, sécurité
 │   ├── components/
 │   └── lib/api.ts    # client de l'API
 ├── maquettes/        # Maquettes HTML (ouvrir maquettes/index.html)
@@ -65,7 +66,7 @@ npm install
 npm run dev                                   # http://localhost:3000
 ```
 
-En développement, la base est un fichier SQLite (`backend/dicto.db`) et les e-mails (codes de vérification) s'affichent dans le terminal de l'API. Le front appelle l'API via `/api/...`, transmis par Next.js : le cookie de session reste sur le même site.
+En développement, la base est un fichier SQLite (`backend/dicto.db`), les documents envoyés sont rangés dans `backend/uploads/` et les e-mails (codes de vérification) s'affichent dans le terminal de l'API. Le front appelle l'API via `/api/...`, transmis par Next.js : le cookie de session reste sur le même site.
 
 ## Tests
 
@@ -98,6 +99,22 @@ python -m pytest -q
 - Codes e-mail valables 10 min, à usage unique, stockés en empreinte HMAC
 - Secret TOTP chiffré en base
 
+## Documents
+
+| Route | Rôle |
+|---|---|
+| `POST /documents` | Envoi d'un fichier (multipart : `fichier`, `categorie`) et extraction du texte |
+| `GET /documents` | Documents de l'entreprise |
+| `GET /documents/{id}` | Détail et aperçu du texte extrait |
+| `GET /documents/{id}/fichier` | Téléchargement du fichier d'origine |
+| `DELETE /documents/{id}` | Suppression (patron, ou employé pour ses propres documents) |
+
+- Formats : PDF, Excel (.xlsx), Word (.docx), CSV, TXT, 10 Mo maximum
+- Le contenu est vérifié (un `.exe` renommé en `.pdf` est refusé), ainsi que la taille une fois décompressé (xlsx, docx)
+- Fichiers rangés sous un nom généré, par entreprise : le nom envoyé n'est jamais utilisé comme chemin
+- Doublons détectés par empreinte SHA-256
+- Un PDF scanné (sans texte) est signalé ; la lecture des images (OCR) viendra plus tard
+
 ## Données & confidentialité
 
 **Les données d'un artisan ne servent jamais à entraîner une IA et ne sont jamais partagées avec un autre client.**
@@ -119,7 +136,8 @@ Avant la mise en ligne : hébergement France/UE chiffré, sauvegardes chiffrées
 
 - [x] Comptes, sessions et double authentification
 - [x] Export et suppression des données
-- [ ] Upload et indexation des documents (PDF, Excel)
+- [x] Envoi des documents et extraction du texte
+- [ ] Recherche dans les documents (découpage, embeddings, pgvector)
 - [ ] Dictée et transcription
 - [ ] Génération du devis (RAG + LLM)
 - [ ] Vérification, totaux, export PDF et envoi par e-mail
