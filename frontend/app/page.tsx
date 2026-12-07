@@ -69,6 +69,16 @@ export default function Accueil() {
               </span>
             </Link>
 
+            <Link href="/assistant" className="flex items-center justify-between gap-3 rounded-2xl border border-bordure bg-white p-4">
+              <span>
+                <span className="block font-semibold">Demander à l&apos;assistant</span>
+                <span className="block text-sm text-texte-doux">« Quel est mon prix pour un receveur 120 par 90 ? »</span>
+              </span>
+              <span aria-hidden="true" className="text-xl text-texte-doux">
+                ›
+              </span>
+            </Link>
+
             <section className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <h2 className="font-semibold">Devis récents</h2>

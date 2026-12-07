@@ -522,7 +522,9 @@ function PdfEtEnvoi({ devis, modifie, apresEnvoi }: { devis: DevisEnregistre; mo
   const [succes, setSucces] = useState<string | null>(null);
   const pret = devis.a_completer_avant_envoi.length === 0;
 
-  useEffect(() => setEmail(devis.client_email ?? ""), [devis.client_email]);
+  useEffect(() => {
+    setEmail(devis.client_email ?? "");
+  }, [devis.client_email]);
 
   async function envoyer(e: React.FormEvent) {
     e.preventDefault();
