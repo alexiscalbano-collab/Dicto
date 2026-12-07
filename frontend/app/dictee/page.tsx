@@ -4,13 +4,22 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { BarreNavigation } from "@/components/BarreNavigation";
+import { DevisPropose } from "@/components/DevisPropose";
 import { PassageSurligne } from "@/components/PassageSurligne";
 import { Protege } from "@/components/Protege";
 import { Bouton, Erreur } from "@/components/ui";
 import { demarrerEnregistrement, type Enregistrement } from "@/lib/enregistreur";
-import { dicteeApi, documentsApi, type EtatTranscription, type ResultatRecherche } from "@/lib/api";
+import {
+  dicteeApi,
+  documentsApi,
+  type DevisPropose as Devis,
+  type EtatMoteur,
+  type EtatTranscription,
+  type ResultatRecherche,
+} from "@/lib/api";
 
 const DUREE_MAX = 5 * 60; // secondes, comme l'API
+const BROUILLON = "dicto-brouillon"; // texte et devis gardés si on recharge la page (onglet seulement)
 
 // Ce qu'un bon devis doit contenir : repéré dans le texte, pour aider l'artisan à ne rien oublier
 const A_PRECISER: { titre: string; exemple: string; motif: RegExp }[] = [
@@ -59,8 +68,62 @@ function Studio() {
   const [niveau, setNiveau] = useState(0);
   const [texte, setTexte] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
+  const [redaction, setRedaction] = useState<EtatMoteur | null>(null);
+  const [devis, setDevis] = useState<Devis | null>(null);
+  const [devisPour, setDevisPour] = useState("");
+  const [enGeneration, setEnGeneration] = useState(false);
+  const [erreurDevis, setErreurDevis] = useState<string | null>(null);
+  const [restaure, setRestaure] = useState(false);
   const enregistrement = useRef<Enregistrement | null>(null);
   const zoneTexte = useRef<HTMLTextAreaElement>(null);
+  const resultat = useRef<HTMLDivElement>(null);
+
+  // Brouillon gardé dans l'onglet : un rechargement ne perd ni la dictée ni le devis
+  useEffect(() => {
+    try {
+      const b = JSON.parse(sessionStorage.getItem(BROUILLON) ?? "null");
+      if (b) {
+        setTexte(b.texte ?? "");
+        setDevis(b.devis ?? null);
+        setDevisPour(b.devisPour ?? "");
+      }
+    } catch {}
+    setRestaure(true);
+  }, []);
+  useEffect(() => {
+    if (!restaure) return;
+    try {
+      sessionStorage.setItem(BROUILLON, JSON.stringify({ texte, devis, devisPour }));
+    } catch {}
+  }, [texte, devis, devisPour, restaure]);
+
+  async function generer() {
+    setErreurDevis(null);
+    setEnGeneration(true);
+    try {
+      const d = await dicteeApi.generer(texte.trim());
+      setDevis(d);
+      setDevisPour(texte.trim());
+      setTimeout(() => resultat.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    } catch (e) {
+      setErreurDevis(e instanceof Error ? e.message : "La génération a échoué.");
+    } finally {
+      setEnGeneration(false);
+    }
+  }
+
+  function recommencer() {
+    setTexte("");
+    setDevis(null);
+    setDevisPour("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  useEffect(() => {
+    dicteeApi
+      .etatGeneration()
+      .then(setRedaction, () => setRedaction({ disponible: false, moteur: "?", message: "Impossible de joindre l'API." }));
+  }, []);
 
   useEffect(() => {
     dicteeApi.etat().then(setMoteur, () => setMoteur({ disponible: false, moteur: "?", message: "Impossible de joindre l'API." }));
@@ -205,12 +268,32 @@ function Studio() {
           <APreciser texte={texte} />
           <PrixTrouves texte={texte} />
           <div className="flex flex-col gap-2">
-            <Bouton disabled title="Arrive à l'étape suivante">
-              Générer le devis
+            {redaction && !redaction.disponible && (
+              <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                <strong>Rédaction indisponible.</strong> {redaction.message}
+              </p>
+            )}
+            <Bouton onClick={generer} chargement={enGeneration} disabled={!redaction?.disponible || texte.trim().length < 5} className="min-h-14">
+              {devis ? (devisPour === texte.trim() ? "Régénérer le devis" : "Régénérer avec le texte modifié") : "Générer le devis"}
             </Bouton>
-            <p className="text-center text-xs text-texte-doux">La génération du devis arrive à la prochaine étape.</p>
+            {enGeneration && (
+              <p role="status" className="text-center text-sm text-texte-doux">
+                Rédaction en cours{redaction?.moteur === "ollama" ? " sur ce serveur : jusqu'à une minute" : "…"}
+              </p>
+            )}
+            <Erreur message={erreurDevis} />
           </div>
         </>
+      )}
+
+      {devis && (
+        <div ref={resultat} className="flex scroll-mt-4 flex-col gap-4">
+          <DevisPropose devis={devis} />
+          <p className="text-center text-xs text-texte-doux">Modifier les lignes et sortir le PDF : prochaine étape.</p>
+          <Bouton variante="secondaire" onClick={recommencer}>
+            Nouveau devis
+          </Bouton>
+        </div>
       )}
     </>
   );
