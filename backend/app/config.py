@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     embeddings_fournisseur: str = "local"
     embeddings_modele: str = "minishlab/potion-multilingual-128M"
 
+    # Transcription de la dictée
+    # "whisper_cpp" : whisper.cpp en local (gratuit, rien ne sort) ; "openai" : API payante
+    transcription_moteur: str = "whisper_cpp"
+    whisper_binaire: str = "whisper-cli"
+    whisper_modele: str = "modeles/ggml-large-v3-turbo.bin"  # relatif au dossier backend
+    ffmpeg_binaire: str = "ffmpeg"
+
     # Clé Fernet pour chiffrer les données sensibles en base (secret 2FA...).
     # Générer : python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
     data_encryption_key: str = ""
