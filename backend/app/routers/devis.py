@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, UploadFile
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
+from app.db import get_db
 from app.models import Utilisateur
 from app.security import utilisateur_courant
 from app.services import llm, rag, transcription
@@ -34,6 +36,6 @@ async def transcrire(audio: UploadFile, user: Utilisateur = Depends(utilisateur_
 
 
 @router.post("/generer", response_model=DevisGenere)
-def generer(demande: Demande, user: Utilisateur = Depends(utilisateur_courant)):
-    contexte = rag.rechercher(str(user.entreprise_id), demande.transcription, k=8)
+def generer(demande: Demande, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
+    contexte = rag.rechercher(db, user.entreprise_id, demande.transcription, k=8)
     return llm.generer_devis(demande.transcription, contexte)
