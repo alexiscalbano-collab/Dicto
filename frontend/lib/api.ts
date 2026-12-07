@@ -133,7 +133,8 @@ export type DocumentArtisan = {
   statut: "pret" | "vide" | "erreur";
   message: string | null;
   nb_caracteres: number;
-  nb_morceaux: number; // passages indexés pour la recherche (0 = pas encore prêt)
+  nb_morceaux: number; // passages indexés pour la recherche
+  a_preparer: boolean; // lisible mais pas encore (ou plus) indexé pour la recherche
   created_at: string;
 };
 export type DocumentDetail = DocumentArtisan & { apercu: string | null; apercu_tronque: boolean };

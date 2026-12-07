@@ -8,6 +8,9 @@ import re
 from dataclasses import dataclass
 
 TAILLE_MAX = 600  # caractères par passage
+LIGNES_MAX_LISTE = 8  # lignes par passage quand le texte est une liste (catalogue, tableau)
+LIGNE_COURTE = 90  # longueur moyenne sous laquelle une section est vue comme une liste
+VERSION = 2  # à augmenter quand le découpage change : les documents seront réindexés
 _REPERE = re.compile(r"^\[(Page \d+|Feuille : .+)\]$")
 
 
@@ -60,12 +63,15 @@ def decouper(texte: str | None, nom_document: str) -> list[Passage]:
         en_tete = lignes[0] if " | " in lignes[0] and sum(" | " in l for l in lignes) > len(lignes) / 2 else None
         corps = lignes[1:] if en_tete else lignes
         prefixe = f"{en_tete}\n" if en_tete else ""
+        # Une liste (lignes courtes) : passages de quelques lignes, pour que la ligne utile soit vite visible
+        est_liste = en_tete is not None or (corps and sum(map(len, corps)) / len(corps) < LIGNE_COURTE)
+        lignes_max = LIGNES_MAX_LISTE if est_liste else None
 
         courant: list[str] = []
         taille = len(prefixe)
         for ligne in corps:
             for bout in _couper_ligne(ligne):
-                if courant and taille + len(bout) + 1 > TAILLE_MAX:
+                if courant and (taille + len(bout) + 1 > TAILLE_MAX or (lignes_max and len(courant) >= lignes_max)):
                     passages.append(Passage(contexte, prefixe + "\n".join(courant)))
                     courant, taille = [], len(prefixe)
                 courant.append(bout)

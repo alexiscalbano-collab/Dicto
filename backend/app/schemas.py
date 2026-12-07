@@ -82,7 +82,8 @@ class DocumentOut(BaseModel):
     statut: str  # pret | vide | erreur
     message: str | None
     nb_caracteres: int
-    nb_morceaux: int  # passages indexés pour la recherche (0 = pas encore indexé)
+    nb_morceaux: int  # passages indexés pour la recherche
+    a_preparer: bool  # lisible mais pas encore (ou plus) indexé pour la recherche
     created_at: datetime
 
 

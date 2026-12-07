@@ -37,6 +37,7 @@ def _sortie(d: Document) -> DocumentOut:
         message=d.message,
         nb_caracteres=d.nb_caracteres,
         nb_morceaux=d.nb_morceaux or 0,
+        a_preparer=rag.a_preparer(d),
         created_at=d.created_at,
     )
 
@@ -54,7 +55,7 @@ def _indexer_sans_bloquer(db: Session, doc: Document) -> None:
         rag.indexer(db, doc)
     except Exception:
         log.exception("Indexation impossible pour le document %s", doc.id)
-        doc.nb_morceaux = 0
+        doc.nb_morceaux, doc.version_index = 0, None
 
 
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
@@ -144,9 +145,9 @@ def rechercher(
 def reindexer(
     tout: bool = False, user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)
 ):
-    """Indexe les documents lisibles pas encore indexés (ou tous avec ?tout=true, après un changement de modèle)."""
+    """Indexe les documents à préparer (jamais indexés, ou avec un ancien découpage ou modèle) ; ?tout=true : tous."""
     docs = db.scalars(select(Document).where(Document.entreprise_id == user.entreprise_id, Document.statut == "pret")).all()
-    a_faire = [d for d in docs if tout or not d.nb_morceaux]
+    a_faire = [d for d in docs if tout or rag.a_preparer(d)]
     passages = sum(rag.indexer(db, d) for d in a_faire)
     db.commit()
     return BilanIndexation(documents=len(a_faire), passages=passages)

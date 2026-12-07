@@ -148,6 +148,32 @@ def test_recherche_validation_et_connexion(client):
     assert chercher(client, token, "receveur") == []  # aucun document
 
 
+def test_catalogue_decoupe_en_passages_courts():
+    lignes = "\n".join(f"REF-{i} Article {i} {i},00 EUR HT" for i in range(30))
+    passages = decouper(f"[Page 1]\nCATALOGUE 2026\n{lignes}", "catalogue.pdf")
+    assert len(passages) >= 4
+    assert all(len(p.contenu.splitlines()) <= 8 for p in passages)
+
+
+def test_texte_suivi_garde_des_passages_longs():
+    paragraphe = "Les travaux sont garantis dix ans au titre de la garantie décennale, sur présentation de la facture."
+    passages = decouper("\n".join([paragraphe] * 5), "cgv.docx")
+    assert len(passages) == 1  # lignes longues : pas de limite en lignes, seulement en caractères
+
+
+def test_nouvelle_version_de_decoupage_repasse_a_preparer(client, monkeypatch):
+    from app.services import decoupage
+
+    token = inscrire(client)
+    doc = envoyer(client, token, "catalogue.pdf", pdf(CATALOGUE)).json()
+    assert doc["a_preparer"] is False
+
+    monkeypatch.setattr(decoupage, "VERSION", decoupage.VERSION + 1)
+    liste = client.get("/documents", headers=auth(token)).json()
+    assert liste[0]["a_preparer"] is True
+    assert client.post("/documents/reindexer", headers=auth(token)).json()["documents"] == 1
+    assert client.get("/documents", headers=auth(token)).json()[0]["a_preparer"] is False
+
 
 def test_analyse_des_mots():
     from app.services.embeddings import mots

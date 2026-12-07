@@ -45,7 +45,7 @@ function Pastille({ extension }: { extension: string }) {
 }
 
 function Statut({ doc }: { doc: DocumentArtisan }) {
-  if (doc.statut === "pret" && doc.nb_morceaux > 0)
+  if (doc.statut === "pret" && !doc.a_preparer)
     return <span className="rounded-md bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">Lu par l&apos;IA</span>;
   if (doc.statut === "pret")
     return <span className="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800">À préparer</span>;
@@ -202,7 +202,7 @@ function PageDocuments() {
         const message =
           doc.statut !== "pret"
             ? (doc.message ?? undefined)
-            : doc.nb_morceaux === 0
+            : doc.a_preparer
               ? "Lu, mais pas encore prêt pour la recherche (voir plus bas)"
               : undefined;
         setEnvois((e) => e.map((x) => (x.cle === cle ? { ...x, etat: "ok", message } : x)));
@@ -221,7 +221,7 @@ function PageDocuments() {
   }
 
   const filtres = (docs ?? []).filter((d) => d.nom.toLowerCase().includes(recherche.trim().toLowerCase()));
-  const nbLus = (docs ?? []).filter((d) => d.statut === "pret" && d.nb_morceaux > 0).length;
+  const nbLus = (docs ?? []).filter((d) => d.statut === "pret" && !d.a_preparer).length;
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-5 p-5 pb-28">
@@ -308,7 +308,7 @@ function PageDocuments() {
         )}
       </section>
 
-      {docs && <APreparer nombre={docs.filter((d) => d.statut === "pret" && d.nb_morceaux === 0).length} apres={charger} />}
+      {docs && <APreparer nombre={docs.filter((d) => d.a_preparer).length} apres={charger} />}
       {docs && docs.some((d) => d.nb_morceaux > 0) && <TesterRecherche />}
 
       {/* Liste */}
