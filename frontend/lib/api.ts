@@ -138,6 +138,8 @@ export const documentsApi = {
     donnees.append("categorie", categorie);
     return api<DocumentArtisan>("/documents", { method: "POST", multipart: donnees });
   },
+  changerCategorie: (id: string, categorie: Categorie) =>
+    api<DocumentArtisan>(`/documents/${id}`, { method: "PATCH", json: { categorie } }),
   supprimer: (id: string) => api(`/documents/${id}`, { method: "DELETE" }),
   urlFichier: (id: string) => `${API}/documents/${id}/fichier`,
 };

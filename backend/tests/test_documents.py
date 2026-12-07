@@ -200,6 +200,24 @@ def test_suppression_du_compte_efface_les_fichiers(client):
     assert not list(Path(settings.dossier_documents).rglob(f"{doc['id']}*"))
 
 
+# ---------- Changement de catégorie ----------
+
+def test_changer_la_categorie(client):
+    token = inscrire(client)
+    doc = envoyer(client, token, "devis-durand.pdf", pdf()).json()
+    r = client.patch(f"/documents/{doc['id']}", json={"categorie": "ancien_devis"}, headers=auth(token))
+    assert r.status_code == 200 and r.json()["categorie"] == "ancien_devis"
+    assert client.get("/documents", headers=auth(token)).json()[0]["categorie"] == "ancien_devis"
+    assert client.patch(f"/documents/{doc['id']}", json={"categorie": "n'importe"}, headers=auth(token)).status_code == 422
+
+
+def test_changer_la_categorie_d_une_autre_entreprise(client):
+    t_a = inscrire(client, "a@a.fr")
+    t_b = inscrire(client, "b@b.fr")
+    doc = envoyer(client, t_a, "a.pdf", pdf()).json()
+    assert client.patch(f"/documents/{doc['id']}", json={"categorie": "legal"}, headers=auth(t_b)).status_code == 404
+
+
 # ---------- Robustesse ----------
 
 def test_erreur_inattendue_de_lecture_ne_fait_pas_planter(client, monkeypatch):

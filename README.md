@@ -107,6 +107,7 @@ python -m pytest -q
 | `GET /documents` | Documents de l'entreprise |
 | `GET /documents/{id}` | Détail et aperçu du texte extrait |
 | `GET /documents/{id}/fichier` | Téléchargement du fichier d'origine |
+| `PATCH /documents/{id}` | Changement de catégorie |
 | `DELETE /documents/{id}` | Suppression (patron, ou employé pour ses propres documents) |
 
 - Formats : PDF, Excel (.xlsx), Word (.docx), CSV, TXT, 10 Mo maximum
@@ -114,6 +115,7 @@ python -m pytest -q
 - Fichiers rangés sous un nom généré, par entreprise : le nom envoyé n'est jamais utilisé comme chemin
 - Doublons détectés par empreinte SHA-256
 - Un PDF scanné (sans texte) est signalé ; la lecture des images (OCR) viendra plus tard
+- Si la lecture échoue de façon inattendue, le document est gardé et marqué illisible : l'envoi ne plante jamais
 
 ## Données & confidentialité
 

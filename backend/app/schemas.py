@@ -85,6 +85,10 @@ class DocumentOut(BaseModel):
     created_at: datetime
 
 
+class ModificationDocument(BaseModel):
+    categorie: Categorie
+
+
 class DocumentDetail(DocumentOut):
     apercu: str | None  # début du texte extrait
     apercu_tronque: bool
