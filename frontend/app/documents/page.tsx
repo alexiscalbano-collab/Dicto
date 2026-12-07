@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 
 import { BarreNavigation } from "@/components/BarreNavigation";
 import { Protege } from "@/components/Protege";
 import { Bouton, Erreur, Liste } from "@/components/ui";
-import { documentsApi, type Categorie, type DocumentArtisan, type DocumentDetail } from "@/lib/api";
+import { documentsApi, type Categorie, type DocumentArtisan, type DocumentDetail, type ResultatRecherche } from "@/lib/api";
 
 const CATEGORIES: { valeur: Categorie; titre: string; exemple: string }[] = [
   { valeur: "tarifs", titre: "Tarifs et catalogues", exemple: "catalogue fournisseur, grille de prix, taux horaire" },
@@ -45,11 +45,112 @@ function Pastille({ extension }: { extension: string }) {
 }
 
 function Statut({ doc }: { doc: DocumentArtisan }) {
-  if (doc.statut === "pret")
+  if (doc.statut === "pret" && doc.nb_morceaux > 0)
     return <span className="rounded-md bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">Lu par l&apos;IA</span>;
+  if (doc.statut === "pret")
+    return <span className="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800">À préparer</span>;
   if (doc.statut === "vide")
     return <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Aucun texte</span>;
   return <span className="rounded-md bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">Illisible</span>;
+}
+
+/** Bandeau pour les documents lisibles mais pas encore indexés (envoyés avant la recherche, ou indexation ratée). */
+function APreparer({ nombre, apres }: { nombre: number; apres: () => Promise<void> }) {
+  const [chargement, setChargement] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  if (nombre === 0) return null;
+
+  async function preparer() {
+    setErreur(null);
+    setChargement(true);
+    try {
+      await documentsApi.reindexer();
+      await apres();
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Erreur inconnue");
+    } finally {
+      setChargement(false);
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4">
+      <p className="text-sm text-blue-950">
+        <strong>
+          {nombre} document{nombre > 1 ? "s" : ""} à préparer
+        </strong>{" "}
+        pour que l&apos;IA puisse y chercher vos prix. La première fois, le modèle d&apos;IA se télécharge : comptez une minute.
+      </p>
+      <Erreur message={erreur} />
+      <Bouton onClick={preparer} chargement={chargement}>
+        Préparer maintenant
+      </Bouton>
+    </section>
+  );
+}
+
+/** Champ pour vérifier ce que l'IA retrouve dans les documents. */
+function TesterRecherche() {
+  const [resultats, setResultats] = useState<ResultatRecherche[] | null>(null);
+  const [question, setQuestion] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [chargement, setChargement] = useState(false);
+
+  async function chercher(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (question.trim().length < 2) return;
+    setErreur(null);
+    setChargement(true);
+    try {
+      setResultats(await documentsApi.rechercher(question.trim(), 3));
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Erreur inconnue");
+    } finally {
+      setChargement(false);
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-bordure bg-white p-4">
+      <div>
+        <h2 className="font-semibold">Tester la recherche de l&apos;IA</h2>
+        <p className="text-sm text-texte-doux">
+          Tapez ce que vous diriez dans un devis : l&apos;IA montre les passages qu&apos;elle utiliserait.
+        </p>
+      </div>
+      <form onSubmit={chercher} className="flex gap-2">
+        <label htmlFor="question" className="sr-only">
+          Question
+        </label>
+        <input
+          id="question"
+          type="search"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder="Ex. : receveur 120x90, taux horaire…"
+          className="min-h-12 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 text-base"
+        />
+        <Bouton type="submit" chargement={chargement} className="min-h-12">
+          Chercher
+        </Bouton>
+      </form>
+      <Erreur message={erreur} />
+      {resultats?.length === 0 && <p className="text-sm text-texte-doux">Rien trouvé dans vos documents pour « {question} ».</p>}
+      {resultats && resultats.length > 0 && (
+        <ol className="flex flex-col gap-3">
+          {resultats.map((r, i) => (
+            <li key={`${r.document_id}-${i}`} className="flex flex-col gap-1.5 rounded-xl border border-bordure bg-fond p-3">
+              <div className="flex items-start justify-between gap-3">
+                <span className="min-w-0 text-sm font-semibold">{r.contexte}</span>
+                <span className="shrink-0 text-xs text-texte-doux">pertinence {Math.round(r.score * 100)} %</span>
+              </div>
+              <pre className="max-h-40 overflow-auto whitespace-pre-wrap font-sans text-sm text-encre">{r.contenu}</pre>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
 }
 
 export default function Documents() {
@@ -98,7 +199,12 @@ function PageDocuments() {
       const cle = nouveaux[i].cle;
       try {
         const doc = await documentsApi.envoyer(fichier, categorie);
-        const message = doc.statut === "pret" ? undefined : (doc.message ?? undefined);
+        const message =
+          doc.statut !== "pret"
+            ? (doc.message ?? undefined)
+            : doc.nb_morceaux === 0
+              ? "Lu, mais pas encore prêt pour la recherche (voir plus bas)"
+              : undefined;
         setEnvois((e) => e.map((x) => (x.cle === cle ? { ...x, etat: "ok", message } : x)));
       } catch (e) {
         const message = e instanceof Error ? e.message : "Erreur inconnue";
@@ -115,7 +221,7 @@ function PageDocuments() {
   }
 
   const filtres = (docs ?? []).filter((d) => d.nom.toLowerCase().includes(recherche.trim().toLowerCase()));
-  const nbLus = (docs ?? []).filter((d) => d.statut === "pret").length;
+  const nbLus = (docs ?? []).filter((d) => d.statut === "pret" && d.nb_morceaux > 0).length;
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-5 p-5 pb-28">
@@ -201,6 +307,9 @@ function PageDocuments() {
           </ul>
         )}
       </section>
+
+      {docs && <APreparer nombre={docs.filter((d) => d.statut === "pret" && d.nb_morceaux === 0).length} apres={charger} />}
+      {docs && docs.some((d) => d.nb_morceaux > 0) && <TesterRecherche />}
 
       {/* Liste */}
       {docs && docs.length > 0 && (
