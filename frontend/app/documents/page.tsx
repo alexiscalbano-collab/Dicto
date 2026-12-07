@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 
 import { BarreNavigation } from "@/components/BarreNavigation";
+import { PassageSurligne } from "@/components/PassageSurligne";
 import { Protege } from "@/components/Protege";
 import { Bouton, Erreur, Liste } from "@/components/ui";
 import { documentsApi, type Categorie, type DocumentArtisan, type DocumentDetail, type ResultatRecherche } from "@/lib/api";
@@ -93,6 +94,7 @@ function APreparer({ nombre, apres }: { nombre: number; apres: () => Promise<voi
 function TesterRecherche() {
   const [resultats, setResultats] = useState<ResultatRecherche[] | null>(null);
   const [question, setQuestion] = useState("");
+  const [questionCherchee, setQuestionCherchee] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(false);
 
@@ -103,6 +105,7 @@ function TesterRecherche() {
     setChargement(true);
     try {
       setResultats(await documentsApi.rechercher(question.trim(), 3));
+      setQuestionCherchee(question.trim());
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Erreur inconnue");
     } finally {
@@ -144,7 +147,7 @@ function TesterRecherche() {
                 <span className="min-w-0 text-sm font-semibold">{r.contexte}</span>
                 <span className="shrink-0 text-xs text-texte-doux">pertinence {Math.round(r.score * 100)} %</span>
               </div>
-              <pre className="max-h-40 overflow-auto whitespace-pre-wrap font-sans text-sm text-encre">{r.contenu}</pre>
+              <PassageSurligne contenu={r.contenu} question={questionCherchee} />
             </li>
           ))}
         </ol>
