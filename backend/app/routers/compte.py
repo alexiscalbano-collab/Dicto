@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app import security
 from app.db import get_db
 from app.models import Utilisateur
+from app.routers import mes_devis
 from app.services import stockage
 
 router = APIRouter(prefix="/compte", tags=["Données personnelles"])
@@ -26,7 +27,7 @@ def exporter(user: Utilisateur = Depends(security.utilisateur_courant)):
 
     Le patron exporte les données de toute l'entreprise, un employé seulement les siennes.
     Les documents sont listés (nom, catégorie, date) ; leurs fichiers se téléchargent depuis la page Documents.
-    TODO : ajouter les devis quand leur table existera.
+    Les devis sont complets : client, lignes, totaux.
     """
     def infos(u: Utilisateur) -> dict:
         return {
@@ -44,6 +45,7 @@ def exporter(user: Utilisateur = Depends(security.utilisateur_courant)):
     documents = [
         d for d in user.entreprise.documents if user.role == "patron" or d.ajoute_par_id == user.id
     ]
+    devis = [d for d in user.entreprise.devis if user.role == "patron" or d.auteur_id == user.id]
     return {
         "exporte_le": datetime.now(timezone.utc).isoformat(),
         "entreprise": {"nom": user.entreprise.nom, "creee_le": user.entreprise.created_at.isoformat()},
@@ -52,6 +54,7 @@ def exporter(user: Utilisateur = Depends(security.utilisateur_courant)):
             {"nom": d.nom, "categorie": d.categorie, "taille_octets": d.taille, "ajoute_le": d.created_at.isoformat()}
             for d in documents
         ],
+        "devis": [mes_devis.detail(d).model_dump(mode="json") for d in devis],
     }
 
 
