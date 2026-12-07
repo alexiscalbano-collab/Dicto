@@ -214,3 +214,56 @@ def test_limite_d_envois(client, boite, monkeypatch):
     for _ in range(2):
         assert client.post(f"/devis/{d['id']}/envoyer", json={"email": "a@exemple.fr", "copie": False}, headers=auth(token)).status_code == 200
     assert client.post(f"/devis/{d['id']}/envoyer", json={"email": "a@exemple.fr", "copie": False}, headers=auth(token)).status_code == 429
+
+
+def test_serveur_mail_en_panne(client, monkeypatch):
+    import smtplib
+
+    from app.config import settings
+
+    class SmtpRefuse:
+        def __init__(self, *a, **k):
+            raise smtplib.SMTPAuthenticationError(535, b"refus")
+
+    monkeypatch.setattr(settings, "smtp_host", "smtp.exemple.fr")
+    monkeypatch.setattr(email.smtplib, "SMTP", SmtpRefuse)
+    mes_devis.envois._echecs.clear()
+    token = inscrire(client)
+    d = pret(client, token)
+    r = client.post(f"/devis/{d['id']}/envoyer", json={"email": "m.martin@exemple.fr"}, headers=auth(token))
+    assert r.status_code == 502 and "identifiants" in r.json()["detail"]
+    assert client.get(f"/devis/{d['id']}", headers=auth(token)).json()["statut"] == "brouillon"  # pas marqué envoyé
+
+
+def test_vrai_smtp_appele_avec_piece_jointe(client, monkeypatch):
+    from app.config import settings
+
+    envoyes = []
+
+    class FauxSmtp:
+        def __init__(self, hote, port, timeout):
+            assert (hote, port) == ("smtp-relay.brevo.com", 587)
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+        def starttls(self):
+            envoyes.append("tls")
+        def login(self, u, m):
+            envoyes.append(("login", u))
+        def send_message(self, msg):
+            envoyes.append(msg)
+
+    for cle, valeur in {"smtp_host": "smtp-relay.brevo.com", "smtp_port": 587, "smtp_utilisateur": "moi@smtp-brevo.com",
+                        "smtp_mot_de_passe": "cle", "smtp_expediteur": "SCILAXS <a@exemple.fr>"}.items():
+        monkeypatch.setattr(settings, cle, valeur)
+    monkeypatch.setattr(email.smtplib, "SMTP", FauxSmtp)
+    mes_devis.envois._echecs.clear()
+    token = inscrire(client)
+    d = pret(client, token)
+    assert client.post(f"/devis/{d['id']}/envoyer", json={"email": "m.martin@exemple.fr", "copie": False}, headers=auth(token)).status_code == 200
+    assert envoyes[0] == "tls" and envoyes[1] == ("login", "moi@smtp-brevo.com")  # chiffrement avant le mot de passe
+    msg = envoyes[2]
+    assert msg["To"] == "m.martin@exemple.fr" and msg["Reply-To"] == "contact@plomberie-martin.fr"
+    pieces = [p for p in msg.iter_attachments()]
+    assert pieces[0].get_filename() == f"Devis-{d['numero']}.pdf" and pieces[0].get_content().startswith(b"%PDF")
