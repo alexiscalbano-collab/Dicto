@@ -22,7 +22,7 @@ Dicto permet aux artisans (plombiers, électriciens, carreleurs…) de créer un
 | API | FastAPI, SQLAlchemy 2, Pydantic |
 | Base de données | SQLite (dev) → PostgreSQL |
 | Recherche (RAG) | Embeddings locaux model2vec + recherche par mots-clés |
-| IA | Claude (génération), Whisper (transcription), model2vec (embeddings, en local) |
+| IA | Claude (génération), whisper.cpp (transcription, en local), model2vec (embeddings, en local) |
 | Sécurité | Argon2, JWT en cookie httpOnly, TOTP / code e-mail, Fernet |
 
 ## Structure
@@ -47,7 +47,7 @@ dicto/
 
 ## Lancer en local
 
-Prérequis : Python 3.12+, Node.js 20+.
+Prérequis : Python 3.12+, Node.js 20+, et pour la dictée whisper.cpp + ffmpeg (voir « Dictée »).
 
 ```bash
 # 1. Configuration
@@ -120,6 +120,25 @@ python -m pytest -q
 - Un PDF scanné (sans texte) est signalé ; la lecture des images (OCR) viendra plus tard
 - Si la lecture échoue de façon inattendue, le document est gardé et marqué illisible : l'envoi ne plante jamais
 
+## Dictée
+
+La transcription tourne **sur le serveur** avec [whisper.cpp](https://github.com/ggml-org/whisper.cpp) et le modèle `large-v3-turbo` : gratuite, et la voix de l'artisan n'est envoyée à aucun service extérieur.
+
+```bash
+brew install whisper-cpp ffmpeg
+cd backend
+./scripts/telecharger_modele_whisper.sh
+```
+
+Le modèle (~1,6 Go) va dans `backend/modeles/` (ignoré par git). Sur une machine modeste : `./scripts/telecharger_modele_whisper.sh small` puis `WHISPER_MODELE=modeles/ggml-small.bin` dans le `.env`.
+
+- Le navigateur enregistre en webm (Chrome, Firefox) ou mp4 (Safari) ; ffmpeg convertit en WAV 16 kHz mono pour Whisper.
+- 5 minutes et 25 Mo au plus. L'audio et le texte ne sont ni conservés ni journalisés : fichiers temporaires effacés juste après.
+- Un vocabulaire du métier est donné à Whisper (receveur, faïence, mitigeur…) pour mieux écrire les termes techniques.
+- `GET /devis/transcription/etat` dit si le moteur est prêt, et sinon quoi installer ; la page Dictée l'affiche.
+- Le micro n'est accessible qu'en https ou sur `localhost`.
+- Option payante : `TRANSCRIPTION_MOTEUR=openai` avec `OPENAI_API_KEY`.
+
 ## Recherche dans les documents (RAG)
 
 1. **Découpage** (`services/decoupage.py`) : passages d'environ 600 caractères, et de 8 lignes au plus pour les listes (catalogues, tableaux), avec leur contexte (document, page ou feuille). L'en-tête d'un tableau est répété dans chaque passage pour qu'il se comprenne seul.
@@ -134,7 +153,7 @@ Un document envoyé est indexé tout de suite. S'il n'a pas pu l'être (modèle 
 **Les données d'un artisan ne servent jamais à entraîner une IA et ne sont jamais partagées avec un autre client.**
 
 - Isolation par entreprise : tout objet chargé par id passe par `security.verifier_appartenance()`
-- Recherche dans les documents faite en local : les documents ne sont envoyés à aucun service d'IA pour être indexés
+- Transcription de la dictée et recherche dans les documents faites en local : les documents ne sont envoyés à aucun service d'IA pour être indexés
 - Fournisseurs IA utilisés uniquement via API (pas d'entraînement sur les données clients)
 - Export et suppression du compte à tout moment
 
@@ -142,8 +161,8 @@ Avant la mise en ligne : hébergement France/UE chiffré, sauvegardes chiffrées
 
 ## Fonctionnement du devis
 
-1. Audio → `POST /devis/transcrire` → texte (Whisper)
-2. Texte → `POST /devis/generer` : recherche des passages utiles dans les documents (pgvector), puis génération des lignes par le LLM, au format JSON
+1. Audio → `POST /devis/transcrire` → texte (whisper.cpp en local), relu et corrigé par l'artisan
+2. Texte → `POST /devis/generer` : recherche des passages utiles dans les documents (recherche hybride locale), puis génération des lignes par le LLM, au format JSON
 3. Calcul des totaux et mise en page PDF par le code (template), sans IA
 4. L'artisan vérifie, corrige et envoie
 
@@ -153,7 +172,7 @@ Avant la mise en ligne : hébergement France/UE chiffré, sauvegardes chiffrées
 - [x] Export et suppression des données
 - [x] Envoi des documents et extraction du texte
 - [x] Recherche dans les documents (découpage, embeddings locaux, recherche hybride)
-- [ ] Dictée et transcription
+- [x] Dictée et transcription (whisper.cpp en local)
 - [ ] Génération du devis (RAG + LLM)
 - [ ] Vérification, totaux, export PDF et envoi par e-mail
 - [ ] Assistant sur les documents
