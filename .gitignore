@@ -23,3 +23,6 @@ node_modules.nosync/
 
 # Système
 .DS_Store
+
+# Modèles Whisper téléchargés (1,6 Go)
+backend/modeles/
