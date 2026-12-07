@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text, Uuid
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -20,6 +20,7 @@ class Entreprise(Base):
 
     utilisateurs: Mapped[list["Utilisateur"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
     documents: Mapped[list["Document"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
+    devis: Mapped[list["Devis"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
 
 
 class Utilisateur(Base):
@@ -121,3 +122,62 @@ class Morceau(Base):
     vecteur: Mapped[bytes] = mapped_column(LargeBinary)
 
     document: Mapped[Document] = relationship(back_populates="morceaux")
+
+
+class Devis(Base):
+    """Devis enregistré : créé depuis le brouillon de l'IA, puis modifié par l'artisan.
+
+    Les montants sont en centimes (entiers) : pas d'erreur d'arrondi des nombres à virgule.
+    Les totaux ne sont pas stockés, ils sont recalculés à partir des lignes (routers/mes_devis.py).
+    """
+
+    __tablename__ = "devis"
+    __table_args__ = (UniqueConstraint("entreprise_id", "numero"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    entreprise_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("entreprises.id", ondelete="CASCADE"), index=True)
+    auteur_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("utilisateurs.id", ondelete="SET NULL"), nullable=True)
+    numero: Mapped[str] = mapped_column(String(20))  # D-2026-001, suit l'ordre de création dans l'entreprise
+    statut: Mapped[str] = mapped_column(String(20), default="brouillon")  # brouillon | envoye | accepte | refuse
+    titre: Mapped[str] = mapped_column(String(120))
+    client_nom: Mapped[str] = mapped_column(String(120), default="")
+    client_adresse: Mapped[str] = mapped_column(String(200), default="")
+    dictee: Mapped[str] = mapped_column(Text, default="")  # ce que l'artisan a dit, pour mémoire
+    taux_tva: Mapped[float] = mapped_column(Float, default=10.0)  # 5.5 | 10 | 20
+    suggestions: Mapped[list] = mapped_column(JSON, default=list)  # [{"libelle", "raison"}]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, onupdate=maintenant)
+
+    entreprise: Mapped[Entreprise] = relationship(back_populates="devis")
+    lignes: Mapped[list["LigneDevis"]] = relationship(
+        back_populates="devis", cascade="all, delete-orphan", order_by="LigneDevis.position"
+    )
+
+
+class LigneDevis(Base):
+    """Ligne d'un devis. statut : d'où vient le prix et s'il est fiable.
+
+    ok         : prix trouvé dans un document et vérifié par le code
+    valide     : prix saisi ou confirmé par l'artisan
+    a_verifier : proposé par l'IA mais douteux (hors total tant qu'il n'est pas validé)
+    a_completer: pas de prix
+    """
+
+    __tablename__ = "lignes_devis"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    devis_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("devis.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    libelle: Mapped[str] = mapped_column(String(200))
+    quantite: Mapped[float] = mapped_column(Float, default=1.0)
+    unite: Mapped[str] = mapped_column(String(12), default="u")
+    prix_unitaire_centimes: Mapped[int] = mapped_column(Integer, default=0)  # HT
+    statut: Mapped[str] = mapped_column(String(12), default="valide")
+    remarque: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    source_document_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("documents.id", ondelete="SET NULL"), nullable=True
+    )
+    source_nom: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    source_extrait: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    devis: Mapped[Devis] = relationship(back_populates="lignes")
