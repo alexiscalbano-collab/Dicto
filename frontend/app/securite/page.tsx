@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
+import { BarreNavigation } from "@/components/BarreNavigation";
 import { Protege } from "@/components/Protege";
 import { Bouton, Carte, Champ, ChampCode, Erreur } from "@/components/ui";
 import { authApi, type Activation2FA, type Moi, type SessionAppareil } from "@/lib/api";
@@ -13,21 +14,24 @@ export default function Securite() {
   return (
     <Protege>
       {(moi, recharger) => (
-        <main className="mx-auto flex max-w-md flex-col gap-5 p-5 pb-12">
-          <header className="flex items-center gap-1">
-            <Link href="/" aria-label="Retour" className="-ml-3 flex h-11 w-11 items-center justify-center text-xl">
-              ←
-            </Link>
-            <h1 className="text-lg font-semibold">Sécurité du compte</h1>
-          </header>
-          <p className="text-sm text-texte-doux">
-            Connecté en tant que <strong className="text-encre">{moi.email}</strong> ({moi.role}) · {moi.entreprise}
-          </p>
+        <>
+          <main className="mx-auto flex max-w-md flex-col gap-5 p-5 pb-28">
+            <header className="flex items-center gap-1">
+              <Link href="/" aria-label="Retour" className="-ml-3 flex h-11 w-11 items-center justify-center text-xl">
+                ←
+              </Link>
+              <h1 className="text-lg font-semibold">Sécurité du compte</h1>
+            </header>
+            <p className="text-sm text-texte-doux">
+              Connecté en tant que <strong className="text-encre">{moi.email}</strong> ({moi.role}) · {moi.entreprise}
+            </p>
 
-          <DoubleAuthentification moi={moi} recharger={recharger} />
-          <Appareils />
-          <MesDonnees moi={moi} />
-        </main>
+            <DoubleAuthentification moi={moi} recharger={recharger} />
+            <Appareils />
+            <MesDonnees moi={moi} />
+          </main>
+          <BarreNavigation />
+        </>
       )}
     </Protege>
   );
@@ -149,9 +153,7 @@ function DoubleAuthentification({ moi, recharger }: { moi: Moi; recharger: () =>
       {info && <p className="rounded-xl border border-green-200 bg-green-50 px-3.5 py-3 text-sm text-green-800">{info}</p>}
 
       {/* Pas encore activée */}
-      {!moi.totp_actif && mode === "repos" && (
-        <Bouton onClick={() => setMode("choix")}>Activer la double authentification</Bouton>
-      )}
+      {!moi.totp_actif && mode === "repos" && <Bouton onClick={() => setMode("choix")}>Activer la double authentification</Bouton>}
 
       {mode === "choix" && (
         <div className="flex flex-col gap-3">
@@ -399,7 +401,7 @@ function MesDonnees({ moi }: { moi: Moi }) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     if (f.get("confirmation") !== "SUPPRIMER") {
-      setErreur('Tapez SUPPRIMER en majuscules pour confirmer.');
+      setErreur("Tapez SUPPRIMER en majuscules pour confirmer.");
       return;
     }
     setErreur(null);

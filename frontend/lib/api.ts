@@ -13,7 +13,7 @@ export class ApiError extends Error {
   }
 }
 
-type Options = Omit<RequestInit, "body"> & { json?: unknown; form?: Record<string, string> };
+type Options = Omit<RequestInit, "body"> & { json?: unknown; form?: Record<string, string>; multipart?: FormData };
 
 function messageErreur(detail: unknown): string {
   if (typeof detail === "string") return detail;
@@ -24,11 +24,12 @@ function messageErreur(detail: unknown): string {
     if (champ === "email") return "Adresse e-mail invalide.";
     if (champ === "code") return "Le code doit contenir 6 chiffres.";
     if (champ === "entreprise") return "Nom d'entreprise trop court.";
+    if (champ === "categorie") return "Choisissez une catégorie.";
   }
   return "Vérifiez les champs du formulaire.";
 }
 
-export async function api<T>(chemin: string, { json, form, headers, ...reste }: Options = {}): Promise<T> {
+export async function api<T>(chemin: string, { json, form, multipart, headers, ...reste }: Options = {}): Promise<T> {
   let body: BodyInit | undefined;
   const entetes: Record<string, string> = {};
   if (json !== undefined) {
@@ -36,6 +37,8 @@ export async function api<T>(chemin: string, { json, form, headers, ...reste }: 
     entetes["Content-Type"] = "application/json";
   } else if (form) {
     body = new URLSearchParams(form);
+  } else if (multipart) {
+    body = multipart; // le navigateur ajoute lui-même le Content-Type multipart
   }
 
   let res: Response;
@@ -97,18 +100,44 @@ export const authApi = {
 
   activer2FA: () => api<Activation2FA>("/auth/2fa/activer", { method: "POST" }),
   confirmer2FA: (code: string) => api("/auth/2fa/confirmer", { method: "POST", json: { code } }),
-  activer2FAEmail: (email: string) =>
-    api<{ email_masque: string }>("/auth/2fa/email/activer", { method: "POST", json: { email } }),
+  activer2FAEmail: (email: string) => api<{ email_masque: string }>("/auth/2fa/email/activer", { method: "POST", json: { email } }),
   confirmer2FAEmail: (code: string) => api("/auth/2fa/email/confirmer", { method: "POST", json: { code } }),
   envoyerCodeAction: () => api<{ email_masque: string }>("/auth/2fa/code-email", { method: "POST" }),
-  desactiver2FA: (mot_de_passe: string, code: string) =>
-    api("/auth/2fa/desactiver", { method: "POST", json: { mot_de_passe, code } }),
+  desactiver2FA: (mot_de_passe: string, code: string) => api("/auth/2fa/desactiver", { method: "POST", json: { mot_de_passe, code } }),
 
   sessions: () => api<SessionAppareil[]>("/auth/sessions"),
   revoquerSession: (id: string) => api(`/auth/sessions/${id}/revoquer`, { method: "POST" }),
   revoquerTout: () => api("/auth/sessions/revoquer-tout", { method: "POST" }),
 
   exporter: () => api<unknown>("/compte/export"),
-  supprimerCompte: (mot_de_passe: string) =>
-    api("/compte", { method: "DELETE", json: { mot_de_passe, confirmation: "SUPPRIMER" } }),
+  supprimerCompte: (mot_de_passe: string) => api("/compte", { method: "DELETE", json: { mot_de_passe, confirmation: "SUPPRIMER" } }),
+};
+
+// ---------- Documents ----------
+
+export type Categorie = "tarifs" | "ancien_devis" | "legal" | "autre";
+export type DocumentArtisan = {
+  id: string;
+  nom: string;
+  categorie: Categorie;
+  extension: string;
+  taille: number;
+  statut: "pret" | "vide" | "erreur";
+  message: string | null;
+  nb_caracteres: number;
+  created_at: string;
+};
+export type DocumentDetail = DocumentArtisan & { apercu: string | null; apercu_tronque: boolean };
+
+export const documentsApi = {
+  lister: () => api<DocumentArtisan[]>("/documents"),
+  detail: (id: string) => api<DocumentDetail>(`/documents/${id}`),
+  envoyer: (fichier: File, categorie: Categorie) => {
+    const donnees = new FormData();
+    donnees.append("fichier", fichier);
+    donnees.append("categorie", categorie);
+    return api<DocumentArtisan>("/documents", { method: "POST", multipart: donnees });
+  },
+  supprimer: (id: string) => api(`/documents/${id}`, { method: "DELETE" }),
+  urlFichier: (id: string) => `${API}/documents/${id}/fichier`,
 };
