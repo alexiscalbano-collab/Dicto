@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dicto – Double authentification</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+</style>
+<style>html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}</style>
+</head>
+<body>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; font-family: Inter, sans-serif; color: #0F172A; display: flex; flex-direction: column; padding: 48px 24px 32px; gap: 28px">
+<a href="connexion.html" aria-label="Retour" style="width: 44px; height: 44px; margin-left: -12px; display: flex; align-items: center; justify-content: center; color: #0F172A">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+</a>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<span style="width: 56px; height: 56px; border-radius: 28px; background: #DBEAFE; color: #1D4ED8; display: flex; align-items: center; justify-content: center">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>
+</span>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 700">Vérification en 2 étapes</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #475569">Saisissez le code à 6 chiffres envoyé par SMS au numéro se terminant par 42.</p>
+</div>
+</div>
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+<legend style="font-size: 14px; font-weight: 600; margin-bottom: 12px">Code de vérification</legend>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px">
+<input aria-label="Chiffre 1" inputmode="numeric" maxlength="1" value="4" style="min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A">
+<input aria-label="Chiffre 2" inputmode="numeric" maxlength="1" value="8" style="min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A">
+<input aria-label="Chiffre 3" inputmode="numeric" maxlength="1" value="1" style="min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A">
+<input aria-label="Chiffre 4" inputmode="numeric" maxlength="1" style="min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 2px solid #1D4ED8; font: 600 22px Inter, sans-serif; color: #0F172A">
+<input aria-label="Chiffre 5" inputmode="numeric" maxlength="1" style="min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A">
+<input aria-label="Chiffre 6" inputmode="numeric" maxlength="1" style="min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A">
+</div>
+<p style="margin: 0; font-size: 14px; color: #475569">Pas reçu ? Renvoyer le code dans 0:24</p>
+</fieldset>
+<label style="display: flex; align-items: center; gap: 12px; font-size: 15px; min-height: 44px">
+<input type="checkbox" checked style="width: 22px; height: 22px; accent-color: #1D4ED8; margin: 0">
+Faire confiance à cet appareil pendant 30 jours</label>
+<div style="flex: 1"></div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<a href="accueil.html" style="min-height: 56px; border-radius: 12px; background: #1D4ED8; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px">Vérifier</a>
+<a href="#" style="min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500">Utiliser un code de secours</a>
+</div>
+</div>
+</body>
+</html>
