@@ -183,6 +183,7 @@ export type DevisPropose = {
   titre: string;
   client: string;
   adresse: string;
+  delai: string;
   lignes: LigneDevis[];
   suggestions: { libelle: string; raison: string }[];
   taux_tva: number;

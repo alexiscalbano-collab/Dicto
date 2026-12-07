@@ -176,6 +176,8 @@ def test_petit_modele_bavard_est_cadre():
         ("Pose receveur", "ok", None),
         ("Pose faïence murale", "a_verifier", "Non cité dans la dictée : à confirmer."),
         ("Receveur", "a_verifier", "Quantité non dictée : à vérifier."),
+        # dicté mais oublié par le modèle : jamais perdu
+        ("Dépose de la baignoire", "a_completer", "Dicté, mais aucun prix trouvé dans vos documents : à compléter."),
     ]
     # Total : seulement le vérifié (389 + 150) ; le reste est chiffré à part
     assert d["total_ht"] == 539.0 and d["total_a_verifier"] == 20 * 55 + 120 * 389
@@ -250,3 +252,44 @@ def test_validation_et_connexion(client):
     assert generer(client, token, "abc").status_code == 422
     client.cookies.clear()
     assert client.post("/devis/generer", json={"transcription": DICTEE}).status_code == 401
+
+
+def test_client_et_delai_viennent_de_la_dictee():
+    """Cas réel : le modèle avait recopié le client d'un ancien devis (M. Durand → « Madame Durant »)."""
+    extraits = [
+        {"document_id": "a", "nom": "Devis 2026-018 - M. Durand.pdf", "categorie": "ancien_devis", "contexte": "",
+         "contenu": "Client : M. Durand – Toulouse\nDépose baignoire + évacuation des gravats 1 forfait 280,00 €\n"
+                    "Paroi vitrée fixe 90 cm (PAR-FIX90) 1 u 320,00 €"},
+    ]
+    dictee = ("Salle de bain, chez madame Dupont, à Toulouse, déposé de la peignoire, paroi vitrée, début en avril.\n"
+              "Avec un mitigeur thermostatique.")
+    brut = {
+        "titre": "Salle de bain – dépose et paroi", "client": "Madame Durant", "adresse": "Toulouse", "delai": "",
+        "taux_tva": 10, "suggestions": [],
+        "lignes": [
+            {"libelle": "Dépose baignoire + évacuation des gravats", "quantite": 1, "unite": "forfait", "prix_unitaire": 280, "source": 1},
+            {"libelle": "Paroi vitrée fixe 90 cm (PAR-FIX90)", "quantite": 1, "unite": "u", "prix_unitaire": 320, "source": 1},
+        ],
+    }
+    d = devis.verifier(brut, extraits, dictee)
+    assert d["client"] == "Madame Dupont"
+    assert d["adresse"] == "Toulouse"
+    assert d["delai"] == ""  # le modèle ne l'a pas repris : rien d'inventé
+    assert d["lignes"][-1]["libelle"] == "Mitigeur thermostatique"
+    assert d["lignes"][-1]["statut"] == "a_completer"
+    assert len(d["lignes"]) == 3 and d["total_ht"] == 600.0
+
+    brut["delai"], brut["client"] = "début en avril", "madame dupont"
+    d = devis.verifier(brut, extraits, dictee)
+    assert d["delai"] == "Début en avril" and d["client"] == "Madame Dupont"
+    brut["delai"] = "début en mai"  # jamais dit
+    assert devis.verifier(brut, extraits, dictee)["delai"] == ""
+
+
+def test_majuscules_du_client():
+    assert devis.joli_client("madame dupont") == "Madame Dupont"
+    assert devis.joli_client("mme roux") == "Mme Roux"
+    assert devis.joli_client("M. Le Gall") == "M. Le Gall"
+    assert devis.joli_client("monsieur de la tour") == "Monsieur de La Tour"
+    assert devis.client_dicte("Chez M. Martin à Balma, receveur") == "M. Martin"
+    assert devis.client_dicte("receveur 120 par 90") == ""

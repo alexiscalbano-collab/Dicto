@@ -26,7 +26,8 @@ si ses tarifs la facturent à part. Rien d'autre : pas de ligne pour un travail 
 "source" = numéro de cet extrait. Si aucun extrait ne donne le prix : prix_unitaire 0 et source null.
 3. Quantités : celles dictées ; sinon 1. Une dimension (« 120 par 90 ») n'est PAS une quantité.
 4. Libellés courts et professionnels, avec la référence produit si elle existe.
-5. N'invente ni client ni adresse : chaîne vide s'ils ne sont pas dictés.
+5. Client, adresse et délai : UNIQUEMENT ceux de la dictée, jamais ceux d'un extrait (un ancien devis parle \
+d'un AUTRE client). Chaîne vide s'ils ne sont pas dictés. "delai" = date ou durée dictée (« début en avril »).
 6. "suggestions" : au plus 3 postes qu'un ANCIEN DEVIS de l'artisan contient pour un chantier semblable \
 et que la dictée ne cite pas. Jamais dans "lignes". Pas de prix.
 7. taux_tva : 10 pour des travaux dans un logement de plus de 2 ans, 5.5 pour une rénovation énergétique, 20 sinon.
@@ -34,7 +35,7 @@ et que la dictée ne cite pas. Jamais dans "lignes". Pas de prix.
 Exemple. Extraits : [1] « REC-120 Receveur extra-plat 120x90 blanc u 389,00 € » ; \
 [2] « Pose receveur | forfait | 150 » ; [3] ancien devis : « Kit étanchéité SPEC 1 u 145,00 € ».
 Dictée : « Douche chez Mme Roux, receveur 120 par 90. »
-Réponse : {"titre": "Douche – receveur extra-plat", "client": "Mme Roux", "adresse": "", \
+Réponse : {"titre": "Douche – receveur extra-plat", "client": "Mme Roux", "adresse": "", "delai": "", \
 "lignes": [{"libelle": "Receveur extra-plat 120x90 blanc (REC-120)", "quantite": 1, "unite": "u", "prix_unitaire": 389, "source": 1}, \
 {"libelle": "Pose du receveur", "quantite": 1, "unite": "forfait", "prix_unitaire": 150, "source": 2}], \
 "suggestions": [{"libelle": "Kit étanchéité SPEC", "raison": "présent dans un ancien devis de douche"}], "taux_tva": 10}
@@ -47,6 +48,7 @@ SCHEMA = {
         "titre": {"type": "string"},
         "client": {"type": "string"},
         "adresse": {"type": "string"},
+        "delai": {"type": "string"},
         "lignes": {
             "type": "array",
             "items": {
@@ -71,7 +73,7 @@ SCHEMA = {
         },
         "taux_tva": {"type": "number"},
     },
-    "required": ["titre", "client", "adresse", "lignes", "suggestions", "taux_tva"],
+    "required": ["titre", "client", "adresse", "delai", "lignes", "suggestions", "taux_tva"],
 }
 
 
@@ -143,6 +145,68 @@ DIMENSION = re.compile(r"\d+(?:[.,]\d+)?\s*(?:x|par|sur)\s*\d+(?:[.,]\d+)?")
 def racines(texte: str) -> set[str]:
     """Débuts de mots utiles (5 lettres) : « vitrée » et « vitre », « dépose » et « déposé » se rejoignent."""
     return {m[:5] for m in embeddings.mots(texte) if len(m) >= 3 and not m.isdigit() and m not in GENERIQUES}
+
+
+# Morceaux de dictée qui ne sont pas des travaux : client, lieu, date
+AUTRE_QUE_TRAVAUX = re.compile(
+    r"\s*(?:chez|pour|a|au|aux|client|debut|fin|demarrage|livraison|delai|date)\b"
+    r"|.*\b(?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre"
+    r"|semaines?|jours?|mois|urgent)\b"
+)
+# Une pièce seule (« salle de bain ») situe le chantier, ce n'est pas un travail
+PIECES = "salle bain eau cuisine wc toilettes buanderie chambre garage cave sous sol maison appartement logement etage"
+
+CIVILITES = {"madame": "Madame", "mme": "Mme", "monsieur": "Monsieur", "m": "M.", "mr": "M.",
+             "mademoiselle": "Mademoiselle", "mlle": "Mlle"}
+CLIENT_DICTE = re.compile(
+    r"\b(madame|mme|monsieur|mr|mademoiselle|mlle|m)\.?\s+([a-zà-ÿ][a-zà-ÿ'-]+)",
+    re.IGNORECASE,
+)
+
+
+def _majuscule(mot: str) -> str:
+    return "-".join(p[:1].upper() + p[1:] for p in mot.split("-"))
+
+
+def joli_client(nom: str) -> str:
+    """« madame dupont » → « Madame Dupont » ; un nom déjà écrit avec des majuscules est gardé."""
+    mots = nom.strip().split()
+    if not mots:
+        return ""
+    civ = CIVILITES.get(mots[0].lower().rstrip("."))
+    if civ:
+        mots[0] = civ
+    reste = [
+        m if any(c.isupper() for c in m) or ((i or civ) and m in {"de", "du", "des", "d'"}) else _majuscule(m)
+        for i, m in enumerate(mots[1 if civ else 0:])
+    ]
+    return " ".join(mots[:1] + reste if civ else reste)
+
+
+def client_dicte(dictee: str) -> str:
+    """Le client nommé dans la dictée (« chez madame Dupont »), ou rien."""
+    m = CLIENT_DICTE.search(dictee)
+    if not m:
+        return ""
+    # « chez Mme Roux à Aucamville » : le nom de famille seul
+    return joli_client(f"{m.group(1)} {m.group(2).split()[0]}")
+
+
+def _dicte(valeur: str, dictee: str) -> str:
+    """Garde la valeur seulement si ses mots ont été dits (le modèle recopie parfois un ancien devis)."""
+    valeur = valeur.strip()
+    if not valeur:
+        return ""
+    mots_dits = set(embeddings.mots(dictee))
+    mots = [m for m in embeddings.mots(valeur) if m not in CIVILITES and len(m) >= 2]
+    if not mots or not all(m in mots_dits for m in mots):
+        return ""
+    return joli_client(valeur) if CLIENT_DICTE.match(valeur) else valeur[:1].upper() + valeur[1:]
+
+
+def _libelle_dicte(element: str) -> str:
+    texte = re.sub(r"^(?:un|une|le|la|les|des|du|de|d'|l')\s*", "", element.strip(), flags=re.IGNORECASE)
+    return (texte[:1].upper() + texte[1:])[:200]
 
 
 def _est_suggestion(libelle: str) -> bool:
@@ -239,14 +303,38 @@ def verifier(brut: dict, extraits: list[dict], dictee: str = "") -> dict:
         if len(suggestions) == 3:
             break
 
+    # Client, adresse, délai : seulement ce qui a été dit (jamais le client d'un ancien devis)
+    client = _dicte(str(brut.get("client") or ""), dictee) or client_dicte(dictee)
+    adresse = _dicte(str(brut.get("adresse") or ""), dictee)
+    delai = _dicte(str(brut.get("delai") or ""), dictee)
+    titre = str(brut.get("titre") or "Devis").strip()[:120]
+
+    # Un élément dicté sans aucune ligne ne disparaît pas : il devient une ligne « à compléter »
+    deja_dit = racines(" ".join([client, adresse, delai, titre, PIECES]))
+    couverts = set().union(*(racines(l["libelle"]) for l in lignes)) if lignes else set()
+    sans_client = re.sub(r"\bchez\b", ",", CLIENT_DICTE.sub(",", dictee), flags=re.IGNORECASE)
+    for element in _elements(sans_client):
+        r = racines(element)
+        if not r or r & couverts or r <= deja_dit or AUTRE_QUE_TRAVAUX.match(embeddings.normaliser(element)):
+            continue
+        if len(lignes) >= LIGNES_MAX:
+            break
+        couverts |= r
+        lignes.append({
+            "libelle": _libelle_dicte(element), "quantite": 1.0, "unite": "u", "prix_unitaire": 0.0,
+            "total_ht": 0.0, "statut": "a_completer",
+            "remarque": "Dicté, mais aucun prix trouvé dans vos documents : à compléter.", "source": None,
+        })
+
     taux = _nombre(brut.get("taux_tva"), 10.0)
     taux = min(TAUX_TVA, key=lambda t: abs(t - taux))
     total_ht = round(sum(l["total_ht"] for l in lignes if l["statut"] == "ok"), 2)
     total_tva = round(total_ht * taux / 100, 2)
     return {
-        "titre": str(brut.get("titre") or "Devis").strip()[:120],
-        "client": str(brut.get("client") or "").strip()[:120],
-        "adresse": str(brut.get("adresse") or "").strip()[:200],
+        "titre": titre,
+        "client": client[:120],
+        "adresse": adresse[:200],
+        "delai": delai[:200],
         "lignes": lignes,
         "suggestions": suggestions,
         "taux_tva": taux,
