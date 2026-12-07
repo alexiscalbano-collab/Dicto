@@ -188,6 +188,27 @@ Un document envoyé est indexé tout de suite. S'il n'a pas pu l'être (modèle 
 
 Avant la mise en ligne : hébergement France/UE chiffré, sauvegardes chiffrées, DPA signés avec les fournisseurs, CGU et politique de confidentialité.
 
+## Assistant
+
+`POST /assistant` répond à une question de l'artisan (« Quel est mon prix pour un receveur 120 par 90 ? »)
+**uniquement à partir de ses documents** :
+
+1. recherche des 6 passages les plus utiles (la même que pour les devis) ; s'il n'y en a aucun, le modèle n'est pas appelé ;
+2. le modèle répond en JSON imposé : réponse courte, numéros des passages utilisés, ou « pas trouvé » ;
+3. le code vérifie que les sources citées existent et que **chaque montant de la réponse figure dans une source**.
+   Sinon la réponse est marquée « à vérifier ».
+
+La page Assistant affiche chaque réponse avec ses sources, et le passage surligné.
+
+## Application installable (PWA)
+
+- Manifeste (`app/manifest.ts`), icônes, raccourcis « Nouveau devis » et « Assistant ».
+- Service worker minimal (`public/sw.js`), actif en production seulement :
+  fichiers statiques gardés pour un démarrage rapide, page « Pas de connexion » hors réseau.
+  **Les données (`/api`) ne sont jamais mises en cache sur le téléphone.**
+- Installation : sur Android/Chrome, « Installer l'application » ; sur iPhone/Safari, Partager → « Sur l'écran d'accueil ».
+  Depuis un autre appareil que l'ordinateur de développement, il faut un site en **https** (mise en ligne).
+
 ## Fonctionnement du devis
 
 1. Audio → `POST /devis/transcrire` → texte (whisper.cpp en local), relu et corrigé par l'artisan
@@ -241,5 +262,6 @@ Sans `SMTP_HOST` dans le `.env`, l'e-mail s'affiche dans le terminal de l'API, a
 - [x] Génération du devis (Ollama ou Claude, prix vérifiés par le code)
 - [x] Devis enregistrés, modifiables, avec totaux recalculés
 - [x] PDF conforme et envoi par e-mail
-- [ ] Assistant sur les documents
-- [ ] PWA installable, mise en ligne, abonnements
+- [x] Assistant sur les documents (réponses sourcées, montants vérifiés)
+- [x] Application installable (PWA)
+- [ ] Mise en ligne, abonnements
