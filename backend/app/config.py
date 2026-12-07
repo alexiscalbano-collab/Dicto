@@ -1,0 +1,27 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
+
+    database_url: str = "postgresql+psycopg://dicto:dicto@localhost:5432/dicto"
+    jwt_secret: str = "change-moi"
+    jwt_expire_minutes: int = 60
+    cookie_secure: bool = False  # True en prod (HTTPS obligatoire)
+    frontend_url: str = "http://localhost:3000"
+
+    # E-mails (vide = mode dev : les e-mails s'affichent dans le terminal)
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_utilisateur: str = ""
+    smtp_mot_de_passe: str = ""
+    smtp_expediteur: str = "Dicto <no-reply@dicto.fr>"
+    # Clé Fernet pour chiffrer les données sensibles en base (secret 2FA...).
+    # Générer : python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    data_encryption_key: str = ""
+    llm_provider: str = "anthropic"
+    anthropic_api_key: str = ""
+    openai_api_key: str = ""
+
+
+settings = Settings()
