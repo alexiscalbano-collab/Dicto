@@ -18,17 +18,32 @@ from app.config import settings
 
 def normaliser(texte: str) -> str:
     """Minuscules, sans accents : « Faïence » -> « faience »."""
-    texte = unicodedata.normalize("NFKD", texte.lower())
+    texte = unicodedata.normalize("NFKD", texte.lower()).replace("×", "x")  # « 120×90 » comme « 120x90 »
     return "".join(c for c in texte if not unicodedata.combining(c))
 
 
+# Mots trop courants pour aider à trouver un passage
+MOTS_VIDES = frozenset(
+    "le la les l de des du d un une et en au aux a par pour sur avec dans ou que qui est ce cette ces son sa ses mon ma mes".split()
+)
+
+
 def mots(texte: str) -> list[str]:
-    """Mots utiles d'un texte. « 120x90 » donne aussi « 120 » et « 90 »."""
+    """Mots utiles d'un texte, sans les mots vides.
+
+    « REC-120 » donne aussi « rec » et « 120 » ; une dimension « 120x90 » donne aussi « 120 » et « 90 ».
+    Le « x » ne sépare que deux nombres : « FIX90 » reste un seul mot.
+    """
     resultat = []
-    for mot in re.findall(r"[a-z0-9]+(?:[x\-][a-z0-9]+)*", normaliser(texte)):
-        resultat.append(mot)
-        if re.search(r"[x\-]", mot):
-            resultat.extend(p for p in re.split(r"[x\-]", mot) if p)
+    for mot in re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", normaliser(texte)):
+        morceaux = mot.split("-") if "-" in mot else []
+        for m in [mot, *morceaux]:
+            if m in MOTS_VIDES:
+                continue
+            resultat.append(m)
+            dimension = re.fullmatch(r"(\d+)x(\d+)", m)
+            if dimension:
+                resultat.extend(dimension.groups())
     return resultat
 
 

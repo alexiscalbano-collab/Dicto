@@ -146,3 +146,29 @@ def test_recherche_validation_et_connexion(client):
     assert client.get("/documents/recherche", params={"q": "receveur"}).status_code == 401
     token = inscrire(client, "autre@t.fr")
     assert chercher(client, token, "receveur") == []  # aucun document
+
+
+
+def test_analyse_des_mots():
+    from app.services.embeddings import mots
+
+    assert mots("receveur 120 par 90") == ["receveur", "120", "90"]  # « par » est un mot vide
+    assert "90" not in mots("PAR-FIX90") and "par" not in mots("PAR-FIX90")
+    assert {"rec-120", "rec", "120", "120x90", "90"} <= set(mots("REC-120 120x90"))
+    assert "faience" in mots("Faïence")
+    assert {"120x90", "120", "90"} <= set(mots("Receveur 120×90"))  # signe × des PDF
+
+
+def test_dimension_ne_confond_pas_paroi_et_receveur(client):
+    token = inscrire(client)
+    lignes = [
+        "REC-090 Receveur extra-plat 90x90 blanc 249,00 EUR",
+        "REC-120 Receveur extra-plat 120x90 blanc 389,00 EUR",
+        "REC-140 Receveur extra-plat 140x90 blanc 449,00 EUR",
+    ] + [f"ART-{i} Article divers numero {i} 10,00 EUR" for i in range(6)] + [
+        "PAR-FIX90 Paroi vitree fixe 90 cm 320,00 EUR",
+        "PAR-FIX120 Paroi vitree fixe 120 cm 410,00 EUR",
+    ]
+    envoyer(client, token, "catalogue.pdf", pdf(tuple(lignes)))
+    r = chercher(client, token, "receveur 120 par 90")
+    assert "REC-120" in r[0]["contenu"]
