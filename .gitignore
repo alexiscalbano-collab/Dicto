@@ -1,0 +1,25 @@
+# Secrets et configuration locale
+.env
+.env.local
+.env.*.local
+.env.backup*
+
+# Données locales
+*.db
+uploads/
+
+# Python
+.venv/
+.venv.nosync/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / Next.js
+node_modules/
+node_modules.nosync/
+.next/
+*.tsbuildinfo
+
+# Système
+.DS_Store
