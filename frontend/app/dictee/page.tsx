@@ -1,0 +1,326 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+
+import { BarreNavigation } from "@/components/BarreNavigation";
+import { PassageSurligne } from "@/components/PassageSurligne";
+import { Protege } from "@/components/Protege";
+import { Bouton, Erreur } from "@/components/ui";
+import { demarrerEnregistrement, type Enregistrement } from "@/lib/enregistreur";
+import { dicteeApi, documentsApi, type EtatTranscription, type ResultatRecherche } from "@/lib/api";
+
+const DUREE_MAX = 5 * 60; // secondes, comme l'API
+
+// Ce qu'un bon devis doit contenir : repéré dans le texte, pour aider l'artisan à ne rien oublier
+const A_PRECISER: { titre: string; exemple: string; motif: RegExp }[] = [
+  { titre: "Le client", exemple: "« chez M. Martin »", motif: /\b(m\.|mme|mr|monsieur|madame|client|cliente|chez)\b/i },
+  { titre: "L'adresse du chantier", exemple: "« à Balma, rue des Lilas »", motif: /\b(rue|avenue|av\.|chemin|impasse|allée|boulevard|place|route|\d{5})\b|\bà [A-ZÉ]/i },
+  { titre: "Les dimensions", exemple: "« 120 par 90 », « 6 m² »", motif: /\d+\s*(m²|m2|m\b|mètres?|cm|mm|x|par)\s*\d*/i },
+  { titre: "Les matériaux ou références", exemple: "« receveur extra-plat », « mitigeur thermostatique »", motif: /\b(receveur|carrelage|faïence|paroi|mitigeur|ballon|chauffe-eau|wc|lavabo|vasque|meuble|robinet|tuyau|per|cuivre|pvc|parquet|peinture|placo)\w*/i },
+  { titre: "La dépose de l'existant", exemple: "« dépose de l'ancienne baignoire »", motif: /\b(dépose|déposer|démont|enlever|retirer|évacuation des gravats|existant)\w*/i },
+  { titre: "Le délai ou la date", exemple: "« début en mars », « sous 2 semaines »", motif: /\b(semaines?|jours?|mois|urgent|date|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|lundi|mardi|mercredi|jeudi|vendredi)\b/i },
+];
+
+function duree(s: number) {
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+type Etape = "attente" | "enregistrement" | "transcription";
+
+export default function Dictee() {
+  return (
+    <Protege>
+      {() => (
+        <>
+          <main className="mx-auto flex max-w-md flex-col gap-5 p-5 pb-28">
+            <header className="flex items-center gap-3">
+              <Link href="/" aria-label="Retour à l'accueil" className="flex h-11 w-11 items-center justify-center rounded-full border border-bordure bg-white text-xl">
+                ‹
+              </Link>
+              <div>
+                <h1 className="text-2xl font-bold">Nouveau devis</h1>
+                <p className="text-sm text-texte-doux">Décrivez le chantier comme à un collègue.</p>
+              </div>
+            </header>
+            <Studio />
+          </main>
+          <BarreNavigation />
+        </>
+      )}
+    </Protege>
+  );
+}
+
+function Studio() {
+  const [moteur, setMoteur] = useState<EtatTranscription | null>(null);
+  const [etape, setEtape] = useState<Etape>("attente");
+  const [secondes, setSecondes] = useState(0);
+  const [niveau, setNiveau] = useState(0);
+  const [texte, setTexte] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const enregistrement = useRef<Enregistrement | null>(null);
+  const zoneTexte = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    dicteeApi.etat().then(setMoteur, () => setMoteur({ disponible: false, moteur: "?", message: "Impossible de joindre l'API." }));
+    return () => enregistrement.current?.annuler(); // on quitte la page : on coupe le micro
+  }, []);
+
+  // Minuteur + jauge pendant l'enregistrement
+  useEffect(() => {
+    if (etape !== "enregistrement") return;
+    const debut = Date.now();
+    let image = 0;
+    const tic = setInterval(() => setSecondes(Math.floor((Date.now() - debut) / 1000)), 250);
+    const jauge = () => {
+      setNiveau(enregistrement.current?.niveau() ?? 0);
+      image = requestAnimationFrame(jauge);
+    };
+    image = requestAnimationFrame(jauge);
+    return () => {
+      clearInterval(tic);
+      cancelAnimationFrame(image);
+      setNiveau(0);
+    };
+  }, [etape]);
+
+  async function commencer() {
+    setErreur(null);
+    setSecondes(0);
+    try {
+      enregistrement.current = await demarrerEnregistrement();
+      setEtape("enregistrement");
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Impossible d'ouvrir le micro.");
+    }
+  }
+
+  async function terminer() {
+    const en = enregistrement.current;
+    if (!en) return;
+    enregistrement.current = null;
+    setEtape("transcription");
+    try {
+      const audio = await en.arreter();
+      const { transcription } = await dicteeApi.transcrire(audio);
+      // Une 2e dictée complète la première au lieu de l'écraser
+      setTexte((avant) => (avant.trim() ? `${avant.trim()}\n${transcription}` : transcription));
+      setTimeout(() => zoneTexte.current?.focus(), 0);
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "La transcription a échoué.");
+    } finally {
+      setEtape("attente");
+    }
+  }
+
+  function annuler() {
+    enregistrement.current?.annuler();
+    enregistrement.current = null;
+    setEtape("attente");
+  }
+
+  // Arrêt automatique à la durée maximale
+  useEffect(() => {
+    if (etape === "enregistrement" && secondes >= DUREE_MAX) terminer();
+  }, [secondes, etape]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pret = moteur?.disponible;
+
+  return (
+    <>
+      {moteur && !pret && (
+        <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <strong>Dictée indisponible.</strong> {moteur.message} Vous pouvez quand même écrire le chantier ci-dessous.
+        </div>
+      )}
+
+      <section className="flex flex-col items-center gap-4 rounded-2xl border border-bordure bg-white p-6">
+        {etape === "enregistrement" ? (
+          <>
+            <p className="flex items-center gap-2 text-sm font-semibold text-red-700">
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-600" aria-hidden="true" />
+              Enregistrement… <span className="tabular-nums">{duree(secondes)}</span>
+              <span className="font-normal text-texte-doux">/ {duree(DUREE_MAX)}</span>
+            </p>
+            <Jauge niveau={niveau} />
+            <button
+              onClick={terminer}
+              className="flex h-24 w-24 items-center justify-center rounded-full bg-red-600 text-white shadow-lg ring-8 ring-red-100 hover:bg-red-700"
+              aria-label="Terminer la dictée"
+            >
+              <span className="h-8 w-8 rounded-md bg-white" aria-hidden="true" />
+            </button>
+            <div className="flex gap-4 text-sm">
+              <button onClick={annuler} className="min-h-11 px-3 font-semibold text-texte-doux underline">
+                Annuler
+              </button>
+            </div>
+          </>
+        ) : etape === "transcription" ? (
+          <div role="status" className="flex flex-col items-center gap-3 py-6">
+            <span className="h-10 w-10 animate-spin rounded-full border-4 border-blue-100 border-t-primaire" aria-hidden="true" />
+            <p className="font-semibold">Transcription en cours…</p>
+            <p className="text-center text-sm text-texte-doux">Faite sur le serveur Dicto : votre voix n&apos;est envoyée à personne d&apos;autre.</p>
+          </div>
+        ) : (
+          <>
+            <button
+              onClick={commencer}
+              disabled={!pret}
+              className="flex h-24 w-24 items-center justify-center rounded-full bg-primaire text-white shadow-lg ring-8 ring-blue-50 hover:bg-primaire-fonce disabled:opacity-40"
+              aria-label={texte ? "Dicter la suite" : "Commencer la dictée"}
+            >
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+              </svg>
+            </button>
+            <p className="text-center text-sm text-texte-doux">
+              {texte ? "Appuyez pour dicter la suite (elle s'ajoute au texte)." : "Appuyez, parlez, puis appuyez à nouveau pour terminer."}
+            </p>
+          </>
+        )}
+        <Erreur message={erreur} />
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <label htmlFor="texte" className="text-sm font-semibold">
+          Description du chantier
+        </label>
+        <textarea
+          id="texte"
+          ref={zoneTexte}
+          value={texte}
+          onChange={(e) => setTexte(e.target.value)}
+          rows={6}
+          placeholder="Ex. : Salle de bain chez M. Martin à Balma. Dépose de la baignoire, douche à l'italienne avec receveur 120 par 90, paroi vitrée, faïence 6 m²…"
+          className="rounded-xl border border-slate-300 bg-white p-3.5 text-base leading-relaxed outline-none focus:border-primaire focus:ring-2 focus:ring-blue-200"
+        />
+        <p className="text-sm text-texte-doux">Corrigez librement : c&apos;est ce texte qui servira au devis.</p>
+      </section>
+
+      {texte.trim().length > 0 && (
+        <>
+          <APreciser texte={texte} />
+          <PrixTrouves texte={texte} />
+          <div className="flex flex-col gap-2">
+            <Bouton disabled title="Arrive à l'étape suivante">
+              Générer le devis
+            </Bouton>
+            <p className="text-center text-xs text-texte-doux">La génération du devis arrive à la prochaine étape.</p>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function Jauge({ niveau }: { niveau: number }) {
+  const barres = 24;
+  return (
+    <div className="flex h-10 items-center gap-1" aria-hidden="true">
+      {Array.from({ length: barres }, (_, i) => {
+        // Forme en cloche : les barres du centre montent plus haut
+        const centre = 1 - Math.abs(i - (barres - 1) / 2) / (barres / 2);
+        const h = Math.max(0.12, Math.min(1, niveau * (0.5 + centre)));
+        return <span key={i} className="w-1.5 rounded-full bg-red-500 transition-[height] duration-75" style={{ height: `${h * 100}%` }} />;
+      })}
+    </div>
+  );
+}
+
+function APreciser({ texte }: { texte: string }) {
+  const points = A_PRECISER.map((p) => ({ ...p, ok: p.motif.test(texte) }));
+  const manquants = points.filter((p) => !p.ok).length;
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-bordure bg-white p-4">
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold">Pensez à préciser</h2>
+        <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${manquants ? "bg-amber-100 text-amber-900" : "bg-green-100 text-green-800"}`}>
+          {manquants ? `${manquants} à compléter` : "Complet"}
+        </span>
+      </div>
+      <ul className="flex flex-col gap-2 text-sm">
+        {points.map((p) => (
+          <li key={p.titre} className="flex gap-2.5">
+            <span
+              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${p.ok ? "bg-green-600 text-white" : "border-2 border-slate-300"}`}
+              aria-hidden="true"
+            >
+              {p.ok ? "✓" : ""}
+            </span>
+            <span className={p.ok ? "text-texte-doux" : ""}>
+              {p.titre}
+              {!p.ok && <span className="block text-texte-doux">{p.exemple}</span>}
+              <span className="sr-only">{p.ok ? " : mentionné" : " : à préciser"}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Le contexte d'un passage reprend souvent le nom du document : on ne l'affiche pas deux fois. */
+function sansNom(r: ResultatRecherche) {
+  return r.contexte
+    .split(" · ")
+    .filter((partie) => partie.trim() && partie.trim() !== r.nom)
+    .join(" · ");
+}
+
+function PrixTrouves({ texte }: { texte: string }) {
+  const [resultats, setResultats] = useState<ResultatRecherche[] | null>(null);
+  const [cherche, setCherche] = useState("");
+  const [chargement, setChargement] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const aJour = cherche === texte.trim();
+
+  async function chercher() {
+    setErreur(null);
+    setChargement(true);
+    try {
+      const q = texte.trim();
+      setResultats(await documentsApi.rechercher(q, 4));
+      setCherche(q);
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Erreur inconnue");
+    } finally {
+      setChargement(false);
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-bordure bg-white p-4">
+      <div>
+        <h2 className="font-semibold">Vos prix pour ce chantier</h2>
+        <p className="text-sm text-texte-doux">Les lignes de vos documents que l&apos;IA utilisera pour chiffrer.</p>
+      </div>
+      {!aJour && (
+        <Bouton variante="secondaire" onClick={chercher} chargement={chargement}>
+          {resultats ? "Mettre à jour avec le texte modifié" : "Voir les prix trouvés"}
+        </Bouton>
+      )}
+      <Erreur message={erreur} />
+      {resultats && resultats.length === 0 && (
+        <p className="text-sm text-texte-doux">
+          Rien trouvé. Ajoutez votre catalogue ou vos tarifs dans <Link href="/documents" className="font-semibold text-primaire underline">Documents</Link>.
+        </p>
+      )}
+      {resultats && resultats.length > 0 && (
+        <ol className="flex flex-col gap-3">
+          {resultats.map((r, i) => (
+            <li key={`${r.document_id}-${i}`} className="flex flex-col gap-1.5">
+              <p className="text-sm font-semibold">
+                {r.nom}
+                {sansNom(r) && <span className="font-normal text-texte-doux"> · {sansNom(r)}</span>}
+              </p>
+              <PassageSurligne contenu={r.contenu} question={cherche} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
