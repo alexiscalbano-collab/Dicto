@@ -238,6 +238,7 @@ function PageDocuments() {
                         setOuvert(null);
                         await charger();
                       }}
+                      apresModification={charger}
                     />
                   ))}
                 </ul>
@@ -263,15 +264,18 @@ function LigneDocument({
   ouvert,
   basculer,
   apresSuppression,
+  apresModification,
 }: {
   doc: DocumentArtisan;
   ouvert: boolean;
   basculer: () => void;
   apresSuppression: () => Promise<void>;
+  apresModification: () => Promise<void>;
 }) {
   const [detail, setDetail] = useState<DocumentDetail | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [suppression, setSuppression] = useState(false);
+  const [changement, setChangement] = useState(false);
 
   useEffect(() => {
     if (ouvert && !detail) {
@@ -281,6 +285,19 @@ function LigneDocument({
         .catch((e) => setErreur(e instanceof Error ? e.message : "Erreur inconnue"));
     }
   }, [ouvert, detail, doc.id]);
+
+  async function changerCategorie(categorie: Categorie) {
+    setErreur(null);
+    setChangement(true);
+    try {
+      await documentsApi.changerCategorie(doc.id, categorie);
+      await apresModification();
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Erreur inconnue");
+    } finally {
+      setChangement(false);
+    }
+  }
 
   async function supprimer() {
     if (!confirm(`Supprimer « ${doc.nom} » ? L'IA ne s'en servira plus.`)) return;
@@ -316,6 +333,14 @@ function LigneDocument({
         <div className="flex flex-col gap-3 border-t border-bordure bg-fond px-4 py-3">
           {doc.message && <p className="text-sm text-amber-900">{doc.message}</p>}
           <Erreur message={erreur} />
+          <Liste
+            label="Catégorie"
+            id={`categorie-${doc.id}`}
+            value={doc.categorie}
+            disabled={changement}
+            onChange={(e) => changerCategorie(e.target.value as Categorie)}
+            options={CATEGORIES}
+          />
           {doc.statut === "pret" && (
             <div className="flex flex-col gap-1">
               <p className="text-xs font-semibold text-texte-doux">

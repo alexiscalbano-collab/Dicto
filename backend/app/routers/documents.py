@@ -16,7 +16,7 @@ from app import security
 from app.config import settings
 from app.db import get_db
 from app.models import Document, Utilisateur
-from app.schemas import Categorie, DocumentDetail, DocumentOut
+from app.schemas import Categorie, DocumentDetail, DocumentOut, ModificationDocument
 from app.services import extraction, stockage
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
@@ -130,12 +130,31 @@ def telecharger(document_id: uuid.UUID, user: Utilisateur = Depends(security.uti
     return FileResponse(chemin, media_type=extraction.FORMATS[d.extension], filename=d.nom)
 
 
+def _verifier_droit_modification(d: Document, user: Utilisateur) -> None:
+    if user.role != "patron" and d.ajoute_par_id != user.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Seul le patron peut modifier les documents des autres")
+
+
+@router.patch("/{document_id}", response_model=DocumentOut)
+def modifier(
+    document_id: uuid.UUID,
+    data: ModificationDocument,
+    user: Utilisateur = Depends(security.utilisateur_courant),
+    db: Session = Depends(get_db),
+):
+    """Change la catégorie d'un document."""
+    d = _document(db, document_id, user)
+    _verifier_droit_modification(d, user)
+    d.categorie = data.categorie
+    db.commit()
+    return _sortie(d)
+
+
 @router.delete("/{document_id}")
 def supprimer(document_id: uuid.UUID, user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)):
     """Le patron peut supprimer tous les documents, un employé seulement les siens."""
     d = _document(db, document_id, user)
-    if user.role != "patron" and d.ajoute_par_id != user.id:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Seul le patron peut supprimer les documents des autres")
+    _verifier_droit_modification(d, user)
     chemin = d.chemin
     db.delete(d)
     db.commit()
