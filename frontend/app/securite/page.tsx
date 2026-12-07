@@ -26,6 +26,16 @@ export default function Securite() {
               Connecté en tant que <strong className="text-encre">{moi.email}</strong> ({moi.role}) · {moi.entreprise}
             </p>
 
+            <Link href="/entreprise" className="flex items-center justify-between gap-3 rounded-2xl border border-bordure bg-white p-4">
+              <span>
+                <span className="block font-semibold">Mon entreprise</span>
+                <span className="block text-sm text-texte-doux">Logo, SIRET, assurance, mentions imprimées sur vos devis.</span>
+              </span>
+              <span aria-hidden="true" className="text-xl text-texte-doux">
+                ›
+              </span>
+            </Link>
+
             <DoubleAuthentification moi={moi} recharger={recharger} />
             <Appareils />
             <MesDonnees moi={moi} />
