@@ -192,8 +192,24 @@ Avant la mise en ligne : hébergement France/UE chiffré, sauvegardes chiffrées
 
 1. Audio → `POST /devis/transcrire` → texte (whisper.cpp en local), relu et corrigé par l'artisan
 2. Texte → `POST /devis/generer` : recherche des passages utiles dans les documents (recherche hybride locale), puis génération des lignes par le LLM, au format JSON
-3. Calcul des totaux et mise en page PDF par le code (template), sans IA
-4. L'artisan vérifie, corrige et envoie
+3. Brouillon → `POST /devis` : enregistré avec un numéro (D-2026-001…), puis vérifié et corrigé par l'artisan (`PUT /devis/{id}`)
+4. Mise en page PDF par le code (template), sans IA, puis envoi
+
+## Devis enregistrés
+
+| Route | Rôle |
+| --- | --- |
+| `POST /devis` | Enregistre un devis (le brouillon de l'IA) ; numéro attribué par entreprise et par année |
+| `GET /devis` | Devis de l'entreprise, du plus récemment modifié au plus ancien |
+| `GET /devis/{id}` | Fiche complète : client, lignes, sources, totaux, dictée d'origine |
+| `PUT /devis/{id}` | Remplace l'en-tête, le statut et toutes les lignes |
+| `DELETE /devis/{id}` | Suppression |
+
+- Montants stockés en centimes ; totaux toujours recalculés par l'API, jamais repris du navigateur.
+- Chaque ligne a un statut : **vérifié** (prix retrouvé dans l'extrait source), **validé** (saisi ou confirmé par l'artisan), **à vérifier**, **à compléter**. Seules les lignes vérifiées ou validées entrent dans le total.
+- Le serveur corrige le statut envoyé : un prix « vérifié » qui n'est plus dans son extrait devient « validé », un prix à 0 devient « à compléter ».
+- Une source ne peut pas pointer vers le document d'une autre entreprise ; un devis d'une autre entreprise répond 404.
+- Les devis font partie de l'export RGPD.
 
 ## Roadmap
 
@@ -203,6 +219,7 @@ Avant la mise en ligne : hébergement France/UE chiffré, sauvegardes chiffrées
 - [x] Recherche dans les documents (découpage, embeddings locaux, recherche hybride)
 - [x] Dictée et transcription (whisper.cpp en local)
 - [x] Génération du devis (Ollama ou Claude, prix vérifiés par le code)
-- [ ] Vérification, totaux, export PDF et envoi par e-mail
+- [x] Devis enregistrés, modifiables, avec totaux recalculés
+- [ ] Export PDF et envoi par e-mail
 - [ ] Assistant sur les documents
 - [ ] PWA installable, mise en ligne, abonnements
