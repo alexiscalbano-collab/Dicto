@@ -22,7 +22,7 @@ Dicto permet aux artisans (plombiers, électriciens, carreleurs…) de créer un
 | API | FastAPI, SQLAlchemy 2, Pydantic |
 | Base de données | SQLite (dev) → PostgreSQL |
 | Recherche (RAG) | Embeddings locaux model2vec + recherche par mots-clés |
-| IA | Claude (génération), whisper.cpp (transcription, en local), model2vec (embeddings, en local) |
+| IA | Ollama en local ou Claude (rédaction du devis), whisper.cpp (transcription, en local), model2vec (embeddings, en local) |
 | Sécurité | Argon2, JWT en cookie httpOnly, TOTP / code e-mail, Fernet |
 
 ## Structure
@@ -139,6 +139,30 @@ Le modèle (~1,6 Go) va dans `backend/modeles/` (ignoré par git). Sur une machi
 - Le micro n'est accessible qu'en https ou sur `localhost`.
 - Option payante : `TRANSCRIPTION_MOTEUR=openai` avec `OPENAI_API_KEY`.
 
+## Rédaction du devis
+
+`POST /devis/generer` transforme la dictée en brouillon de devis (`services/devis.py`) :
+
+1. **Extraits utiles** : une recherche par élément dicté (« receveur 120 par 90 », « paroi vitrée »…) plus une sur l'ensemble, 14 extraits au plus, numérotés.
+2. **Rédaction** par le modèle, en JSON imposé par un schéma : lignes (libellé, quantité, unité, prix, numéro de l'extrait source), client, adresse, TVA, et suggestions tirées des anciens devis.
+3. **Vérification par le code** : chaque prix doit apparaître dans l'extrait cité, sinon la ligne passe « à vérifier » ; sans prix, « prix à compléter ». TVA ramenée à 5,5 / 10 / 20 %. Totaux calculés par le code, jamais par l'IA.
+
+Deux moteurs, au choix dans le `.env` (`LLM_FOURNISSEUR`) :
+
+| | `ollama` (par défaut) | `claude` |
+| --- | --- | --- |
+| Coût | gratuit | ~1 à 2 centimes par devis |
+| Données | restent sur le serveur | envoyées à l'API Anthropic, non utilisées pour l'entraînement |
+| Qualité | correcte (`qwen2.5:7b`) | meilleure |
+
+```bash
+brew install ollama
+ollama serve
+ollama pull qwen2.5:7b
+```
+
+Le modèle fait environ 4,7 Go. `GET /devis/generation/etat` dit si le moteur est prêt, et sinon quoi faire.
+
 ## Recherche dans les documents (RAG)
 
 1. **Découpage** (`services/decoupage.py`) : passages d'environ 600 caractères, et de 8 lignes au plus pour les listes (catalogues, tableaux), avec leur contexte (document, page ou feuille). L'en-tête d'un tableau est répété dans chaque passage pour qu'il se comprenne seul.
@@ -154,7 +178,7 @@ Un document envoyé est indexé tout de suite. S'il n'a pas pu l'être (modèle 
 
 - Isolation par entreprise : tout objet chargé par id passe par `security.verifier_appartenance()`
 - Transcription de la dictée et recherche dans les documents faites en local : les documents ne sont envoyés à aucun service d'IA pour être indexés
-- Fournisseurs IA utilisés uniquement via API (pas d'entraînement sur les données clients)
+- Rédaction du devis en local par défaut (Ollama) ; avec Claude, uniquement via l'API (pas d'entraînement sur les données clients)
 - Export et suppression du compte à tout moment
 
 Avant la mise en ligne : hébergement France/UE chiffré, sauvegardes chiffrées, DPA signés avec les fournisseurs, CGU et politique de confidentialité.
@@ -173,7 +197,7 @@ Avant la mise en ligne : hébergement France/UE chiffré, sauvegardes chiffrées
 - [x] Envoi des documents et extraction du texte
 - [x] Recherche dans les documents (découpage, embeddings locaux, recherche hybride)
 - [x] Dictée et transcription (whisper.cpp en local)
-- [ ] Génération du devis (RAG + LLM)
+- [x] Génération du devis (Ollama ou Claude, prix vérifiés par le code)
 - [ ] Vérification, totaux, export PDF et envoi par e-mail
 - [ ] Assistant sur les documents
 - [ ] PWA installable, mise en ligne, abonnements
