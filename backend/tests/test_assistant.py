@@ -106,3 +106,13 @@ def test_documents_d_une_autre_entreprise_invisibles(client, modele):
     autre = inscrire(client, email="autre@exemple.fr")
     d = demander(client, autre, "Prix du receveur 120x90 ?").json()
     assert d["trouve"] is False and modele["appels"] == 0  # aucun passage : rien d'une autre entreprise
+
+
+def test_reponse_sans_numeros_de_sources():
+    """Cas réel : qwen recopiait « [1] CGV – … » à la fin de sa réponse."""
+    from app.routers.assistant import sans_citations
+
+    assert sans_citations("Paiement à 30 jours [1].\n\n[1] CGV - Plomberie Martin.docx · Paiement") == "Paiement à 30 jours."
+    assert sans_citations("Le receveur coûte 389 € (extrait 2) et la pose 320 € [1, 3].") == "Le receveur coûte 389 € et la pose 320 €."
+    assert sans_citations("Sources : [2] tarifs.xlsx") == ""
+    assert sans_citations("Acompte de 30 % à la signature.") == "Acompte de 30 % à la signature."

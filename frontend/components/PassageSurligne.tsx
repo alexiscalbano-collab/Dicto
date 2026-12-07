@@ -28,8 +28,13 @@ function formes(mot: string): string[] {
   return resultat.filter((m) => m && !MOTS_VIDES.has(m));
 }
 
+/** Un mot assez parlant pour être surligné : pas « u », « m », « 00 »… */
+function parlant(mot: string) {
+  return /^\d+$/.test(mot) ? !/^0+$/.test(mot) : mot.length >= 3;
+}
+
 function motsDeLaQuestion(question: string): Set<string> {
-  return new Set((question.match(new RegExp(MOT, "gu")) ?? []).flatMap(formes));
+  return new Set((question.match(new RegExp(MOT, "gu")) ?? []).flatMap(formes).filter(parlant));
 }
 
 function correspond(jeton: string, mots: Set<string>) {
@@ -51,8 +56,10 @@ export function PassageSurligne({ contenu, question }: { contenu: string; questi
 
   useEffect(() => {
     if (boite.current && meilleure.current && lignes[indexMeilleure].score > 0) {
-      // la boîte est en position relative : offsetTop de la ligne est mesuré depuis son haut
-      boite.current.scrollTop = Math.max(0, meilleure.current.offsetTop - 8);
+      // On s'arrête pile sur la ligne d'avant (contexte), jamais au milieu d'une ligne coupée.
+      // La boîte est en position relative : offsetTop est mesuré depuis son haut.
+      const avant = meilleure.current.previousElementSibling as HTMLElement | null;
+      boite.current.scrollTop = avant ? avant.offsetTop : 0;
     }
   });
 
