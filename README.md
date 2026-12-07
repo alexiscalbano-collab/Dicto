@@ -145,7 +145,12 @@ Le modèle (~1,6 Go) va dans `backend/modeles/` (ignoré par git). Sur une machi
 
 1. **Extraits utiles** : une recherche par élément dicté (« receveur 120 par 90 », « paroi vitrée »…) plus une sur l'ensemble, 14 extraits au plus, numérotés.
 2. **Rédaction** par le modèle, en JSON imposé par un schéma : lignes (libellé, quantité, unité, prix, numéro de l'extrait source), client, adresse, TVA, et suggestions tirées des anciens devis.
-3. **Vérification par le code** : chaque prix doit apparaître dans l'extrait cité, sinon la ligne passe « à vérifier » ; sans prix, « prix à compléter ». TVA ramenée à 5,5 / 10 / 20 %. Totaux calculés par le code, jamais par l'IA.
+3. **Vérification par le code**, pour cadrer même un petit modèle :
+   - chaque prix doit apparaître dans l'extrait cité, sinon la ligne passe « à vérifier » ; sans prix, « prix à compléter » ;
+   - une ligne qui ne parle d'aucun élément dicté, ou une quantité jamais dite (une dimension « 120 par 90 » n'est pas une quantité), passe « à vérifier » ;
+   - les lignes « Suggestion : … » et les doublons sont retirés des lignes ;
+   - une suggestion n'est gardée que si un **ancien devis** de l'artisan la contient (la moitié de ses mots-clés au moins) ;
+   - le total ne compte que les prix vérifiés, le reste est chiffré à part ; TVA ramenée à 5,5 / 10 / 20 %.
 
 Deux moteurs, au choix dans le `.env` (`LLM_FOURNISSEUR`) :
 

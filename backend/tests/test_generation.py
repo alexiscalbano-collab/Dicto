@@ -63,10 +63,19 @@ def faux_ollama(monkeypatch):
     return recu
 
 
+ANCIEN_DEVIS = (
+    "Devis 2026-018 M. Durand douche italienne",
+    "Receveur extra-plat 120x90 1 u 389,00",
+    "Kit etancheite SPEC natte 1 u 145,00",
+    "Paroi vitree fixe 90 cm 1 u 320,00",
+)
+
+
 def preparer(client) -> str:
     token = inscrire(client)
     envoyer(client, token, "catalogue.pdf", pdf(CATALOGUE))
     envoyer(client, token, "tarifs.txt", tarifs_txt())
+    envoyer(client, token, "devis-durand.pdf", pdf(ANCIEN_DEVIS), categorie="ancien_devis")
     return token
 
 
@@ -86,7 +95,8 @@ def test_devis_genere_avec_prix_verifies_et_totaux(client, faux_ollama):
     # Totaux calculés par le code : 280 + 389 + 320 = 989 HT, TVA 10 %
     assert (d["total_ht"], d["total_tva"], d["total_ttc"]) == (989.0, 98.9, 1087.9)
     assert d["a_revoir"] == 1 and d["moteur"] == "ollama" and d["client"] == "M. Martin"
-    assert d["suggestions"][0]["libelle"] == "Kit étanchéité SPEC"
+    assert d["suggestions"] == [{"libelle": "Kit étanchéité SPEC", "raison": "Présent dans « devis-durand.pdf »"}]
+    assert d["total_a_verifier"] == 0
 
     # Ce qui est envoyé au modèle : les extraits numérotés et la dictée, sortie JSON imposée
     envoi = faux_ollama["requetes"][0]
@@ -99,6 +109,9 @@ def test_prix_invente_passe_a_verifier(client, faux_ollama):
     token = preparer(client)
     paroi = generer(client, token).json()["lignes"][2]
     assert paroi["statut"] == "a_verifier" and "n'apparaît pas" in paroi["remarque"]
+    d = generer(client, token).json()
+    # Le prix douteux n'entre pas dans le total : il est chiffré à part
+    assert d["total_ht"] == 669.0 and d["total_a_verifier"] == 299.0
 
 
 def test_reponse_mal_formee_reessayee_puis_erreur(client, faux_ollama):
@@ -124,7 +137,53 @@ def test_verifier_nettoie_la_reponse_du_modele():
     d = devis.verifier(brut, extraits)
     assert [l["statut"] for l in d["lignes"]] == ["ok", "a_verifier"]
     assert d["lignes"][0]["quantite"] == 1 and d["lignes"][0]["unite"] == "u"
-    assert d["taux_tva"] == 10.0 and d["titre"] == "Devis" and d["total_ht"] == 1260.0
+    assert d["taux_tva"] == 10.0 and d["titre"] == "Devis"
+    assert d["total_ht"] == 1240.0 and d["total_a_verifier"] == 20.0
+
+
+def test_petit_modele_bavard_est_cadre():
+    """Cas réel avec qwen2.5:7b : suggestions mises en lignes, travaux non dictés, quantités inventées."""
+    extraits = [
+        {"document_id": "t", "nom": "tarifs.xlsx", "categorie": "tarifs", "contexte": "",
+         "contenu": "Pose receveur | forfait | 150\nPose faïence murale | m² | 55\nRecherche de fuite | forfait | 150\nDébouchage canalisation | forfait | 120"},
+        {"document_id": "c", "nom": "catalogue.pdf", "categorie": "tarifs", "contexte": "",
+         "contenu": "REC-120 Receveur extra-plat 120x90 blanc u 389,00 €"},
+        {"document_id": "a", "nom": "Devis Durand.pdf", "categorie": "ancien_devis", "contexte": "",
+         "contenu": "Objet : remplacement d'une baignoire par une douche\nDépose baignoire + évacuation des gravats 280,00 €\nKit étanchéité SPEC 145,00 €"},
+    ]
+    dictee = "Salle de bain chez M. Martin à Balma, dépose de la baignoire, receveur 120 par 90, début en mars."
+    brut = {
+        "titre": "SDB", "client": "M. Martin", "adresse": "Balma", "taux_tva": 10,
+        "lignes": [
+            {"libelle": "Receveur extra-plat 120x90 (REC-120)", "quantite": 1, "unite": "u", "prix_unitaire": 389, "source": 2},
+            {"libelle": "Pose receveur", "quantite": 1, "unite": "forfait", "prix_unitaire": 150, "source": 1},
+            {"libelle": "Receveur extra-plat 120x90 (REC-120)", "quantite": 1, "unite": "u", "prix_unitaire": 389, "source": 2},
+            {"libelle": "Pose faïence murale", "quantite": 20, "unite": "m²", "prix_unitaire": 55, "source": 1},
+            {"libelle": "Receveur", "quantite": 120, "unite": "u", "prix_unitaire": 389, "source": 2},
+            {"libelle": "Suggestion : Recherche de fuite", "quantite": 1, "unite": "forfait", "prix_unitaire": 0, "source": None},
+            {"libelle": "Suggestion : Kit étanchéité SPEC", "quantite": 1, "unite": "u", "prix_unitaire": 0, "source": None},
+        ],
+        "suggestions": [
+            {"libelle": "Débouchage canalisation", "raison": "travaux similaires"},
+            {"libelle": "Remplacement chauffe-eau électrique", "raison": "travaux similaires"},
+            {"libelle": "Évacuation des gravats", "raison": "travaux similaires"},
+        ],
+    }
+    d = devis.verifier(brut, extraits, dictee)
+    statuts = [(l["libelle"], l["statut"], l["remarque"]) for l in d["lignes"]]
+    assert statuts == [
+        ("Receveur extra-plat 120x90 (REC-120)", "ok", None),
+        ("Pose receveur", "ok", None),
+        ("Pose faïence murale", "a_verifier", "Non cité dans la dictée : à confirmer."),
+        ("Receveur", "a_verifier", "Quantité non dictée : à vérifier."),
+    ]
+    # Total : seulement le vérifié (389 + 150) ; le reste est chiffré à part
+    assert d["total_ht"] == 539.0 and d["total_a_verifier"] == 20 * 55 + 120 * 389
+    # Suggestions : seulement ce qu'un ancien devis contient. « Recherche de fuite » et
+    # « Débouchage » (présents dans la grille de tarifs seulement) sont écartés, comme
+    # « Remplacement chauffe-eau » (seul « remplacement » rappelait l'ancien devis).
+    assert [s["libelle"] for s in d["suggestions"]] == ["Évacuation des gravats", "Kit étanchéité SPEC"]
+    assert d["suggestions"][1]["raison"] == "Présent dans « Devis Durand.pdf »"
 
 
 def test_ollama_eteint(client, monkeypatch):

@@ -31,8 +31,8 @@ export function DevisPropose({ devis }: { devis: Devis }) {
 
       {devis.a_revoir > 0 ? (
         <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <strong>{devis.a_revoir === 1 ? "1 ligne à revoir" : `${devis.a_revoir} lignes à revoir`}</strong> : prix absent ou
-          introuvable dans vos documents. Rien n&apos;est inventé sans vous le signaler.
+          <strong>{devis.a_revoir === 1 ? "1 ligne à revoir" : `${devis.a_revoir} lignes à revoir`}</strong> : prix ou
+          quantité à confirmer, ou poste que vous n&apos;avez pas dicté. Rien n&apos;est compté sans être vérifié.
         </p>
       ) : (
         <p role="status" className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">
@@ -48,7 +48,7 @@ export function DevisPropose({ devis }: { devis: Devis }) {
 
       <dl className="flex flex-col gap-1.5 rounded-2xl border border-bordure bg-white p-4 text-sm">
         <div className="flex justify-between">
-          <dt className="text-texte-doux">Total HT</dt>
+          <dt className="text-texte-doux">{devis.a_revoir > 0 ? "Total HT (prix vérifiés)" : "Total HT"}</dt>
           <dd className="font-semibold tabular-nums">{euros.format(devis.total_ht)}</dd>
         </div>
         <div className="flex justify-between">
@@ -59,6 +59,11 @@ export function DevisPropose({ devis }: { devis: Devis }) {
           <dt className="font-semibold">Total TTC</dt>
           <dd className="font-bold tabular-nums">{euros.format(devis.total_ttc)}</dd>
         </div>
+        {devis.total_a_verifier > 0 && (
+          <p className="mt-1 rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+            + {euros.format(devis.total_a_verifier)} HT de lignes à vérifier, <strong>non comptées</strong> dans le total.
+          </p>
+        )}
       </dl>
 
       {devis.suggestions.length > 0 && (
@@ -85,7 +90,9 @@ function Ligne({ ligne: l }: { ligne: LigneDevis }) {
     <li className="flex flex-col gap-2 p-4">
       <div className="flex items-start justify-between gap-3">
         <p className="font-semibold">{l.libelle}</p>
-        <p className="shrink-0 font-semibold tabular-nums">{l.statut === "a_completer" ? "—" : euros.format(l.total_ht)}</p>
+        <p className={`shrink-0 font-semibold tabular-nums ${l.statut === "a_verifier" ? "text-texte-doux" : ""}`}>
+          {l.statut === "a_completer" ? "—" : euros.format(l.total_ht)}
+        </p>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm text-texte-doux">
         <span className="tabular-nums">

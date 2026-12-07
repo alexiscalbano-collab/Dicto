@@ -49,6 +49,7 @@ class DevisPropose(BaseModel):
     total_ht: float
     total_tva: float
     total_ttc: float
+    total_a_verifier: float  # lignes chiffrées mais non vérifiées : hors total
     a_revoir: int
     moteur: str
 
