@@ -58,7 +58,7 @@ cp .env.example .env
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
-uvicorn app.main:app --reload --port 8001     # doc : http://localhost:8001/docs
+uvicorn app.main:app --reload --reload-dir app --port 8001     # doc : http://localhost:8001/docs
 
 # 3. Front (terminal 2)
 cd frontend

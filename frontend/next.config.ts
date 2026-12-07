@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   // Le dossier du projet est la racine (évite que Next remonte jusqu'à ~/package-lock.json)
   turbopack: { root: process.cwd() },
 
+  // Délai du proxy /api vers FastAPI (30 s par défaut) : la rédaction d'un devis par un
+  // modèle local peut prendre plus d'une minute sur un portable.
+  experimental: { proxyTimeout: 5 * 60 * 1000 },
+
   // Le navigateur appelle /api/... sur le même site (localhost:3000),
   // et Next.js transmet à l'API. Résultat : le cookie de session est "first-party",
   // accepté par tous les navigateurs (Safari compris), et pas besoin de CORS.
