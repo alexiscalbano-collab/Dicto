@@ -1,0 +1,114 @@
+// Client de l'API Dicto.
+// La session est dans un cookie httpOnly posé par l'API : on ne stocke AUCUN token côté navigateur.
+// Les appels passent par /api (même site), Next.js les transmet à FastAPI (voir next.config.ts).
+
+const API = "/api";
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+type Options = Omit<RequestInit, "body"> & { json?: unknown; form?: Record<string, string> };
+
+function messageErreur(detail: unknown): string {
+  if (typeof detail === "string") return detail;
+  // Erreurs de validation FastAPI : [{ loc: [...], msg: "..." }]
+  if (Array.isArray(detail) && detail.length > 0) {
+    const champ = String(detail[0]?.loc?.at(-1) ?? "");
+    if (champ === "mot_de_passe") return "Le mot de passe doit faire au moins 12 caractères.";
+    if (champ === "email") return "Adresse e-mail invalide.";
+    if (champ === "code") return "Le code doit contenir 6 chiffres.";
+    if (champ === "entreprise") return "Nom d'entreprise trop court.";
+  }
+  return "Vérifiez les champs du formulaire.";
+}
+
+export async function api<T>(chemin: string, { json, form, headers, ...reste }: Options = {}): Promise<T> {
+  let body: BodyInit | undefined;
+  const entetes: Record<string, string> = {};
+  if (json !== undefined) {
+    body = JSON.stringify(json);
+    entetes["Content-Type"] = "application/json";
+  } else if (form) {
+    body = new URLSearchParams(form);
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API}${chemin}`, {
+      credentials: "include", // envoie le cookie de session
+      ...reste,
+      headers: { ...entetes, ...(headers as Record<string, string>) },
+      body,
+    });
+  } catch {
+    throw new ApiError(0, "Impossible de joindre le serveur. Vérifiez votre connexion.");
+  }
+
+  if (!res.ok) {
+    let message = "Une erreur est survenue.";
+    try {
+      message = messageErreur((await res.json()).detail);
+    } catch {}
+    throw new ApiError(res.status, message);
+  }
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+
+// ---------- Types ----------
+
+export type Methode2FA = "app" | "email";
+export type Moi = {
+  id: string;
+  email: string;
+  role: "patron" | "employe";
+  entreprise: string;
+  totp_actif: boolean; // double authentification active
+  methode_2fa: Methode2FA | null;
+  email_2fa: string | null; // masqué, ex. a***@gmail.com
+};
+export type ReponseConnexion = {
+  etape: "complet" | "2fa";
+  token_temporaire?: string;
+  methode?: Methode2FA;
+  email_masque?: string;
+};
+export type SessionAppareil = { id: string; appareil: string | null; ip: string | null; derniere_activite: string; actuelle: boolean };
+export type Activation2FA = { secret: string; otpauth_uri: string };
+
+// ---------- Comptes ----------
+
+export const authApi = {
+  inscription: (entreprise: string, email: string, mot_de_passe: string) =>
+    api<ReponseConnexion>("/auth/inscription", { method: "POST", json: { entreprise, email, mot_de_passe } }),
+  connexion: (email: string, motDePasse: string) =>
+    api<ReponseConnexion>("/auth/connexion", { method: "POST", form: { username: email, password: motDePasse } }),
+  verification: (token_temporaire: string, code: string) =>
+    api<ReponseConnexion>("/auth/verification", { method: "POST", json: { token_temporaire, code } }),
+  renvoyerCode: (token_temporaire: string) =>
+    api<{ email_masque: string }>("/auth/verification/renvoyer", { method: "POST", json: { token_temporaire } }),
+  moi: () => api<Moi>("/auth/moi"),
+  deconnexion: () => api("/auth/deconnexion", { method: "POST" }),
+
+  activer2FA: () => api<Activation2FA>("/auth/2fa/activer", { method: "POST" }),
+  confirmer2FA: (code: string) => api("/auth/2fa/confirmer", { method: "POST", json: { code } }),
+  activer2FAEmail: (email: string) =>
+    api<{ email_masque: string }>("/auth/2fa/email/activer", { method: "POST", json: { email } }),
+  confirmer2FAEmail: (code: string) => api("/auth/2fa/email/confirmer", { method: "POST", json: { code } }),
+  envoyerCodeAction: () => api<{ email_masque: string }>("/auth/2fa/code-email", { method: "POST" }),
+  desactiver2FA: (mot_de_passe: string, code: string) =>
+    api("/auth/2fa/desactiver", { method: "POST", json: { mot_de_passe, code } }),
+
+  sessions: () => api<SessionAppareil[]>("/auth/sessions"),
+  revoquerSession: (id: string) => api(`/auth/sessions/${id}/revoquer`, { method: "POST" }),
+  revoquerTout: () => api("/auth/sessions/revoquer-tout", { method: "POST" }),
+
+  exporter: () => api<unknown>("/compte/export"),
+  supprimerCompte: (mot_de_passe: string) =>
+    api("/compte", { method: "DELETE", json: { mot_de_passe, confirmation: "SUPPRIMER" } }),
+};
