@@ -1,6 +1,8 @@
 import uuid
 from datetime import datetime
 
+from typing import Literal
+
 from pydantic import BaseModel, EmailStr, Field
 
 
@@ -64,3 +66,25 @@ class SessionOut(BaseModel):
     ip: str | None
     derniere_activite: datetime
     actuelle: bool
+
+
+# ---------- Documents ----------
+
+Categorie = Literal["tarifs", "ancien_devis", "legal", "autre"]
+
+
+class DocumentOut(BaseModel):
+    id: uuid.UUID
+    nom: str
+    categorie: str
+    extension: str
+    taille: int
+    statut: str  # pret | vide | erreur
+    message: str | None
+    nb_caracteres: int
+    created_at: datetime
+
+
+class DocumentDetail(DocumentOut):
+    apercu: str | None  # début du texte extrait
+    apercu_tronque: bool

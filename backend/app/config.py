@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     smtp_utilisateur: str = ""
     smtp_mot_de_passe: str = ""
     smtp_expediteur: str = "Dicto <no-reply@dicto.fr>"
+    # Documents envoyés par les artisans
+    dossier_documents: str = "uploads"
+    taille_max_document_mo: int = 10
+
     # Clé Fernet pour chiffrer les données sensibles en base (secret 2FA...).
     # Générer : python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
     data_encryption_key: str = ""

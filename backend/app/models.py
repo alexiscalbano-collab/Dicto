@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Uuid
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -19,6 +19,7 @@ class Entreprise(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
 
     utilisateurs: Mapped[list["Utilisateur"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
+    documents: Mapped[list["Document"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
 
 
 class Utilisateur(Base):
@@ -70,3 +71,30 @@ class CodeEmail(Base):
     tentatives: Mapped[int] = mapped_column(Integer, default=0)
     utilise: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
+
+
+class Document(Base):
+    """Document fourni par l'artisan (catalogue, tarifs, ancien devis, CGV...).
+
+    Le fichier d'origine est stocké sur disque sous un nom généré (jamais le nom envoyé),
+    le texte extrait est gardé en base pour le RAG.
+    """
+
+    __tablename__ = "documents"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    entreprise_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("entreprises.id", ondelete="CASCADE"), index=True)
+    ajoute_par_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("utilisateurs.id", ondelete="SET NULL"), nullable=True)
+    nom: Mapped[str] = mapped_column(String(255))  # nom d'origine, pour l'affichage uniquement
+    categorie: Mapped[str] = mapped_column(String(20))  # tarifs | ancien_devis | legal | autre
+    extension: Mapped[str] = mapped_column(String(10))
+    taille: Mapped[int] = mapped_column(Integer)  # octets
+    empreinte: Mapped[str] = mapped_column(String(64), index=True)  # SHA-256, pour repérer les doublons
+    chemin: Mapped[str] = mapped_column(String(500))  # relatif au dossier de stockage
+    texte: Mapped[str | None] = mapped_column(Text, nullable=True)
+    nb_caracteres: Mapped[int] = mapped_column(Integer, default=0)
+    statut: Mapped[str] = mapped_column(String(20))  # pret | vide | erreur
+    message: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
+
+    entreprise: Mapped[Entreprise] = relationship(back_populates="documents")
