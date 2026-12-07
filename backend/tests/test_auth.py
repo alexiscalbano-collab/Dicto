@@ -115,6 +115,7 @@ def test_on_ne_peut_pas_revoquer_la_session_d_un_autre(client):
 
 def test_routes_protegees_sans_token(client):
     assert client.get("/auth/moi").status_code == 401
+    assert client.post("/assistant", json={"question": "test"}).status_code == 401
 
 
 # ---------- Cookie de session (navigateur) ----------
