@@ -1,0 +1,256 @@
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from app import security
+from app.db import get_db
+from app.models import Entreprise, SessionAppareil, Utilisateur
+from app.schemas import (
+    Activation2FA,
+    Code2FA,
+    CodeSeul,
+    Desactivation2FA,
+    EmailSeul,
+    Inscription,
+    Moi,
+    ReponseConnexion,
+    SessionOut,
+    TokenTemporaire,
+)
+
+router = APIRouter(prefix="/auth", tags=["Sécurité"])
+
+ERREUR_IDENTIFIANTS = "E-mail ou mot de passe incorrect"
+
+
+def _ip(request: Request) -> str:
+    return request.client.host if request.client else "inconnue"
+
+
+def _appareil(request: Request) -> str | None:
+    return request.headers.get("user-agent")
+
+
+def _connecte(response: Response, request: Request, db: Session, user: Utilisateur) -> ReponseConnexion:
+    """Ouvre la session, pose le cookie httpOnly et renvoie aussi le token (pour l'appli mobile / Swagger)."""
+    token = security.ouvrir_session(db, user, _appareil(request), _ip(request))
+    security.poser_cookie_session(response, token)
+    return ReponseConnexion(etape="complet", access_token=token)
+
+
+# ---------- Inscription / connexion ----------
+
+@router.post("/inscription", response_model=ReponseConnexion, status_code=201)
+def inscription(data: Inscription, request: Request, response: Response, db: Session = Depends(get_db)):
+    """Crée l'entreprise et son compte patron."""
+    email = data.email.lower()
+    if db.scalar(select(Utilisateur).where(Utilisateur.email == email)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail")
+    entreprise = Entreprise(nom=data.entreprise)
+    user = Utilisateur(
+        entreprise=entreprise,
+        email=email,
+        mot_de_passe=security.hasher_mot_de_passe(data.mot_de_passe),
+        role="patron",
+    )
+    db.add_all([entreprise, user])
+    db.commit()
+    return _connecte(response, request, db, user)
+
+
+@router.post("/connexion", response_model=ReponseConnexion)
+def connexion(
+    request: Request, response: Response, form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)
+):
+    """Étape 1 : e-mail + mot de passe.
+
+    - 2FA inactive → token complet.
+    - 2FA active → token temporaire (5 min) à échanger sur /auth/verification.
+    """
+    email = form.username.lower()
+    cles = (f"email:{email}", f"ip:{_ip(request)}")
+    security.limiteur.verifier(*cles)
+
+    user = db.scalar(select(Utilisateur).where(Utilisateur.email == email))
+    if not security.verifier_mot_de_passe(form.password, user.mot_de_passe if user else None):
+        security.limiteur.echec(*cles)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, ERREUR_IDENTIFIANTS)
+
+    if user.totp_actif:
+        temp = security.creer_token(str(user.id), security.ETAPE_MDP_OK, minutes=10)
+        if user.methode_2fa == "email":
+            try:
+                security.envoyer_code_email(db, user, "connexion", user.email_2fa)
+            except HTTPException as e:
+                if e.status_code != status.HTTP_429_TOO_MANY_REQUESTS:
+                    raise  # 429 : un code vient déjà d'être envoyé, il reste valable
+            return ReponseConnexion(
+                etape="2fa", token_temporaire=temp, methode="email", email_masque=security.masquer_email(user.email_2fa)
+            )
+        return ReponseConnexion(etape="2fa", token_temporaire=temp, methode="app")
+
+    security.limiteur.reussite(*cles)
+    return _connecte(response, request, db, user)
+
+
+@router.post("/verification", response_model=ReponseConnexion)
+def verification_2fa(data: Code2FA, request: Request, response: Response, db: Session = Depends(get_db)):
+    """Étape 2 : code à 6 chiffres (appli d'authentification ou e-mail) → token complet."""
+    payload = security.lire_token(data.token_temporaire)
+    if payload.get("etape") != security.ETAPE_MDP_OK:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Token non valide pour cette étape")
+
+    user = db.get(Utilisateur, uuid.UUID(payload["sub"]))
+    cles = (f"2fa:{payload['sub']}", f"ip:{_ip(request)}")
+    security.limiteur.verifier(*cles)
+    if user is None or not security.verifier_second_facteur(db, user, data.code, but_email="connexion"):
+        security.limiteur.echec(*cles)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Code incorrect")
+
+    security.limiteur.reussite(*cles, f"email:{user.email}")
+    return _connecte(response, request, db, user)
+
+
+@router.post("/verification/renvoyer")
+def renvoyer_code(data: TokenTemporaire, request: Request, db: Session = Depends(get_db)):
+    """Renvoie le code de connexion par e-mail (au plus une fois toutes les 30 secondes)."""
+    payload = security.lire_token(data.token_temporaire)
+    if payload.get("etape") != security.ETAPE_MDP_OK:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Token non valide pour cette étape")
+    user = db.get(Utilisateur, uuid.UUID(payload["sub"]))
+    if user is None or user.methode_2fa != "email":
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Ce compte n'utilise pas la vérification par e-mail")
+    security.envoyer_code_email(db, user, "connexion", user.email_2fa)
+    return {"email_masque": security.masquer_email(user.email_2fa)}
+
+
+@router.post("/deconnexion")
+def deconnexion(response: Response, ctx=Depends(security.contexte_courant), db: Session = Depends(get_db)):
+    """Déconnecte cet appareil uniquement."""
+    _, session = ctx
+    session.revoquee = True
+    db.commit()
+    security.effacer_cookie_session(response)
+    return {"ok": True}
+
+
+@router.get("/moi", response_model=Moi)
+def moi(user: Utilisateur = Depends(security.utilisateur_courant)):
+    return Moi(
+        id=user.id,
+        email=user.email,
+        role=user.role,
+        entreprise=user.entreprise.nom,
+        totp_actif=user.totp_actif,
+        methode_2fa=user.methode_2fa if user.totp_actif else None,
+        email_2fa=security.masquer_email(user.email_2fa) if user.totp_actif else None,
+    )
+
+
+# ---------- Double authentification ----------
+
+@router.post("/2fa/activer", response_model=Activation2FA)
+def activer_2fa(user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)):
+    """Génère un secret. L'appli l'affiche en QR code, puis l'utilisateur confirme avec un code."""
+    if user.totp_actif:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Double authentification déjà active")
+    secret = security.nouveau_secret_totp()
+    user.totp_secret = security.chiffrer(secret)
+    db.commit()
+    return Activation2FA(secret=secret, otpauth_uri=security.uri_totp(secret, user.email))
+
+
+@router.post("/2fa/confirmer")
+def confirmer_2fa(data: CodeSeul, user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)):
+    if not security.verifier_code_totp(user.totp_secret, data.code):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Code incorrect")
+    user.totp_actif = True
+    user.methode_2fa = "app"
+    user.email_2fa = None
+    db.commit()
+    return {"totp_actif": True, "methode": "app"}
+
+
+@router.post("/2fa/email/activer")
+def activer_2fa_email(data: EmailSeul, user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)):
+    """Envoie un code à l'adresse choisie. La vérification par e-mail n'est active qu'après confirmation du code."""
+    if user.totp_actif:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Double authentification déjà active")
+    email = data.email.lower()
+    security.envoyer_code_email(db, user, "activation", email)
+    return {"email_masque": security.masquer_email(email)}
+
+
+@router.post("/2fa/email/confirmer")
+def confirmer_2fa_email(data: CodeSeul, user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)):
+    code = security.verifier_code_email(db, user, "activation", data.code)
+    if code is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Code incorrect ou expiré")
+    user.totp_actif = True
+    user.methode_2fa = "email"
+    user.email_2fa = code.email
+    user.totp_secret = None
+    db.commit()
+    return {"totp_actif": True, "methode": "email"}
+
+
+@router.post("/2fa/code-email")
+def envoyer_code_action(user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)):
+    """Envoie un code pour confirmer une action sensible (ex. désactiver la 2FA par e-mail)."""
+    if user.methode_2fa != "email":
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Ce compte n'utilise pas la vérification par e-mail")
+    security.envoyer_code_email(db, user, "action", user.email_2fa)
+    return {"email_masque": security.masquer_email(user.email_2fa)}
+
+
+@router.post("/2fa/desactiver")
+def desactiver_2fa(data: Desactivation2FA, user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)):
+    """Demande le mot de passe ET un code, pour qu'un téléphone volé et déverrouillé ne suffise pas."""
+    if not security.verifier_mot_de_passe(data.mot_de_passe, user.mot_de_passe) or not security.verifier_second_facteur(
+        db, user, data.code, but_email="action"
+    ):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mot de passe ou code incorrect")
+    user.totp_actif = False
+    user.totp_secret = None
+    user.methode_2fa = None
+    user.email_2fa = None
+    db.commit()
+    return {"totp_actif": False}
+
+
+# ---------- Sessions / appareils connectés ----------
+
+@router.get("/sessions", response_model=list[SessionOut])
+def lister_sessions(ctx=Depends(security.contexte_courant), db: Session = Depends(get_db)):
+    user, actuelle = ctx
+    sessions = db.scalars(
+        select(SessionAppareil)
+        .where(SessionAppareil.utilisateur_id == user.id, SessionAppareil.revoquee.is_(False))
+        .order_by(SessionAppareil.derniere_activite.desc())
+    )
+    return [
+        SessionOut(id=s.id, appareil=s.appareil, ip=s.ip, derniere_activite=s.derniere_activite, actuelle=s.id == actuelle.id)
+        for s in sessions
+    ]
+
+
+@router.post("/sessions/{session_id}/revoquer")
+def revoquer_session(session_id: uuid.UUID, user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)):
+    s = db.get(SessionAppareil, session_id)
+    if s is None or s.utilisateur_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Session introuvable")
+    s.revoquee = True
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/sessions/revoquer-tout")
+def revoquer_tout(response: Response, user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)):
+    """Bouton « Déconnecter tous les appareils » (y compris celui-ci)."""
+    db.execute(update(SessionAppareil).where(SessionAppareil.utilisateur_id == user.id).values(revoquee=True))
+    db.commit()
+    security.effacer_cookie_session(response)
+    return {"ok": True}

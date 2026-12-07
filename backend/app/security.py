@@ -1,0 +1,291 @@
+"""Sécurité : hash des mots de passe, JWT, double authentification (TOTP), anti brute-force."""
+import hashlib
+import hmac
+import secrets
+import time
+import uuid
+from collections import defaultdict, deque
+from datetime import datetime, timedelta, timezone
+
+import jwt
+import pyotp
+from argon2 import PasswordHasher
+from cryptography.fernet import Fernet, InvalidToken
+from argon2.exceptions import InvalidHashError, VerifyMismatchError
+from fastapi import Depends, HTTPException, Request, Response, status
+from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.db import get_db
+from app.models import CodeEmail, SessionAppareil, Utilisateur
+from app.services import email as email_service
+
+_hasher = PasswordHasher()
+# Hash factice : on vérifie quand même un mot de passe quand l'e-mail n'existe pas,
+# pour que le temps de réponse ne révèle pas si le compte existe.
+_HASH_FACTICE = _hasher.hash("mot-de-passe-factice-pour-timing")
+
+# auto_error=False : le token peut aussi venir du cookie (navigateur)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/connexion", auto_error=False)
+
+ETAPE_MDP_OK = "mdp_ok"
+ETAPE_COMPLET = "complet"
+
+# ---------- Cookie de session (navigateur) ----------
+# httpOnly : illisible par le JavaScript de la page (protège en cas de faille XSS)
+# SameSite=Strict : jamais envoyé depuis un autre site (protège contre le CSRF)
+COOKIE_SESSION = "dicto_session"
+
+
+def poser_cookie_session(response: Response, token: str) -> None:
+    response.set_cookie(
+        COOKIE_SESSION,
+        token,
+        max_age=settings.jwt_expire_minutes * 60,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="strict",
+        path="/",
+    )
+
+
+def effacer_cookie_session(response: Response) -> None:
+    response.delete_cookie(COOKIE_SESSION, path="/", httponly=True, secure=settings.cookie_secure, samesite="strict")
+
+
+# ---------- Mots de passe ----------
+
+def hasher_mot_de_passe(mdp: str) -> str:
+    return _hasher.hash(mdp)
+
+
+def verifier_mot_de_passe(mdp: str, hash_: str | None) -> bool:
+    try:
+        return _hasher.verify(hash_ or _HASH_FACTICE, mdp) and hash_ is not None
+    except (VerifyMismatchError, InvalidHashError):
+        return False
+
+
+# ---------- JWT ----------
+
+def creer_token(sub: str, etape: str, sid: str | None = None, minutes: int | None = None) -> str:
+    maintenant = datetime.now(timezone.utc)
+    payload = {
+        "sub": sub,
+        "etape": etape,
+        "iat": maintenant,
+        "exp": maintenant + timedelta(minutes=minutes or settings.jwt_expire_minutes),
+    }
+    if sid:
+        payload["sid"] = sid
+    return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
+
+
+def lire_token(token: str) -> dict:
+    try:
+        return jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
+    except jwt.PyJWTError:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session expirée ou invalide")
+
+
+def ouvrir_session(db: Session, user: Utilisateur, appareil: str | None, ip: str | None) -> str:
+    """Crée une session (appareil connecté) et renvoie un token complet lié à elle."""
+    s = SessionAppareil(utilisateur_id=user.id, appareil=(appareil or "")[:300] or None, ip=ip)
+    db.add(s)
+    db.commit()
+    return creer_token(str(user.id), ETAPE_COMPLET, sid=str(s.id))
+
+
+def contexte_courant(
+    request: Request, token: str | None = Depends(oauth2_scheme), db: Session = Depends(get_db)
+) -> tuple[Utilisateur, SessionAppareil]:
+    # En-tête Authorization (appli, tests, Swagger) en priorité, sinon cookie (navigateur)
+    token = token or request.cookies.get(COOKIE_SESSION)
+    if not token:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Non connecté")
+    data = lire_token(token)
+    if data.get("etape") != ETAPE_COMPLET or "sid" not in data:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Double authentification requise")
+    session = db.get(SessionAppareil, uuid.UUID(data["sid"]))
+    if session is None or session.revoquee or str(session.utilisateur_id) != data["sub"]:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session déconnectée")
+    session.derniere_activite = datetime.now(timezone.utc)
+    db.commit()
+    return session.utilisateur, session
+
+
+def utilisateur_courant(ctx: tuple[Utilisateur, SessionAppareil] = Depends(contexte_courant)) -> Utilisateur:
+    return ctx[0]
+
+
+def exiger_patron(user: Utilisateur = Depends(utilisateur_courant)) -> Utilisateur:
+    if user.role != "patron":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Réservé au patron")
+    return user
+
+
+# ---------- Chiffrement des données sensibles en base ----------
+
+def _fernet() -> Fernet:
+    if not settings.data_encryption_key:
+        raise RuntimeError("DATA_ENCRYPTION_KEY manquante dans le .env")
+    return Fernet(settings.data_encryption_key.encode())
+
+
+def chiffrer(texte: str) -> str:
+    return _fernet().encrypt(texte.encode()).decode()
+
+
+def dechiffrer(texte: str | None) -> str | None:
+    if not texte:
+        return None
+    try:
+        return _fernet().decrypt(texte.encode()).decode()
+    except InvalidToken:
+        return None
+
+
+# ---------- Isolation des données par entreprise ----------
+
+def verifier_appartenance(obj, user: Utilisateur) -> None:
+    """À appeler sur TOUT objet chargé par id (document, devis...).
+
+    Renvoie 404 (et pas 403) si l'objet appartient à une autre entreprise,
+    pour ne même pas révéler qu'il existe.
+    """
+    if obj is None or getattr(obj, "entreprise_id", None) != user.entreprise_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Introuvable")
+
+
+# ---------- Double authentification (TOTP) ----------
+# Le secret est stocké CHIFFRÉ dans utilisateurs.totp_secret.
+
+def nouveau_secret_totp() -> str:
+    return pyotp.random_base32()
+
+
+def uri_totp(secret: str, email: str) -> str:
+    return pyotp.TOTP(secret).provisioning_uri(name=email, issuer_name="Dicto")
+
+
+def verifier_code_totp(secret_chiffre: str | None, code: str) -> bool:
+    secret = dechiffrer(secret_chiffre)
+    return bool(secret) and pyotp.TOTP(secret).verify(code, valid_window=1)
+
+
+# ---------- Codes par e-mail ----------
+
+CODE_EMAIL_VALIDITE_MIN = 10
+CODE_EMAIL_MAX_TENTATIVES = 5
+CODE_EMAIL_DELAI_RENVOI_S = 30
+
+
+def _utc(dt: datetime) -> datetime:
+    # SQLite renvoie des dates sans fuseau
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _empreinte(user_id: uuid.UUID, code: str) -> str:
+    return hmac.new(settings.jwt_secret.encode(), f"{user_id}:{code}".encode(), hashlib.sha256).hexdigest()
+
+
+def masquer_email(email: str | None) -> str | None:
+    if not email or "@" not in email:
+        return None
+    nom, domaine = email.split("@", 1)
+    return f"{nom[:1]}***@{domaine}"
+
+
+def envoyer_code_email(db: Session, user: Utilisateur, but: str, email: str) -> None:
+    """Génère un code à 6 chiffres, en garde l'empreinte et l'envoie. Les anciens codes du même but sont annulés."""
+    maintenant = datetime.now(timezone.utc)
+    dernier = db.scalar(
+        select(CodeEmail)
+        .where(CodeEmail.utilisateur_id == user.id, CodeEmail.but == but)
+        .order_by(CodeEmail.created_at.desc())
+    )
+    if dernier and (maintenant - _utc(dernier.created_at)).total_seconds() < CODE_EMAIL_DELAI_RENVOI_S:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Patientez 30 secondes avant de redemander un code")
+
+    db.execute(
+        update(CodeEmail)
+        .where(CodeEmail.utilisateur_id == user.id, CodeEmail.but == but, CodeEmail.utilise.is_(False))
+        .values(utilise=True)
+    )
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    db.add(
+        CodeEmail(
+            utilisateur_id=user.id,
+            but=but,
+            email=email,
+            empreinte=_empreinte(user.id, code),
+            expire_le=maintenant + timedelta(minutes=CODE_EMAIL_VALIDITE_MIN),
+            created_at=maintenant,
+        )
+    )
+    db.commit()
+    email_service.envoyer_code(email, code, but)
+
+
+def verifier_code_email(db: Session, user: Utilisateur, but: str, code: str) -> CodeEmail | None:
+    """Renvoie le code utilisé s'il est bon (et le marque comme utilisé), sinon None."""
+    c = db.scalar(
+        select(CodeEmail)
+        .where(CodeEmail.utilisateur_id == user.id, CodeEmail.but == but, CodeEmail.utilise.is_(False))
+        .order_by(CodeEmail.created_at.desc())
+    )
+    if c is None or _utc(c.expire_le) < datetime.now(timezone.utc) or c.tentatives >= CODE_EMAIL_MAX_TENTATIVES:
+        return None
+    if hmac.compare_digest(c.empreinte, _empreinte(user.id, code)):
+        c.utilise = True
+        db.commit()
+        return c
+    c.tentatives += 1
+    db.commit()
+    return None
+
+
+def verifier_second_facteur(db: Session, user: Utilisateur, code: str, but_email: str) -> bool:
+    """Vérifie un code selon la méthode choisie par l'utilisateur (appli ou e-mail)."""
+    if user.methode_2fa == "email":
+        return verifier_code_email(db, user, but_email, code) is not None
+    return verifier_code_totp(user.totp_secret, code)
+
+
+# ---------- Anti brute-force ----------
+
+class LimiteurTentatives:
+    """Bloque après `max_echecs` échecs en `fenetre` secondes pour une même clé (e-mail ou IP).
+
+    En mémoire : suffisant pour un seul serveur. En prod avec plusieurs instances, passer sur Redis.
+    """
+
+    def __init__(self, max_echecs: int = 5, fenetre: int = 15 * 60):
+        self.max_echecs = max_echecs
+        self.fenetre = fenetre
+        self._echecs: dict[str, deque[float]] = defaultdict(deque)
+
+    def _nettoyer(self, cle: str) -> deque[float]:
+        q = self._echecs[cle]
+        limite = time.monotonic() - self.fenetre
+        while q and q[0] < limite:
+            q.popleft()
+        return q
+
+    def verifier(self, *cles: str) -> None:
+        for cle in cles:
+            if len(self._nettoyer(cle)) >= self.max_echecs:
+                raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Trop de tentatives, réessayez dans 15 minutes")
+
+    def echec(self, *cles: str) -> None:
+        for cle in cles:
+            self._echecs[cle].append(time.monotonic())
+
+    def reussite(self, *cles: str) -> None:
+        for cle in cles:
+            self._echecs.pop(cle, None)
+
+
+limiteur = LimiteurTentatives()
