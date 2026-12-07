@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dicto – Assistant IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+</style>
+<style>html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}</style>
+</head>
+<body>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F8FAFC; font-family: Inter, sans-serif; color: #0F172A; display: flex; flex-direction: column">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E2E8F0; padding: 52px 20px 16px; display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Assistant</h1>
+<p style="margin: 0; font-size: 14px; color: #475569">Répond à partir de vos documents et devis.</p>
+</header>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 20px; overflow: hidden">
+<div style="align-self: flex-end; max-width: 80%; background: #1D4ED8; color: #FFFFFF; border-radius: 16px 16px 4px 16px; padding: 12px 14px; font-size: 15px; line-height: 1.45">Combien avais-je facturé la douche chez Durand ?</div>
+<div style="align-self: flex-start; max-width: 88%; display: flex; flex-direction: column; gap: 8px">
+<div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px 16px 16px 4px; padding: 12px 14px; font-size: 15px; line-height: 1.45">1 920 € TTC en mars (devis n° 2026-018). La paroi vitrée était incluse.</div>
+<a href="devis.html" style="align-self: flex-start; font-size: 13px; font-weight: 600; background: #FFFFFF; border: 1px solid #CBD5E1; padding: 0 12px; min-height: 36px; border-radius: 8px; display: flex; align-items: center; gap: 6px; text-decoration: none">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"></path><path d="M14 3v5h5"></path></svg>
+Ouvrir le devis 2026-018</a>
+</div>
+<div style="align-self: flex-end; max-width: 80%; background: #1D4ED8; color: #FFFFFF; border-radius: 16px 16px 4px 16px; padding: 12px 14px; font-size: 15px; line-height: 1.45">Quelle TVA pour une rénovation de salle de bain ?</div>
+<div style="align-self: flex-start; max-width: 88%; display: flex; flex-direction: column; gap: 8px">
+<div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px 16px 16px 4px; padding: 12px 14px; font-size: 15px; line-height: 1.45">10 % si le logement a plus de 2 ans. Le taux de 5,5 % est réservé à la rénovation énergétique. Le devis 2026-047 est déjà à 10 %.</div>
+<span style="align-self: flex-start; font-size: 13px; color: #475569">Source : Guide TVA bâtiment</span>
+</div>
+<div style="flex: 1"></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; font: 500 14px Inter, sans-serif">Devis à relancer</button>
+<button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; font: 500 14px Inter, sans-serif">Prix d'un receveur 140×90</button>
+</div>
+</div>
+<div style="padding: 12px 20px; background: #FFFFFF; border-top: 1px solid #E2E8F0; display: flex; gap: 10px; align-items: center">
+<label for="question" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Votre question</label>
+<input id="question" type="text" placeholder="Posez votre question…" style="flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid #CBD5E1; background: #F8FAFC; padding: 0 14px; font: 15px Inter, sans-serif; color: #0F172A">
+<button type="button" aria-label="Dicter la question" style="width: 48px; height: 48px; flex-shrink: 0; border-radius: 12px; border: 0; background: #1D4ED8; color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg>
+</button>
+</div>
+<nav aria-label="Navigation principale" style="display: flex; justify-content: space-around; border-top: 1px solid #E2E8F0; background: #FFFFFF; padding: 8px 0 28px">
+<a href="accueil.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 48px; text-decoration: none; color: #475569; font-size: 12px; font-weight: 500">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"></path></svg>
+Accueil</a>
+<a href="documents.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 48px; text-decoration: none; color: #475569; font-size: 12px; font-weight: 500">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"></path><path d="M14 3v5h5"></path></svg>
+Documents</a>
+<a href="assistant.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 48px; text-decoration: none; color: #1D4ED8; font-size: 12px; font-weight: 600">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>
+Assistant</a>
+</nav>
+</div>
+</body>
+</html>
