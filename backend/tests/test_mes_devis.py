@@ -144,6 +144,11 @@ def test_export_rgpd_contient_les_devis(client):
     creer(client, token)
     export = client.get("/compte/export", headers=auth(token)).json()
     assert export["devis"][0]["client"] == "M. Martin" and len(export["devis"][0]["lignes"]) == 4
+    # le profil complet de l'entreprise, et des dates toutes en UTC explicite
+    assert {"siret", "adresse", "assurance_nom", "conditions_paiement", "logo"} <= set(export["entreprise"])
+    dates = [export["exporte_le"], export["entreprise"]["creee_le"], export["devis"][0]["created_at"],
+             export["devis"][0]["updated_at"], export["utilisateurs"][0]["cree_le"]]
+    assert all(d.endswith("+00:00") for d in dates)
 
 
 def test_connexion_requise(client):
