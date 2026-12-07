@@ -36,7 +36,13 @@ class Settings(BaseSettings):
     # Clé Fernet pour chiffrer les données sensibles en base (secret 2FA...).
     # Générer : python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
     data_encryption_key: str = ""
-    llm_provider: str = "anthropic"
+
+    # Rédaction du devis
+    # "ollama" : modèle local, gratuit, rien ne sort ; "claude" : API Anthropic (payant, meilleure qualité)
+    llm_fournisseur: str = "ollama"
+    ollama_url: str = "http://localhost:11434"
+    ollama_modele: str = "qwen2.5:7b"
+    claude_modele: str = "claude-sonnet-5-5"
     anthropic_api_key: str = ""
     openai_api_key: str = ""
 

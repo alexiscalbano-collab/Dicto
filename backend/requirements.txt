@@ -10,7 +10,6 @@ pyjwt
 argon2-cffi
 cryptography
 pyotp
-anthropic
 openai
 pypdf
 openpyxl
