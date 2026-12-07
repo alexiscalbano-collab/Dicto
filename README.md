@@ -20,8 +20,9 @@ Dicto permet aux artisans (plombiers, électriciens, carreleurs…) de créer un
 |---|---|
 | Front | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
 | API | FastAPI, SQLAlchemy 2, Pydantic |
-| Base de données | SQLite (dev) → PostgreSQL + pgvector (RAG) |
-| IA | Claude (génération), Whisper (transcription) |
+| Base de données | SQLite (dev) → PostgreSQL |
+| Recherche (RAG) | Embeddings locaux model2vec + recherche par mots-clés |
+| IA | Claude (génération), Whisper (transcription), model2vec (embeddings, en local) |
 | Sécurité | Argon2, JWT en cookie httpOnly, TOTP / code e-mail, Fernet |
 
 ## Structure
@@ -31,7 +32,7 @@ dicto/
 ├── backend/          # API FastAPI
 │   ├── app/
 │   │   ├── routers/  # auth, compte, devis, documents, assistant
-│   │   ├── services/ # e-mail, extraction, stockage, RAG, LLM, transcription
+│   │   ├── services/ # e-mail, extraction, stockage, découpage, embeddings, RAG, LLM, transcription
 │   │   ├── models.py, schemas.py, security.py
 │   │   └── main.py
 │   └── tests/
@@ -108,6 +109,8 @@ python -m pytest -q
 | `GET /documents/{id}` | Détail et aperçu du texte extrait |
 | `GET /documents/{id}/fichier` | Téléchargement du fichier d'origine |
 | `PATCH /documents/{id}` | Changement de catégorie |
+| `GET /documents/recherche?q=` | Passages les plus utiles pour une question (ce que l'IA lira) |
+| `POST /documents/reindexer` | Indexe les documents pas encore prêts (`?tout=true` : tous) |
 | `DELETE /documents/{id}` | Suppression (patron, ou employé pour ses propres documents) |
 
 - Formats : PDF, Excel (.xlsx), Word (.docx), CSV, TXT, 10 Mo maximum
@@ -117,11 +120,21 @@ python -m pytest -q
 - Un PDF scanné (sans texte) est signalé ; la lecture des images (OCR) viendra plus tard
 - Si la lecture échoue de façon inattendue, le document est gardé et marqué illisible : l'envoi ne plante jamais
 
+## Recherche dans les documents (RAG)
+
+1. **Découpage** (`services/decoupage.py`) : passages d'environ 600 caractères, avec leur contexte (document, page ou feuille). L'en-tête d'un tableau est répété dans chaque passage pour qu'il se comprenne seul.
+2. **Embeddings** (`services/embeddings.py`) : modèle multilingue [model2vec](https://github.com/MinishLab/model2vec) qui tourne **sur le serveur**. Aucun texte d'artisan n'est envoyé à un service extérieur. Le modèle (~500 Mo) se télécharge au premier usage.
+3. **Recherche hybride** (`services/rag.py`) : 60 % sens (similarité des vecteurs) + 40 % mots (mots de la question présents dans le passage, les mots rares comme les références comptant plus). Ainsi « douche italienne » trouve « receveur extra-plat », et « REC-120 » ou « 120x90 » ressortent toujours.
+4. Les vecteurs sont stockés en base (octets) et comparés en mémoire, entreprise par entreprise : simple et suffisant jusqu'à ~100 000 passages par entreprise. Au-delà, passer à pgvector.
+
+Un document envoyé est indexé tout de suite. Si l'indexation échoue (modèle pas encore téléchargé, hors ligne), il reste « À préparer » et un bouton relance l'indexation.
+
 ## Données & confidentialité
 
 **Les données d'un artisan ne servent jamais à entraîner une IA et ne sont jamais partagées avec un autre client.**
 
 - Isolation par entreprise : tout objet chargé par id passe par `security.verifier_appartenance()`
+- Recherche dans les documents faite en local : les documents ne sont envoyés à aucun service d'IA pour être indexés
 - Fournisseurs IA utilisés uniquement via API (pas d'entraînement sur les données clients)
 - Export et suppression du compte à tout moment
 
@@ -139,7 +152,7 @@ Avant la mise en ligne : hébergement France/UE chiffré, sauvegardes chiffrées
 - [x] Comptes, sessions et double authentification
 - [x] Export et suppression des données
 - [x] Envoi des documents et extraction du texte
-- [ ] Recherche dans les documents (découpage, embeddings, pgvector)
+- [x] Recherche dans les documents (découpage, embeddings locaux, recherche hybride)
 - [ ] Dictée et transcription
 - [ ] Génération du devis (RAG + LLM)
 - [ ] Vérification, totaux, export PDF et envoi par e-mail
