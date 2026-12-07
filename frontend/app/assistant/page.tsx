@@ -98,7 +98,7 @@ function Conversation() {
                 <Erreur message={e.erreur} />
               </div>
             )}
-            {e.reponse && <Reponse r={e.reponse} />}
+            {e.reponse && <Reponse r={e.reponse} question={e.question} />}
           </li>
         ))}
       </ol>
@@ -141,7 +141,13 @@ function Conversation() {
   );
 }
 
-function Reponse({ r }: { r: ReponseAssistant }) {
+/** Mots à surligner dans une source : ceux de la question et les montants de la réponse. */
+function aSurligner(question: string, reponse: string) {
+  const montants = reponse.match(/\d+(?:[.,]\d+)?/g)?.filter((n) => !/^0+$/.test(n)) ?? [];
+  return `${question} ${montants.join(" ")}`;
+}
+
+function Reponse({ r, question }: { r: ReponseAssistant; question: string }) {
   const [ouverte, setOuverte] = useState<number | null>(null);
   return (
     <div className="flex max-w-[92%] flex-col gap-2 self-start rounded-2xl rounded-bl-md border border-bordure bg-white px-4 py-3">
@@ -169,7 +175,7 @@ function Reponse({ r }: { r: ReponseAssistant }) {
                 {s.nom}
                 {s.contexte && s.contexte !== s.nom ? ` · ${s.contexte.split(" · ").filter((x) => x !== s.nom).join(" · ")}` : ""}
               </button>
-              {ouverte === i && <PassageSurligne contenu={s.extrait} question={r.reponse} />}
+              {ouverte === i && <PassageSurligne contenu={s.extrait} question={aSurligner(question, r.reponse)} />}
             </div>
           ))}
         </div>

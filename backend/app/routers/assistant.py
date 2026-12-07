@@ -5,6 +5,8 @@
 3. Le code vérifie : sources existantes, et chaque montant de la réponse retrouvé dans une source citée.
    Sinon la réponse est signalée « à vérifier ». Sans passage utile, on ne demande rien au modèle.
 """
+import re
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -26,8 +28,9 @@ numérotés de SES documents (catalogue, tarifs, anciens devis, CGV).
 
 Règles :
 1. Réponse courte (3 phrases au plus), en français, en vouvoyant, sans formule de politesse.
-2. Recopie les prix, références et conditions tels qu'ils sont écrits ; n'en invente aucun et ne fais pas de calcul.
-3. "sources" = numéros des extraits utilisés.
+2. Recopie les prix, références et conditions tels qu'ils sont écrits. N'invente aucun montant, \
+aucune remise ni différence de prix, et ne fais aucun calcul.
+3. "sources" = numéros des extraits utilisés. Ne mets ni ces numéros ni les noms des documents dans "reponse".
 4. Si les extraits ne permettent pas de répondre : "trouve" = false et "reponse" = "".
 5. Réponds uniquement avec le JSON demandé."""
 
@@ -40,6 +43,18 @@ SCHEMA = {
     },
     "required": ["trouve", "reponse", "sources"],
 }
+
+
+# « [1] CGV – Plomberie Martin… » en fin de réponse, « (extrait 2) », « [3] » au fil du texte
+LIGNE_CITATION = re.compile(r"^\s*(?:sources?\s*:?\s*)?\[\d+\].*$", re.IGNORECASE | re.MULTILINE)
+RENVOI = re.compile(r"\s*(?:\[\d+(?:\s*,\s*\d+)*\]|\((?:extraits?|sources?|document)\s*\d+(?:\s*(?:,|et)\s*\d+)*\))", re.IGNORECASE)
+
+
+def sans_citations(texte: str) -> str:
+    """Les sources s'affichent sous la réponse : pas besoin de les répéter dans le texte."""
+    propre = RENVOI.sub("", LIGNE_CITATION.sub("", texte))
+    propre = re.sub(r"\n{3,}", "\n\n", propre).strip()
+    return propre
 
 
 class Question(BaseModel):
@@ -78,7 +93,7 @@ def demander(q: Question, user: Utilisateur = Depends(utilisateur_courant), db: 
     except llm.ReponseInvalide:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "L'IA a mal répondu. Reformulez la question.")
 
-    texte = str(brut.get("reponse") or "").strip()[:1500]
+    texte = sans_citations(str(brut.get("reponse") or ""))[:1500]
     cites = []
     for n in brut.get("sources") or []:
         if isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= len(passages) and n not in cites:
