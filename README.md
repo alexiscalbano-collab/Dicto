@@ -76,6 +76,9 @@ cd backend
 python -m pytest -q
 ```
 
+Les tests utilisent SQLite en mémoire. Pour les lancer sur PostgreSQL, comme en production :
+`TEST_DATABASE_URL=postgresql+psycopg://dicto:dicto@localhost:5440/dicto python -m pytest -q`
+
 ## Comptes et sécurité
 
 | Route | Rôle |
@@ -183,7 +186,8 @@ Un document envoyé est indexé tout de suite. S'il n'a pas pu l'être (modèle 
 
 - Isolation par entreprise : tout objet chargé par id passe par `security.verifier_appartenance()`
 - Transcription de la dictée et recherche dans les documents faites en local : les documents ne sont envoyés à aucun service d'IA pour être indexés
-- Rédaction du devis en local par défaut (Ollama) ; avec Claude, uniquement via l'API (pas d'entraînement sur les données clients)
+- Rédaction du devis en local par défaut (Ollama) ; avec Groq ou Claude, uniquement via l'API (pas d'entraînement sur les données clients)
+- En ligne avec Groq (offre gratuite, phase de test) : dictée et devis passent par Groq (États-Unis), sans entraînement ; activer « Zero Data Retention » dans console.groq.com → Settings → Data Controls
 - Export et suppression du compte à tout moment
 
 Avant la mise en ligne : hébergement France/UE chiffré, sauvegardes chiffrées, DPA signés avec les fournisseurs, CGU et politique de confidentialité.
@@ -265,6 +269,30 @@ Le PDF et l'envoi sont refusés tant que le devis a des lignes à revoir, pas de
 information obligatoire dans « Mon entreprise ». Envois limités à 30 par heure et par entreprise.
 Sans `SMTP_HOST` dans le `.env`, l'e-mail s'affiche dans le terminal de l'API, avec le nom de la pièce jointe.
 
+## Mise en ligne
+
+Un seul serveur (Oracle Cloud « Always Free », Ubuntu, région Paris ou Marseille), quatre conteneurs
+(`docker-compose.prod.yml`) :
+
+| Conteneur | Rôle |
+|---|---|
+| `caddy` | https automatique (Let's Encrypt), seul point d'entrée (ports 80/443) ; `/api/*` → API, le reste → Next.js |
+| `frontend` | Next.js (sortie `standalone`) |
+| `backend` | FastAPI, utilisateur non-root, jamais exposé directement |
+| `db` | PostgreSQL + pgvector, jamais exposé |
+
+```bash
+git clone https://github.com/<compte>/dicto.git && cd dicto
+bash deploiement/installer-serveur.sh      # Docker, pare-feu, mises à jour de sécurité
+bash deploiement/preparer-env.sh           # .env : secrets générés, clés saisies sur le serveur
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+- `PRODUCTION=true` : l'API refuse de démarrer avec un secret par défaut, sans https ou sans PostgreSQL, et ne publie pas sa documentation (`/docs`).
+- IA : `LLM_FOURNISSEUR=groq` et `TRANSCRIPTION_MOTEUR=groq` (gratuit, ~25 devis par jour) ; la recherche dans les documents reste sur le serveur.
+- Sauvegardes : `deploiement/sauvegarder.sh` (base + documents, 14 jours), à lancer chaque nuit par `cron`.
+- Mise à jour : `git pull && docker compose -f docker-compose.prod.yml up -d --build`.
+
 ## Roadmap
 
 - [x] Comptes, sessions et double authentification
@@ -277,4 +305,5 @@ Sans `SMTP_HOST` dans le `.env`, l'e-mail s'affiche dans le terminal de l'API, a
 - [x] PDF conforme et envoi par e-mail
 - [x] Assistant sur les documents (réponses sourcées, montants vérifiés)
 - [x] Application installable (PWA)
-- [ ] Mise en ligne, abonnements
+- [x] Mise en ligne (Docker, https, sauvegardes)
+- [ ] Tests avec des artisans, abonnements

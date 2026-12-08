@@ -1,8 +1,10 @@
 import os
 import tempfile
 
-# Base SQLite en mémoire pour les tests (pas besoin de PostgreSQL)
-os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
+# Base SQLite en mémoire pour les tests (pas besoin de PostgreSQL).
+# Pour vérifier avec PostgreSQL, comme en production : TEST_DATABASE_URL=postgresql+psycopg://... pytest
+BASE_TEST = os.environ.get("TEST_DATABASE_URL", "sqlite+pysqlite:///:memory:")
+os.environ["DATABASE_URL"] = BASE_TEST
 os.environ["DOSSIER_DOCUMENTS"] = tempfile.mkdtemp(prefix="dicto-docs-")
 os.environ["EMBEDDINGS_FOURNISSEUR"] = "mots_cles"  # pas de téléchargement de modèle en test
 os.environ["DATA_ENCRYPTION_KEY"] = "ZmDfcTF7_60GrrY167zsiPd67pEvs0aGOv2oasOM1Pg="
@@ -18,7 +20,11 @@ from app import security
 from app.db import Base, get_db
 from app.main import app
 
-engine = create_engine("sqlite+pysqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+engine = (
+    create_engine(BASE_TEST, connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    if BASE_TEST.startswith("sqlite")
+    else create_engine(BASE_TEST)
+)
 TestSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
