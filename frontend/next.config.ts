@@ -4,6 +4,9 @@ import type { NextConfig } from "next";
 const API_URL = process.env.API_URL ?? "http://localhost:8001";
 
 const nextConfig: NextConfig = {
+  // Serveur autonome pour l'image Docker de production (frontend/Dockerfile)
+  output: "standalone",
+
   // Le dossier du projet est la racine (évite que Next remonte jusqu'à ~/package-lock.json)
   turbopack: { root: process.cwd() },
 
@@ -12,7 +15,7 @@ const nextConfig: NextConfig = {
   experimental: { proxyTimeout: 5 * 60 * 1000 },
 
   // Le navigateur appelle /api/... sur le même site (localhost:3000),
-  // et Next.js transmet à l'API. Résultat : le cookie de session est "first-party",
+  // et Next.js transmet à l'API. En production, c'est Caddy qui envoie /api/ à l'API (deploiement/Caddyfile). Résultat : le cookie de session est "first-party",
   // accepté par tous les navigateurs (Safari compris), et pas besoin de CORS.
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_URL}/:path*` }];

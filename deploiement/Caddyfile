@@ -1,0 +1,25 @@
+# Caddy obtient et renouvelle tout seul le certificat https pour {$DOMAINE}.
+{$DOMAINE} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "microphone=(self), camera=(), geolocation=()"
+		-Server
+	}
+
+	# /api/... va à l'API (sans le préfixe), le reste à Next.js : même site, donc cookie « first-party »
+	handle_path /api/* {
+		request_body {
+			max_size 30MB
+		}
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
