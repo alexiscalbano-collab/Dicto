@@ -3,6 +3,8 @@
 Moteurs (TRANSCRIPTION_MOTEUR dans .env) :
 - "whisper_cpp" (par défaut) : whisper.cpp en local, gratuit, la voix ne sort pas du serveur.
   Installation : `brew install whisper-cpp ffmpeg` puis `scripts/telecharger_modele_whisper.sh`.
+- "groq" : whisper-large-v3-turbo chez Groq (gratuit, sans entraînement, clé GROQ_API_KEY).
+  L'audio part chez Groq ; activer « Zero Data Retention » dans console.groq.com.
 - "openai" : API Whisper d'OpenAI (payant, clé OPENAI_API_KEY).
 
 L'audio reçu est converti par ffmpeg en WAV 16 kHz mono (le format attendu par Whisper),
@@ -13,6 +15,8 @@ import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+
+import httpx
 
 from app.config import settings
 
@@ -57,6 +61,10 @@ def _binaire_whisper() -> str | None:
 
 def etat() -> Etat:
     moteur = settings.transcription_moteur
+    if moteur == "groq":
+        if not settings.groq_api_key:
+            return Etat(False, moteur, "Clé GROQ_API_KEY manquante dans le .env.")
+        return Etat(True, moteur)
     if moteur == "openai":
         if not settings.openai_api_key:
             return Etat(False, moteur, "Clé OPENAI_API_KEY manquante dans le .env.")
@@ -110,11 +118,40 @@ def _openai(audio: bytes, extension: str) -> str:
     return res.text.strip()
 
 
+# Transport HTTP remplaçable dans les tests (httpx.MockTransport)
+_transport: httpx.BaseTransport | None = None
+
+
+def _groq(audio: bytes, extension: str) -> str:
+    try:
+        with httpx.Client(transport=_transport, timeout=DELAI_MAX_S) as client:
+            r = client.post(
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {settings.groq_api_key}"},
+                files={"file": (f"dictee{extension}", audio)},
+                data={"model": settings.groq_transcription_modele, "language": "fr", "prompt": VOCABULAIRE,
+                      "response_format": "json", "temperature": "0"},
+            )
+    except httpx.HTTPError:
+        raise TranscriptionImpossible("Service de dictée injoignable. Réessayez.")
+    if r.status_code in (401, 403):
+        raise TranscriptionIndisponible("Clé GROQ_API_KEY refusée.")
+    if r.status_code == 429:
+        raise TranscriptionImpossible("Trop de dictées en ce moment (limite gratuite). Réessayez dans une minute.")
+    if r.status_code != 200:
+        raise TranscriptionImpossible("Enregistrement illisible. Réessayez.")
+    try:
+        return str(r.json().get("text") or "").strip()
+    except ValueError:
+        raise TranscriptionImpossible("La transcription a échoué. Réessayez.")
+
+
 def transcrire(audio: bytes, extension: str) -> str:
     e = etat()
     if not e.disponible:
         raise TranscriptionIndisponible(e.message)
-    texte = (_whisper_cpp if e.moteur == "whisper_cpp" else _openai)(audio, extension)
+    moteurs = {"whisper_cpp": _whisper_cpp, "groq": _groq, "openai": _openai}
+    texte = moteurs[e.moteur](audio, extension)
     if not texte:
         raise TranscriptionImpossible("Aucune parole détectée. Parlez plus près du micro et réessayez.")
     return texte

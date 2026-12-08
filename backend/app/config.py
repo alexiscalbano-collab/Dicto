@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     embeddings_modele: str = "minishlab/potion-multilingual-128M"
 
     # Transcription de la dictée
-    # "whisper_cpp" : whisper.cpp en local (gratuit, rien ne sort) ; "openai" : API payante
+    # "whisper_cpp" : whisper.cpp en local (gratuit, rien ne sort) ; "groq" : API gratuite ; "openai" : API payante
     transcription_moteur: str = "whisper_cpp"
     whisper_binaire: str = "whisper-cli"
     whisper_modele: str = "modeles/ggml-large-v3-turbo.bin"  # relatif au dossier backend
@@ -38,13 +38,38 @@ class Settings(BaseSettings):
     data_encryption_key: str = ""
 
     # Rédaction du devis
-    # "ollama" : modèle local, gratuit, rien ne sort ; "claude" : API Anthropic (payant, meilleure qualité)
+    # "ollama" : modèle local, gratuit, rien ne sort ; "groq" : API gratuite (sans entraînement) ;
+    # "claude" : API Anthropic (payant, meilleure qualité)
     llm_fournisseur: str = "ollama"
     ollama_url: str = "http://localhost:11434"
     ollama_modele: str = "qwen2.5:7b"
     claude_modele: str = "claude-sonnet-5-5"
     anthropic_api_key: str = ""
     openai_api_key: str = ""
+    groq_api_key: str = ""
+    groq_modele: str = "openai/gpt-oss-120b"
+    groq_transcription_modele: str = "whisper-large-v3-turbo"
+
+    # Production : documentation de l'API cachée, secrets obligatoires (voir verifier_production)
+    production: bool = False
+
+
+def verifier_production(s: Settings) -> list[str]:
+    """Ce qui empêche de démarrer en production (un secret par défaut ouvrirait tous les comptes)."""
+    if not s.production:
+        return []
+    erreurs = []
+    if s.jwt_secret in ("", "change-moi") or len(s.jwt_secret) < 32:
+        erreurs.append("JWT_SECRET doit être un secret d'au moins 32 caractères (openssl rand -hex 32).")
+    if not s.data_encryption_key:
+        erreurs.append("DATA_ENCRYPTION_KEY est obligatoire.")
+    if not s.cookie_secure:
+        erreurs.append("COOKIE_SECURE doit valoir true (https).")
+    if not s.frontend_url.startswith("https://"):
+        erreurs.append("FRONTEND_URL doit commencer par https://")
+    if s.database_url.startswith("sqlite"):
+        erreurs.append("DATABASE_URL doit pointer vers PostgreSQL.")
+    return erreurs
 
 
 settings = Settings()
