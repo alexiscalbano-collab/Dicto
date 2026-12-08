@@ -1,7 +1,9 @@
 """Appels au modèle de langage : rédaction du devis et réponses de l'assistant.
 
-Deux moteurs (LLM_FOURNISSEUR dans .env) :
+Trois moteurs (LLM_FOURNISSEUR dans .env) :
 - "ollama" (par défaut) : modèle local (qwen2.5:7b), gratuit, rien ne sort du serveur.
+- "groq" : API Groq, offre gratuite. Leurs conditions interdisent l'entraînement sur les données ;
+  activer en plus « Zero Data Retention » dans console.groq.com → Settings → Data Controls.
 - "claude" : API Anthropic. Les données envoyées par l'API ne servent pas à entraîner les modèles.
 
 Le modèle ne fait que RÉDIGER. Les prix sont vérifiés et les totaux calculés par le code (services/devis.py).
@@ -13,6 +15,8 @@ import httpx
 from app.config import settings
 
 DELAI_S = 240  # un petit modèle local sur un portable peut être lent
+GROQ_URL = "https://api.groq.com/openai/v1"
+MOTEURS = ("ollama", "groq", "claude")
 
 # Transport HTTP remplaçable dans les tests (httpx.MockTransport)
 _transport: httpx.BaseTransport | None = None
@@ -33,8 +37,12 @@ def etat() -> tuple[bool, str, str | None]:
         if not settings.anthropic_api_key:
             return False, moteur, "Clé ANTHROPIC_API_KEY manquante dans le .env."
         return True, moteur, None
+    if moteur == "groq":
+        if not settings.groq_api_key:
+            return False, moteur, "Clé GROQ_API_KEY manquante dans le .env."
+        return True, moteur, None
     if moteur != "ollama":
-        return False, moteur, f"Moteur inconnu : {moteur} (ollama ou claude)."
+        return False, moteur, f"Moteur inconnu : {moteur} ({', '.join(MOTEURS)})."
     try:
         with httpx.Client(transport=_transport, timeout=3) as client:
             modeles = [m["name"] for m in client.get(f"{settings.ollama_url}/api/tags").json().get("models", [])]
@@ -103,19 +111,77 @@ def _claude(systeme: str, message: str, schema: dict | None) -> str:
     raise ReponseInvalide("Réponse vide.")
 
 
+def schema_strict(schema: dict) -> dict:
+    """Le mode strict des API compatibles OpenAI veut, pour chaque objet, toutes les propriétés
+    obligatoires et aucune propriété en plus."""
+    if not isinstance(schema, dict):
+        return schema
+    resultat = {cle: schema_strict(v) if isinstance(v, dict) else v for cle, v in schema.items()}
+    if "properties" in resultat:
+        resultat["properties"] = {k: schema_strict(v) for k, v in schema["properties"].items()}
+        resultat["required"] = list(schema["properties"])
+        resultat["additionalProperties"] = False
+    if isinstance(schema.get("items"), dict):
+        resultat["items"] = schema_strict(schema["items"])
+    return resultat
+
+
+def _groq(systeme: str, message: str, schema: dict | None) -> str:
+    if not settings.groq_api_key:
+        raise LLMIndisponible("Clé GROQ_API_KEY manquante dans le .env.")
+    corps: dict = {
+        "model": settings.groq_modele,
+        "temperature": 0,
+        "max_completion_tokens": 4000,
+        "messages": [{"role": "system", "content": systeme}, {"role": "user", "content": message}],
+    }
+    if settings.groq_modele.startswith("openai/gpt-oss"):
+        corps["reasoning_effort"] = "low"  # moins de « réflexion » : plus rapide, moins de jetons consommés
+    if schema:
+        corps["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {"name": "reponse", "strict": True, "schema": schema_strict(schema)},
+        }
+    entetes = {"Authorization": f"Bearer {settings.groq_api_key}"}
+    try:
+        with httpx.Client(transport=_transport, timeout=DELAI_S) as client:
+            r = client.post(f"{GROQ_URL}/chat/completions", json=corps, headers=entetes)
+    except httpx.TimeoutException:
+        raise LLMIndisponible("L'IA a mis trop de temps à répondre. Réessayez.")
+    except httpx.HTTPError:
+        raise LLMIndisponible("Service d'IA injoignable. Réessayez dans un instant.")
+    if r.status_code in (401, 403):
+        raise LLMIndisponible("Clé GROQ_API_KEY refusée.")
+    if r.status_code == 429:
+        raise LLMIndisponible("Trop de demandes en ce moment (limite gratuite). Réessayez dans une minute.")
+    if r.status_code == 400:
+        raise ReponseInvalide("Réponse refusée par le service d'IA.")
+    if r.status_code != 200:
+        raise LLMIndisponible(f"Le service d'IA a répondu une erreur ({r.status_code}).")
+    try:
+        return r.json()["choices"][0]["message"]["content"] or ""
+    except (ValueError, KeyError, IndexError, TypeError):
+        raise ReponseInvalide("Réponse vide.")
+
+
 def appeler(systeme: str, message: str, schema: dict | None = None) -> str:
     moteur = settings.llm_fournisseur
     if moteur == "ollama":
         return _ollama(systeme, message, schema)
+    if moteur == "groq":
+        return _groq(systeme, message, schema)
     if moteur == "claude":
         return _claude(systeme, message, schema)
-    raise LLMIndisponible(f"Moteur inconnu : {moteur} (ollama ou claude).")
+    raise LLMIndisponible(f"Moteur inconnu : {moteur} ({', '.join(MOTEURS)}).")
 
 
 def appeler_json(systeme: str, message: str, schema: dict) -> dict:
     """Appel avec réponse JSON ; un 2e essai si la 1re réponse est mal formée."""
     for essai in range(2):
-        texte = appeler(systeme, message, schema)
+        try:
+            texte = appeler(systeme, message, schema)
+        except ReponseInvalide:
+            continue
         try:
             donnees = json.loads(texte)
             if isinstance(donnees, dict):
