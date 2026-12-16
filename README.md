@@ -22,27 +22,36 @@ Dicto permet aux artisans (plombiers, électriciens, carreleurs…) de créer un
 | API | FastAPI, SQLAlchemy 2, Pydantic |
 | Base de données | SQLite (dev) → PostgreSQL |
 | Recherche (RAG) | Embeddings locaux model2vec + recherche par mots-clés |
-| IA | Ollama en local ou Claude (rédaction du devis), whisper.cpp (transcription, en local), model2vec (embeddings, en local) |
+| IA | Rédaction : Ollama en local, Groq (en ligne) ou Claude ; dictée : whisper.cpp en local ou Groq ; embeddings : model2vec, toujours en local |
 | Sécurité | Argon2, JWT en cookie httpOnly, TOTP / code e-mail, Fernet |
 
 ## Structure
 
 ```
 dicto/
-├── backend/          # API FastAPI
+├── .github/workflows/ci.yml  # tests, lint et build à chaque push
+├── backend/                  # API FastAPI
 │   ├── app/
-│   │   ├── routers/  # auth, compte, devis, documents, assistant
-│   │   ├── services/ # e-mail, extraction, stockage, découpage, embeddings, RAG, LLM, transcription
-│   │   ├── models.py, schemas.py, security.py
+│   │   ├── routers/          # auth, compte, entreprise, documents, devis (dictée et rédaction),
+│   │   │                     # mes_devis (devis enregistrés, PDF, envoi), assistant
+│   │   ├── services/         # dictée, rédaction du devis, PDF, e-mail, extraction, découpage,
+│   │   │                     # embeddings, RAG, LLM, stockage
+│   │   ├── models.py, schemas.py, security.py, migrations.py
 │   │   └── main.py
+│   ├── migrations/           # migrations Alembic de la base
+│   ├── requirements.in       # dépendances directes ; requirements.txt = versions figées
+│   ├── scripts/              # modèle whisper, compte de démonstration
 │   └── tests/
-├── frontend/         # Application Next.js
-│   ├── app/          # pages : accueil, documents, inscription, connexion, sécurité
+├── frontend/                 # Application Next.js
+│   ├── app/                  # pages : accueil, dictée, devis, documents, assistant, mon entreprise,
+│   │                         # sécurité, connexion, inscription, hors ligne
 │   ├── components/
-│   └── lib/api.ts    # client de l'API
-├── maquettes/        # Maquettes HTML (ouvrir maquettes/index.html)
-├── db/init.sql       # Extensions PostgreSQL (pgvector)
-└── docker-compose.yml
+│   └── lib/                  # client de l'API, calculs des devis
+├── deploiement/              # Caddyfile et scripts du serveur
+├── maquettes/                # Maquettes HTML (ouvrir maquettes/index.html)
+├── db/init.sql               # Extensions PostgreSQL (pgvector)
+├── docker-compose.yml        # PostgreSQL pour le développement
+└── docker-compose.prod.yml   # production
 ```
 
 ## Lancer en local
@@ -57,7 +66,7 @@ cp .env.example .env
 # 2. API (terminal 1)
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt -r requirements-dev.txt
+pip install -r requirements-dev.txt                 # API + outils de test, versions figées
 uvicorn app.main:app --reload --reload-dir app --port 8001     # doc : http://localhost:8001/docs
 
 # 3. Front (terminal 2)
@@ -268,6 +277,14 @@ des travaux » à signer.
 Le PDF et l'envoi sont refusés tant que le devis a des lignes à revoir, pas de client, ou qu'il manque une
 information obligatoire dans « Mon entreprise ». Envois limités à 30 par heure et par entreprise.
 Sans `SMTP_HOST` dans le `.env`, l'e-mail s'affiche dans le terminal de l'API, avec le nom de la pièce jointe.
+
+## Qualité
+
+- **Tests** : `cd backend && python -m pytest -q` (SQLite en mémoire) ; sur PostgreSQL avec `TEST_DATABASE_URL`.
+- **Front** : `cd frontend && npm run lint && npm run typecheck`.
+- **CI** : GitHub Actions lance tout ça à chaque push et à chaque pull request (tests sur SQLite et PostgreSQL, lint, types, build).
+- **Dépendances Python figées** : on modifie `requirements.in`, puis `uv pip compile requirements.in --universal --python-version 3.12 -o requirements.txt`.
+- **Base de données** : migrations Alembic (`backend/migrations/`), appliquées automatiquement au démarrage de l'API. Après une modification de `app/models.py` : `cd backend && alembic revision --autogenerate -m "description"`, puis relire le fichier créé.
 
 ## Mise en ligne
 
