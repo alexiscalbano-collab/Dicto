@@ -82,9 +82,14 @@ export type Moi = {
   totp_actif: boolean; // double authentification active
   methode_2fa: Methode2FA | null;
   email_2fa: string | null; // masqué, ex. a***@gmail.com
+  a_mot_de_passe: boolean; // false : compte créé avec Google / Microsoft
+  comptes_lies: CompteLie[];
 };
+export type FournisseurSSO = "google" | "microsoft";
+export type CompteLie = { fournisseur: FournisseurSSO; email: string | null };
 export type ReponseConnexion = {
-  etape: "complet" | "2fa";
+  etape: "complet" | "2fa" | "inscription";
+  email?: string; // quand etape = "inscription"
   token_temporaire?: string;
   methode?: Methode2FA;
   email_masque?: string;
@@ -117,8 +122,33 @@ export const authApi = {
   revoquerSession: (id: string) => api(`/auth/sessions/${id}/revoquer`, { method: "POST" }),
   revoquerTout: () => api("/auth/sessions/revoquer-tout", { method: "POST" }),
 
+  definirMotDePasse: (mot_de_passe: string, mot_de_passe_actuel?: string) =>
+    api("/auth/mot-de-passe", { method: "POST", json: { mot_de_passe, mot_de_passe_actuel } }),
+
+  // Connexion avec Google / Microsoft (voir backend/app/routers/sso.py)
+  fournisseursSSO: () => api<{ nom: FournisseurSSO; libelle: string }[]>("/auth/sso/fournisseurs"),
+  echangerSSO: (jeton: string) => api<ReponseConnexion>("/auth/sso/echanger", { method: "POST", json: { jeton } }),
+  inscriptionSSO: (jeton: string, entreprise: string) =>
+    api<ReponseConnexion>("/auth/sso/inscription", { method: "POST", json: { jeton, entreprise } }),
+  delierSSO: (fournisseur: FournisseurSSO) => api(`/auth/sso/${fournisseur}`, { method: "DELETE" }),
+
   exporter: () => api<unknown>("/compte/export"),
   supprimerCompte: (mot_de_passe: string) => api("/compte", { method: "DELETE", json: { mot_de_passe, confirmation: "SUPPRIMER" } }),
+};
+
+/** Adresse qui envoie vers Google / Microsoft (navigation complète, pas un appel fetch). */
+export function adresseSSO(fournisseur: FournisseurSSO, mode: "connexion" | "lier" = "connexion") {
+  return `${API}/auth/sso/${fournisseur}/debut?mode=${mode}`;
+}
+
+export const MESSAGES_SSO: Record<string, string> = {
+  annule: "Connexion annulée.",
+  expire: "La connexion a pris trop de temps. Recommencez.",
+  invalide: "La connexion n'a pas pu être vérifiée. Recommencez.",
+  compte_existant:
+    "Un compte Dicto existe déjà avec cet e-mail. Connectez-vous avec votre mot de passe, puis liez ce compte dans Sécurité.",
+  sans_email: "Ce compte ne donne pas d'adresse e-mail. Utilisez une autre méthode.",
+  deja_lie: "Ce compte est déjà lié à un autre compte Dicto, ou un compte du même type est déjà lié.",
 };
 
 // ---------- Documents ----------

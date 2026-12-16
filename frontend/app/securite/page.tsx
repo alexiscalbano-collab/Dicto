@@ -8,7 +8,15 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { BarreNavigation } from "@/components/BarreNavigation";
 import { Protege } from "@/components/Protege";
 import { Bouton, Carte, Champ, ChampCode, Erreur } from "@/components/ui";
-import { authApi, type Activation2FA, type Moi, type SessionAppareil } from "@/lib/api";
+import {
+  adresseSSO,
+  authApi,
+  MESSAGES_SSO,
+  type Activation2FA,
+  type FournisseurSSO,
+  type Moi,
+  type SessionAppareil,
+} from "@/lib/api";
 
 export default function Securite() {
   return (
@@ -36,6 +44,7 @@ export default function Securite() {
               </span>
             </Link>
 
+            <Connexion moi={moi} recharger={recharger} />
             <DoubleAuthentification moi={moi} recharger={recharger} />
             <Appareils />
             <MesDonnees moi={moi} />
@@ -44,6 +53,148 @@ export default function Securite() {
         </>
       )}
     </Protege>
+  );
+}
+
+// ---------- Mot de passe et comptes Google / Microsoft ----------
+
+function Connexion({ moi, recharger }: { moi: Moi; recharger: () => Promise<void> }) {
+  const [fournisseurs, setFournisseurs] = useState<{ nom: FournisseurSSO; libelle: string }[]>([]);
+  const [changerMdp, setChangerMdp] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [chargement, setChargement] = useState(false);
+
+  useEffect(() => {
+    let actif = true;
+    // Retour de Google / Microsoft après « Lier » : ?sso=lie ou ?sso_erreur=<code>
+    const params = new URLSearchParams(window.location.search);
+    const lie = params.get("sso") === "lie";
+    const codeErreur = params.get("sso_erreur");
+    if (lie || codeErreur) window.history.replaceState(null, "", "/securite");
+    authApi
+      .fournisseursSSO()
+      .then((liste) => {
+        if (!actif) return;
+        setFournisseurs(liste);
+        if (lie) setInfo("Compte lié : vous pouvez maintenant l'utiliser pour vous connecter.");
+        if (codeErreur) setErreur(MESSAGES_SSO[codeErreur] ?? MESSAGES_SSO.invalide);
+      })
+      .catch(() => {});
+    return () => {
+      actif = false;
+    };
+  }, []);
+
+  async function lancer(action: () => Promise<void>) {
+    setErreur(null);
+    setInfo(null);
+    setChargement(true);
+    try {
+      await action();
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Erreur inconnue");
+    } finally {
+      setChargement(false);
+    }
+  }
+
+  function enregistrerMdp(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formulaire = e.currentTarget;
+    const f = new FormData(formulaire);
+    if (f.get("mot_de_passe") !== f.get("confirmation")) {
+      setErreur("Les deux mots de passe ne sont pas identiques.");
+      return;
+    }
+    lancer(async () => {
+      await authApi.definirMotDePasse(String(f.get("mot_de_passe")), moi.a_mot_de_passe ? String(f.get("actuel")) : undefined);
+      formulaire.reset();
+      setChangerMdp(false);
+      setInfo(moi.a_mot_de_passe ? "Mot de passe changé." : "Mot de passe défini.");
+      await recharger();
+    });
+  }
+
+  const delier = (nom: FournisseurSSO) =>
+    lancer(async () => {
+      await authApi.delierSSO(nom);
+      await recharger();
+    });
+
+  const liens = new Map(moi.comptes_lies.map((c) => [c.fournisseur, c]));
+
+  return (
+    <Carte titre="Connexion">
+      <Erreur message={erreur} />
+      {info && <p className="rounded-xl border border-green-200 bg-green-50 px-3.5 py-3 text-sm text-green-800">{info}</p>}
+
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-semibold">Mot de passe</p>
+          <p className="text-sm text-texte-doux">
+            {moi.a_mot_de_passe
+              ? "Défini."
+              : "Aucun : vous vous connectez avec Google ou Microsoft. Un mot de passe est demandé pour supprimer le compte ou désactiver la double authentification."}
+          </p>
+        </div>
+      </div>
+      {changerMdp || !moi.a_mot_de_passe ? (
+        <form onSubmit={enregistrerMdp} className="flex flex-col gap-4">
+          {moi.a_mot_de_passe && (
+            <Champ label="Mot de passe actuel" name="actuel" type="password" autoComplete="current-password" required />
+          )}
+          <Champ label="Nouveau mot de passe" name="mot_de_passe" type="password" autoComplete="new-password" minLength={12} required aide="12 caractères minimum" />
+          <Champ label="Confirmer" name="confirmation" type="password" autoComplete="new-password" required />
+          <div className="flex gap-3">
+            {moi.a_mot_de_passe && (
+              <Bouton type="button" variante="secondaire" className="flex-1" onClick={() => setChangerMdp(false)}>
+                Annuler
+              </Bouton>
+            )}
+            <Bouton type="submit" className="flex-1" chargement={chargement}>
+              {moi.a_mot_de_passe ? "Changer" : "Définir un mot de passe"}
+            </Bouton>
+          </div>
+        </form>
+      ) : (
+        <Bouton variante="secondaire" onClick={() => setChangerMdp(true)}>
+          Changer le mot de passe
+        </Bouton>
+      )}
+
+      {fournisseurs.length > 0 && (
+        <div className="flex flex-col gap-3 border-t border-bordure pt-4">
+          <p className="font-semibold">Comptes liés</p>
+          {fournisseurs.map((f) => {
+            const lien = liens.get(f.nom);
+            return (
+              <div key={f.nom} className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium">{f.libelle}</p>
+                  <p className="truncate text-sm text-texte-doux">{lien ? lien.email ?? "Lié" : "Non lié"}</p>
+                </div>
+                {lien ? (
+                  <button
+                    type="button"
+                    onClick={() => delier(f.nom)}
+                    disabled={chargement}
+                    className="min-h-11 shrink-0 text-sm font-medium text-red-700"
+                  >
+                    Délier
+                  </button>
+                ) : (
+                  // Navigation complète : le navigateur part chez le fournisseur puis revient ici
+                  <a href={adresseSSO(f.nom, "lier")} className="flex min-h-11 shrink-0 items-center text-sm font-medium text-primaire">
+                    Lier
+                  </a>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Carte>
   );
 }
 

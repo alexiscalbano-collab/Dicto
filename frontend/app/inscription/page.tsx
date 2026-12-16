@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { BoutonsSSO } from "@/components/BoutonsSSO";
 import { Bouton, Champ, Erreur, Logo } from "@/components/ui";
 import { authApi } from "@/lib/api";
 
@@ -44,6 +45,7 @@ export default function Inscription() {
 
       <form onSubmit={creerCompte} className="flex flex-col gap-4">
         <Erreur message={erreur} />
+        <BoutonsSSO />
         <Champ label="Nom de l'entreprise" name="entreprise" autoComplete="organization" minLength={2} required />
         <Champ label="Adresse e-mail" name="email" type="email" autoComplete="email" required />
         <Champ
