@@ -1,0 +1,25 @@
+# Dépendances directes de l'API. Ne pas installer ce fichier directement :
+# requirements.txt en est la version figée (toutes les versions exactes).
+# Après une modification ici : uv pip compile requirements.in --universal --python-version 3.12 -o requirements.txt
+fastapi
+uvicorn[standard]
+pydantic-settings
+pydantic[email]
+sqlalchemy
+alembic
+psycopg[binary]
+pgvector
+python-multipart
+pyjwt
+argon2-cffi
+cryptography
+pyotp
+openai
+httpx
+pypdf
+openpyxl
+numpy
+model2vec
+python-docx
+reportlab
+pillow
