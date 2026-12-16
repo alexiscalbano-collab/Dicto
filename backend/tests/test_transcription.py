@@ -90,6 +90,9 @@ def test_moteur_non_installe(client, monkeypatch):
 
 def test_modele_absent(client, faux_whisper, monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "whisper_modele", str(tmp_path / "absent.bin"))
+    # ffmpeg simulé : ce test ne convertit pas d'audio (ffmpeg absent des serveurs de la CI)
+    which = transcription.shutil.which
+    monkeypatch.setattr(transcription.shutil, "which", lambda nom: "/usr/bin/ffmpeg" if nom == settings.ffmpeg_binaire else which(nom))
     token = inscrire(client)
     etat = client.get("/devis/transcription/etat", headers=auth(token)).json()
     assert etat["disponible"] is False and "telecharger_modele_whisper" in etat["message"]
