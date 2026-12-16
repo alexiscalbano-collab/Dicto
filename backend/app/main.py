@@ -7,7 +7,7 @@ from app import models  # noqa: F401  (enregistre les tables)
 from app.config import settings, verifier_production
 from app.db import engine
 from app.migrations import mettre_a_jour_schema
-from app.routers import assistant, auth, compte, devis, documents, entreprise, mes_devis
+from app.routers import assistant, auth, compte, devis, documents, entreprise, mes_devis, sso
 
 
 @asynccontextmanager
@@ -33,6 +33,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(sso.router)
 app.include_router(compte.router)
 app.include_router(entreprise.router)
 app.include_router(devis.router)

@@ -144,5 +144,7 @@ def test_base_d_avant_alembic_est_reprise(tmp_path):
     colonnes = {c["name"] for c in inspect(engine).get_columns("utilisateurs")}
     assert {"methode_2fa", "email_2fa", "totp_secret"} <= colonnes
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0001"
+        # rattachée à 0001, puis mise à jour par les migrations suivantes
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002"
+    assert "identites_externes" in inspect(engine).get_table_names()
     mettre_a_jour_schema(engine)  # un deuxième démarrage ne casse rien

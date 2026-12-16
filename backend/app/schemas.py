@@ -42,6 +42,7 @@ class ReponseConnexion(BaseModel):
     token_type: str = "bearer"
     token_temporaire: str | None = None
     methode: str | None = None  # "app" | "email" quand etape = "2fa"
+    email: str | None = None  # quand etape = "inscription" (connexion Google / Microsoft sans compte Dicto)
     email_masque: str | None = None  # ex. a***@gmail.com
 
 
@@ -58,6 +59,27 @@ class Moi(BaseModel):
     totp_actif: bool  # double authentification active
     methode_2fa: str | None = None  # "app" | "email"
     email_2fa: str | None = None  # masqué
+    a_mot_de_passe: bool = True  # False : compte créé avec Google / Microsoft, sans mot de passe
+    comptes_lies: list["CompteLie"] = []
+
+
+class CompteLie(BaseModel):
+    fournisseur: str  # google | microsoft
+    email: str | None = None
+
+
+class InscriptionSSO(BaseModel):
+    jeton: str
+    entreprise: str = Field(min_length=2, max_length=200)
+
+
+class JetonSSO(BaseModel):
+    jeton: str
+
+
+class NouveauMotDePasse(BaseModel):
+    mot_de_passe: str = Field(min_length=12, max_length=128)
+    mot_de_passe_actuel: str | None = None  # obligatoire si le compte a déjà un mot de passe
 
 
 class SessionOut(BaseModel):
@@ -108,3 +130,6 @@ class ResultatRecherche(BaseModel):
 class BilanIndexation(BaseModel):
     documents: int
     passages: int
+
+
+Moi.model_rebuild()

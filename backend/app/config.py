@@ -51,6 +51,13 @@ class Settings(BaseSettings):
     claude_modele: str = "claude-sonnet-5-5"
     anthropic_api_key: str = ""
     openai_api_key: str = ""
+    # Connexion avec Google / Microsoft (SSO). Vide = bouton masqué. Voir README, « Connexion Google et Microsoft ».
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    microsoft_client_id: str = ""
+    microsoft_client_secret: str = ""
+    microsoft_tenant: str = "common"  # "common" = comptes pro et perso ; ou l'identifiant d'un annuaire précis
+
     groq_api_key: str = ""
     groq_modele: str = "openai/gpt-oss-120b"
     groq_transcription_modele: str = "whisper-large-v3-turbo"

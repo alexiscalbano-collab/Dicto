@@ -12,13 +12,16 @@ os.environ["JWT_SECRET"] = "secret-de-test-0123456789abcdef0123456789"
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
+
+from alembic import command
 
 from app import security
 from app.db import Base, get_db
 from app.main import app
+from app.migrations import _config
 
 engine = (
     create_engine(BASE_TEST, connect_args={"check_same_thread": False}, poolclass=StaticPool)
@@ -39,7 +42,11 @@ def _get_db_test():
 @pytest.fixture
 def client():
     Base.metadata.drop_all(engine)
+    with engine.begin() as conn:  # table d'Alembic : hors des modèles, à vider aussi
+        conn.execute(text("DROP TABLE IF EXISTS alembic_version"))
     Base.metadata.create_all(engine)
+    with engine.begin() as conn:  # schéma créé depuis les modèles : déjà à la dernière version
+        command.stamp(_config(conn), "head")
     security.limiteur._echecs.clear()
     app.dependency_overrides[get_db] = _get_db_test
     with TestClient(app) as c:

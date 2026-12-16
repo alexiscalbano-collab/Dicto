@@ -12,10 +12,12 @@ from app.schemas import (
     Activation2FA,
     Code2FA,
     CodeSeul,
+    CompteLie,
     Desactivation2FA,
     EmailSeul,
     Inscription,
     Moi,
+    NouveauMotDePasse,
     ReponseConnexion,
     SessionOut,
     TokenTemporaire,
@@ -79,6 +81,12 @@ def connexion(
         security.limiteur.echec(*cles)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, ERREUR_IDENTIFIANTS)
 
+    security.limiteur.reussite(*cles)
+    return apres_identification(user, request, response, db)
+
+
+def apres_identification(user: Utilisateur, request: Request, response: Response, db: Session) -> ReponseConnexion:
+    """Identité prouvée (mot de passe, Google ou Microsoft) : session ouverte, ou code 2FA demandé d'abord."""
     if user.totp_actif:
         temp = security.creer_token(str(user.id), security.ETAPE_MDP_OK, minutes=10)
         if user.methode_2fa == "email":
@@ -91,8 +99,6 @@ def connexion(
                 etape="2fa", token_temporaire=temp, methode="email", email_masque=security.masquer_email(user.email_2fa)
             )
         return ReponseConnexion(etape="2fa", token_temporaire=temp, methode="app")
-
-    security.limiteur.reussite(*cles)
     return _connecte(response, request, db, user)
 
 
@@ -147,7 +153,26 @@ def moi(user: Utilisateur = Depends(security.utilisateur_courant)):
         totp_actif=user.totp_actif,
         methode_2fa=user.methode_2fa if user.totp_actif else None,
         email_2fa=security.masquer_email(user.email_2fa) if user.totp_actif else None,
+        a_mot_de_passe=user.mot_de_passe is not None,
+        comptes_lies=[CompteLie(fournisseur=i.fournisseur, email=i.email) for i in user.identites],
     )
+
+
+@router.post("/mot-de-passe")
+def definir_mot_de_passe(
+    data: NouveauMotDePasse, request: Request, user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)
+):
+    """Définit le mot de passe d'un compte créé avec Google / Microsoft, ou le change (mot de passe actuel exigé)."""
+    if user.mot_de_passe is not None:
+        cles = (f"mdp:{user.id}", f"ip:{_ip(request)}")
+        security.limiteur.verifier(*cles)
+        if not security.verifier_mot_de_passe(data.mot_de_passe_actuel or "", user.mot_de_passe):
+            security.limiteur.echec(*cles)
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mot de passe actuel incorrect")
+        security.limiteur.reussite(*cles)
+    user.mot_de_passe = security.hasher_mot_de_passe(data.mot_de_passe)
+    db.commit()
+    return {"ok": True}
 
 
 # ---------- Double authentification ----------
@@ -209,6 +234,8 @@ def envoyer_code_action(user: Utilisateur = Depends(security.utilisateur_courant
 @router.post("/2fa/desactiver")
 def desactiver_2fa(data: Desactivation2FA, user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)):
     """Demande le mot de passe ET un code, pour qu'un téléphone volé et déverrouillé ne suffise pas."""
+    if user.mot_de_passe is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, security.SANS_MOT_DE_PASSE)
     if not security.verifier_mot_de_passe(data.mot_de_passe, user.mot_de_passe) or not security.verifier_second_facteur(
         db, user, data.code, but_email="action"
     ):

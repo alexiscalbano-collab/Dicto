@@ -14,6 +14,12 @@ from app.db import Base
 INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 VERSION_INITIALE = "0001"
 
+# Ce qui a été ajouté par les migrations après 0001. La reprise d'une base d'avant Alembic doit
+# s'arrêter au schéma de 0001 : les migrations suivantes ajoutent ensuite le reste.
+# À compléter quand une migration crée une table ou ajoute une colonne.
+TABLES_APRES_0001 = {"identites_externes"}
+COLONNES_APRES_0001: set[tuple[str, str]] = set()
+
 
 def _config(connexion) -> Config:
     config = Config(str(INI))
@@ -23,14 +29,15 @@ def _config(connexion) -> Config:
 
 def ajouter_colonnes_manquantes(engine: Engine) -> None:
     """Ancienne méthode, gardée uniquement pour reprendre les bases d'avant Alembic :
-    crée les tables absentes et ajoute les colonnes facultatives manquantes."""
-    Base.metadata.create_all(engine)
+    crée les tables absentes et ajoute les colonnes facultatives manquantes, jusqu'au schéma de 0001."""
+    tables = [t for t in Base.metadata.sorted_tables if t.name not in TABLES_APRES_0001]
+    Base.metadata.create_all(engine, tables=tables)
     inspecteur = inspect(engine)
     with engine.begin() as conn:
-        for table in Base.metadata.sorted_tables:
+        for table in tables:
             colonnes = {c["name"] for c in inspecteur.get_columns(table.name)}
             for col in table.columns:
-                if col.name not in colonnes and col.nullable:
+                if col.name not in colonnes and col.nullable and (table.name, col.name) not in COLONNES_APRES_0001:
                     type_sql = col.type.compile(dialect=engine.dialect)
                     conn.execute(text(f"ALTER TABLE {table.name} ADD COLUMN {col.name} {type_sql}"))
 

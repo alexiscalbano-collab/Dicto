@@ -31,6 +31,7 @@ _HASH_FACTICE = _hasher.hash("mot-de-passe-factice-pour-timing")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/connexion", auto_error=False)
 
 ETAPE_MDP_OK = "mdp_ok"
+SANS_MOT_DE_PASSE = "Votre compte n'a pas encore de mot de passe : définissez-en un dans Sécurité, puis recommencez."
 ETAPE_COMPLET = "complet"
 
 # ---------- Cookie de session (navigateur) ----------

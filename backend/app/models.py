@@ -53,7 +53,8 @@ class Utilisateur(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     entreprise_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("entreprises.id", ondelete="CASCADE"))
     email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
-    mot_de_passe: Mapped[str] = mapped_column(String(255))  # hash Argon2
+    # hash Argon2 ; vide pour un compte créé avec Google / Microsoft, tant qu'aucun mot de passe n'est défini
+    mot_de_passe: Mapped[str | None] = mapped_column(String(255), nullable=True)
     role: Mapped[str] = mapped_column(String(20), default="employe")  # patron | employe
     totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)  # chiffré (Fernet)
     totp_actif: Mapped[bool] = mapped_column(Boolean, default=False)  # = double authentification active
@@ -64,6 +65,23 @@ class Utilisateur(Base):
     entreprise: Mapped[Entreprise] = relationship(back_populates="utilisateurs")
     sessions: Mapped[list["SessionAppareil"]] = relationship(back_populates="utilisateur", cascade="all, delete-orphan")
     codes_email: Mapped[list["CodeEmail"]] = relationship(cascade="all, delete-orphan")
+    identites: Mapped[list["IdentiteExterne"]] = relationship(back_populates="utilisateur", cascade="all, delete-orphan")
+
+
+class IdentiteExterne(Base):
+    """Compte Google ou Microsoft lié à un utilisateur (connexion SSO)."""
+
+    __tablename__ = "identites_externes"
+    __table_args__ = (UniqueConstraint("fournisseur", "sujet"), UniqueConstraint("utilisateur_id", "fournisseur"))
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    utilisateur_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), index=True)
+    fournisseur: Mapped[str] = mapped_column(String(20))  # google | microsoft
+    sujet: Mapped[str] = mapped_column(String(255))  # identifiant stable du compte chez le fournisseur
+    email: Mapped[str | None] = mapped_column(String(320), nullable=True)  # pour l'affichage seulement
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
+
+    utilisateur: Mapped["Utilisateur"] = relationship(back_populates="identites")
 
 
 class SessionAppareil(Base):

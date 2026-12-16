@@ -97,6 +97,8 @@ def supprimer(data: Suppression, response: Response, user: Utilisateur = Depends
     """
     if data.confirmation != PHRASE_CONFIRMATION:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f'Tapez "{PHRASE_CONFIRMATION}" pour confirmer')
+    if user.mot_de_passe is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, security.SANS_MOT_DE_PASSE)
     if not security.verifier_mot_de_passe(data.mot_de_passe, user.mot_de_passe):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mot de passe incorrect")
 
