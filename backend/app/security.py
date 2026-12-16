@@ -259,27 +259,45 @@ def verifier_second_facteur(db: Session, user: Utilisateur, code: str, but_email
 class LimiteurTentatives:
     """Bloque après `max_echecs` échecs en `fenetre` secondes pour une même clé (e-mail ou IP).
 
-    En mémoire : suffisant pour un seul serveur. En prod avec plusieurs instances, passer sur Redis.
+    En mémoire : suffisant pour un seul serveur, mais remis à zéro à chaque redémarrage de l'API.
+    Avec plusieurs instances, passer sur Redis.
     """
+
+    PURGE_TOUS_LES = 200  # échecs enregistrés entre deux nettoyages complets
 
     def __init__(self, max_echecs: int = 5, fenetre: int = 15 * 60):
         self.max_echecs = max_echecs
         self.fenetre = fenetre
         self._echecs: dict[str, deque[float]] = defaultdict(deque)
+        self._depuis_purge = 0
 
-    def _nettoyer(self, cle: str) -> deque[float]:
-        q = self._echecs[cle]
+    def _recents(self, cle: str) -> int:
+        """Nombre d'échecs encore dans la fenêtre ; une clé sans échec récent est retirée."""
+        q = self._echecs.get(cle)
+        if q is None:
+            return 0
         limite = time.monotonic() - self.fenetre
         while q and q[0] < limite:
             q.popleft()
-        return q
+        if not q:
+            del self._echecs[cle]
+        return len(q)
+
+    def _purger(self) -> None:
+        """Retire les clés (IP, e-mails) dont tous les échecs sont expirés : la mémoire ne grossit pas."""
+        for cle in list(self._echecs):
+            self._recents(cle)
+        self._depuis_purge = 0
 
     def verifier(self, *cles: str) -> None:
         for cle in cles:
-            if len(self._nettoyer(cle)) >= self.max_echecs:
+            if self._recents(cle) >= self.max_echecs:
                 raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Trop de tentatives, réessayez dans 15 minutes")
 
     def echec(self, *cles: str) -> None:
+        self._depuis_purge += 1
+        if self._depuis_purge >= self.PURGE_TOUS_LES:
+            self._purger()
         for cle in cles:
             self._echecs[cle].append(time.monotonic())
 

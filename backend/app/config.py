@@ -1,8 +1,13 @@
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+RACINE = Path(__file__).resolve().parents[2]  # backend/app/config.py → racine du dépôt
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file="../.env", extra="ignore")
+    # Le .env à la racine du dépôt, d'où que l'API soit lancée
+    model_config = SettingsConfigDict(env_file=RACINE / ".env", extra="ignore")
 
     database_url: str = "postgresql+psycopg://dicto:dicto@localhost:5432/dicto"
     jwt_secret: str = "change-moi"

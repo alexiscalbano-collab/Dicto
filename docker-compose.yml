@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: dicto
       POSTGRES_DB: dicto
     ports:
-      - "5440:5432"
+      - "127.0.0.1:5440:5432"  # seulement depuis cette machine, jamais depuis le réseau
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -17,7 +17,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://dicto:dicto@db:5432/dicto
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       - db
 

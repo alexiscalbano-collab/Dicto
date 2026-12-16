@@ -152,3 +152,20 @@ def test_deconnexion(client):
     r = client.post("/auth/deconnexion")
     assert r.status_code == 200
     assert client.get("/auth/moi").status_code == 401
+
+
+def test_limiteur_oublie_les_echecs_expires(monkeypatch):
+    """Les IP et e-mails sans échec récent sont retirés : la mémoire ne grossit pas."""
+    from app.security import LimiteurTentatives
+
+    horloge = [1000.0]
+    monkeypatch.setattr("app.security.time.monotonic", lambda: horloge[0])
+    lim = LimiteurTentatives(max_echecs=2, fenetre=60)
+    lim.verifier("ip-jamais-vue")
+    assert lim._echecs == {}  # une simple vérification ne crée pas d'entrée
+    lim.echec("a@x.fr", "1.2.3.4")
+    horloge[0] += 61
+    lim.verifier("a@x.fr")
+    assert "a@x.fr" not in lim._echecs
+    lim._purger()
+    assert lim._echecs == {}

@@ -20,6 +20,9 @@
 	}
 
 	handle {
+		# Le site ne charge que ses propres fichiers. 'unsafe-inline' reste nécessaire pour les petits
+		# scripts que Next.js insère dans la page ; data: et blob: servent au QR code et à l'export.
+		header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
 		reverse_proxy frontend:3000
 	}
 }
