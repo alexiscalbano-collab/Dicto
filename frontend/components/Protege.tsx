@@ -11,18 +11,32 @@ export function Protege({ children }: { children: (moi: Moi, recharger: () => Pr
   const [moi, setMoi] = useState<Moi | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
+  const echec = useCallback(
+    (e: unknown) => {
+      if (e instanceof ApiError && e.status === 401) router.replace("/connexion");
+      else setErreur(e instanceof Error ? e.message : "Erreur inconnue");
+    },
+    [router],
+  );
+
   const recharger = useCallback(async () => {
     try {
       setMoi(await authApi.moi());
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) router.replace("/connexion");
-      else setErreur(e instanceof Error ? e.message : "Erreur inconnue");
+      echec(e);
     }
-  }, [router]);
+  }, [echec]);
 
   useEffect(() => {
-    recharger();
-  }, [recharger]);
+    let actif = true;
+    authApi.moi().then(
+      (m) => actif && setMoi(m),
+      (e) => actif && echec(e),
+    );
+    return () => {
+      actif = false;
+    };
+  }, [echec]);
 
   if (erreur) return <p className="p-6 text-center text-red-700">{erreur}</p>;
   if (!moi) return <p className="p-6 text-center text-texte-doux">Chargement…</p>;

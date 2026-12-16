@@ -169,6 +169,8 @@ function Studio() {
     try {
       const b = JSON.parse(sessionStorage.getItem(BROUILLON) ?? "null");
       if (b) {
+        // sessionStorage n'existe que dans le navigateur : la lecture se fait forcément après le montage
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setTexte(b.texte ?? "");
         setDevis(b.devis ?? null);
         setDevisPour(b.devisPour ?? "");
@@ -272,7 +274,7 @@ function Studio() {
   // Arrêt automatique à la durée maximale
   useEffect(() => {
     if (etape === "enregistrement" && secondes >= DUREE_MAX) terminer();
-  }, [secondes, etape]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [secondes, etape]);
 
   const pret = moteur?.disponible;
 

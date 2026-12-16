@@ -522,9 +522,12 @@ function PdfEtEnvoi({ devis, modifie, apresEnvoi }: { devis: DevisEnregistre; mo
   const [succes, setSucces] = useState<string | null>(null);
   const pret = devis.a_completer_avant_envoi.length === 0;
 
-  useEffect(() => {
+  // Le devis a été rechargé avec un autre e-mail client : on reprend le nouveau
+  const [emailDuDevis, setEmailDuDevis] = useState(devis.client_email);
+  if (emailDuDevis !== devis.client_email) {
+    setEmailDuDevis(devis.client_email);
     setEmail(devis.client_email ?? "");
-  }, [devis.client_email]);
+  }
 
   async function envoyer(e: React.FormEvent) {
     e.preventDefault();

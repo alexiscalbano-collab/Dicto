@@ -188,8 +188,15 @@ function PageDocuments() {
   }, []);
 
   useEffect(() => {
-    charger();
-  }, [charger]);
+    let actif = true;
+    documentsApi.lister().then(
+      (liste) => actif && setDocs(liste),
+      (e) => actif && setErreur(e instanceof Error ? e.message : "Erreur inconnue"),
+    );
+    return () => {
+      actif = false;
+    };
+  }, []);
 
   async function envoyerFichiers(fichiers: FileList | File[]) {
     const liste = Array.from(fichiers);

@@ -9,6 +9,8 @@ export default function HorsLigne() {
       <p className="text-texte-doux">
         Dicto a besoin d&apos;internet pour vos devis et vos documents. Vérifiez le réseau, puis réessayez.
       </p>
+      {/* Lien classique voulu : un rechargement complet, pas une navigation qui demande le réseau */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a href="/" className="flex min-h-12 items-center rounded-xl bg-primaire px-6 font-semibold text-white">
         Réessayer
       </a>

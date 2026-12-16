@@ -47,10 +47,13 @@ function Conversation() {
     fin.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [echanges]);
 
+  // Identifiant de chaque échange (Date.now() serait recalculé à chaque rendu)
+  const prochainId = useRef(0);
+
   async function poser(texte: string) {
     const q = texte.trim();
     if (q.length < 3 || enCours) return;
-    const id = Date.now();
+    const id = ++prochainId.current;
     setEchanges((e) => [...e, { id, question: q }]);
     setQuestion("");
     setEnCours(true);

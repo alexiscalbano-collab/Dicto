@@ -334,8 +334,15 @@ function Appareils() {
   }, []);
 
   useEffect(() => {
-    charger();
-  }, [charger]);
+    let actif = true;
+    authApi.sessions().then(
+      (liste) => actif && setSessions(liste),
+      (e) => actif && setErreur(e instanceof Error ? e.message : "Erreur inconnue"),
+    );
+    return () => {
+      actif = false;
+    };
+  }, []);
 
   async function revoquer(id: string) {
     await authApi.revoquerSession(id);
