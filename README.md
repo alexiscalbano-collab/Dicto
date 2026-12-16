@@ -11,7 +11,7 @@ Dicto permet aux artisans (plombiers, électriciens, carreleurs…) de créer un
 - 📄 Devis généré à partir des prix de l'artisan (RAG)
 - 💡 Suggestion des postes oubliés, à partir des anciens devis
 - 💬 Assistant qui répond aux questions sur ses documents
-- 🔐 Double authentification (appli ou e-mail) et gestion des appareils connectés
+- 🔐 Connexion avec Google ou Microsoft, double authentification (appli ou e-mail), gestion des appareils connectés
 - 🛡️ Données isolées par entreprise, chiffrées, jamais utilisées pour entraîner une IA
 
 ## Stack
@@ -32,10 +32,10 @@ dicto/
 ├── .github/workflows/ci.yml  # tests, lint et build à chaque push
 ├── backend/                  # API FastAPI
 │   ├── app/
-│   │   ├── routers/          # auth, compte, entreprise, documents, devis (dictée et rédaction),
-│   │   │                     # mes_devis (devis enregistrés, PDF, envoi), assistant
+│   │   ├── routers/          # auth, sso (Google / Microsoft), compte, entreprise, documents, devis
+│   │   │                     # (dictée et rédaction), mes_devis (devis enregistrés, PDF, envoi), assistant
 │   │   ├── services/         # dictée, rédaction du devis, PDF, e-mail, extraction, découpage,
-│   │   │                     # embeddings, RAG, LLM, stockage
+│   │   │                     # embeddings, RAG, LLM, stockage, sso
 │   │   ├── models.py, schemas.py, security.py, migrations.py
 │   │   └── main.py
 │   ├── migrations/           # migrations Alembic de la base
@@ -104,6 +104,10 @@ Les tests utilisent SQLite en mémoire. Pour les lancer sur PostgreSQL, comme en
 | `GET /auth/sessions` | Appareils connectés |
 | `POST /auth/sessions/{id}/revoquer` · `/sessions/revoquer-tout` | Déconnexion à distance |
 | `GET /compte/export` · `DELETE /compte` | Export et suppression des données (RGPD) |
+| `POST /auth/mot-de-passe` | Définit (compte Google / Microsoft) ou change le mot de passe |
+| `GET /auth/sso/{google\|microsoft}/debut` | Envoie vers Google / Microsoft (`?mode=lier` : lier au compte connecté) |
+| `POST /auth/sso/echanger` · `/sso/inscription` | Termine la connexion ou crée le compte au retour |
+| `DELETE /auth/sso/{fournisseur}` | Délie le compte (refusé si c'est le seul moyen de se connecter) |
 
 - Mots de passe de 12 caractères minimum, hashés avec Argon2
 - Session en cookie `httpOnly` + `SameSite=Strict` : aucun token lisible par le JavaScript
@@ -111,6 +115,23 @@ Les tests utilisent SQLite en mémoire. Pour les lancer sur PostgreSQL, comme en
 - Blocage de 15 min après 5 échecs (par e-mail et par IP)
 - Codes e-mail valables 10 min, à usage unique, stockés en empreinte HMAC
 - Secret TOTP chiffré en base
+
+### Connexion Google et Microsoft
+
+Facultative : sans les variables `GOOGLE_*` / `MICROSOFT_*` dans `.env`, les boutons n'apparaissent pas.
+
+- OpenID Connect avec PKCE, `state` et `nonce`. Le jeton d'identité est vérifié avec les clés publiques du fournisseur (signature, émetteur, destinataire, expiration)
+- Dicto ne demande que `openid email profile` : aucun accès aux mails, fichiers ou contacts
+- La double authentification Dicto reste demandée si elle est active
+- Google : un compte existant avec le même e-mail (vérifié par Google) est relié automatiquement
+- Microsoft : jamais de rattachement par l'e-mail (pas toujours vérifié). Il faut se connecter puis lier le compte dans Sécurité
+- Le retour vers Dicto passe par un jeton à usage unique de 2 minutes, dans le `#` de l'adresse (jamais envoyé aux serveurs)
+
+**Google** : [console.cloud.google.com](https://console.cloud.google.com) → API et services → Écran de consentement OAuth (type Externe, champs d'application `openid`, `email`, `profile`), puis Identifiants → Créer → ID client OAuth → Application Web.
+URI de redirection autorisée : `{FRONTEND_URL}/api/auth/sso/google/retour`, par ex. `https://dicto.duckdns.org/api/auth/sso/google/retour` (et `http://localhost:3000/api/auth/sso/google/retour` en local).
+
+**Microsoft** : [entra.microsoft.com](https://entra.microsoft.com) → Inscriptions d'applications → Nouvelle inscription, « Comptes dans un annuaire organisationnel et comptes Microsoft personnels », plateforme Web.
+URI de redirection : `{FRONTEND_URL}/api/auth/sso/microsoft/retour`. Puis Certificats et secrets → Nouveau secret client. `MICROSOFT_TENANT=common` accepte comptes pro et perso.
 
 ## Documents
 
