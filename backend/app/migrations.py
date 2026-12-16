@@ -1,22 +1,46 @@
-"""Mini-migrations : ajoute les colonnes manquantes aux tables existantes.
+"""Mise à jour du schéma de la base au démarrage, avec Alembic (dossier migrations/).
 
-create_all() crée les nouvelles tables mais ne modifie pas celles qui existent déjà.
-Suffisant pour le dev ; passer à Alembic avant la mise en prod.
+Les bases créées avant Alembic (sans table alembic_version) sont d'abord complétées
+avec l'ancienne méthode, puis marquées comme étant à la version 0001.
 """
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import Engine, inspect, text
 
 from app.db import Base
 
+INI = Path(__file__).resolve().parents[1] / "alembic.ini"
+VERSION_INITIALE = "0001"
+
+
+def _config(connexion) -> Config:
+    config = Config(str(INI))
+    config.attributes["connection"] = connexion
+    return config
+
 
 def ajouter_colonnes_manquantes(engine: Engine) -> None:
+    """Ancienne méthode, gardée uniquement pour reprendre les bases d'avant Alembic :
+    crée les tables absentes et ajoute les colonnes facultatives manquantes."""
+    Base.metadata.create_all(engine)
     inspecteur = inspect(engine)
-    tables_existantes = set(inspecteur.get_table_names())
     with engine.begin() as conn:
         for table in Base.metadata.sorted_tables:
-            if table.name not in tables_existantes:
-                continue
             colonnes = {c["name"] for c in inspecteur.get_columns(table.name)}
             for col in table.columns:
                 if col.name not in colonnes and col.nullable:
                     type_sql = col.type.compile(dialect=engine.dialect)
-                    conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN {col.name} {type_sql}'))
+                    conn.execute(text(f"ALTER TABLE {table.name} ADD COLUMN {col.name} {type_sql}"))
+
+
+def mettre_a_jour_schema(engine: Engine) -> None:
+    tables = set(inspect(engine).get_table_names())
+    if tables and "alembic_version" not in tables:
+        # Base existante d'avant Alembic : on la complète puis on la rattache à la version initiale
+        ajouter_colonnes_manquantes(engine)
+        with engine.begin() as connexion:
+            command.stamp(_config(connexion), VERSION_INITIALE)
+    with engine.begin() as connexion:
+        command.upgrade(_config(connexion), "head")

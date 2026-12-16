@@ -117,3 +117,32 @@ def test_migration_ajoute_les_colonnes(tmp_path):
     ajouter_colonnes_manquantes(engine)
     colonnes = {c["name"] for c in inspect(engine).get_columns("utilisateurs")}
     assert {"methode_2fa", "email_2fa", "totp_secret"} <= colonnes
+
+
+def test_alembic_cree_le_schema_des_modeles(tmp_path):
+    """Les migrations donnent exactement le schéma des modèles : rien n'est oublié."""
+    from alembic.autogenerate import compare_metadata
+    from alembic.migration import MigrationContext
+
+    from app.db import Base
+    from app.migrations import mettre_a_jour_schema
+
+    engine = create_engine(f"sqlite:///{tmp_path}/neuve.db")
+    mettre_a_jour_schema(engine)
+    assert "alembic_version" in inspect(engine).get_table_names()
+    with engine.connect() as conn:
+        assert compare_metadata(MigrationContext.configure(conn), Base.metadata) == []
+
+
+def test_base_d_avant_alembic_est_reprise(tmp_path):
+    from app.migrations import mettre_a_jour_schema
+
+    engine = create_engine(f"sqlite:///{tmp_path}/ancienne.db")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE utilisateurs (id CHAR(32) PRIMARY KEY, totp_actif BOOLEAN)"))
+    mettre_a_jour_schema(engine)
+    colonnes = {c["name"] for c in inspect(engine).get_columns("utilisateurs")}
+    assert {"methode_2fa", "email_2fa", "totp_secret"} <= colonnes
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0001"
+    mettre_a_jour_schema(engine)  # un deuxième démarrage ne casse rien

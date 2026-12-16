@@ -5,8 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import models  # noqa: F401  (enregistre les tables)
 from app.config import settings, verifier_production
-from app.db import Base, engine
-from app.migrations import ajouter_colonnes_manquantes
+from app.db import engine
+from app.migrations import mettre_a_jour_schema
 from app.routers import assistant, auth, compte, devis, documents, entreprise, mes_devis
 
 
@@ -15,9 +15,8 @@ async def lifespan(app: FastAPI):
     erreurs = verifier_production(settings)
     if erreurs:
         raise RuntimeError("Configuration de production incomplète :\n- " + "\n- ".join(erreurs))
-    # Crée les tables au démarrage. Plus tard : passer sur Alembic pour les migrations.
-    Base.metadata.create_all(engine)
-    ajouter_colonnes_manquantes(engine)
+    # Applique les migrations Alembic en attente (dossier migrations/)
+    mettre_a_jour_schema(engine)
     yield
 
 

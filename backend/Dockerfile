@@ -9,6 +9,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+COPY alembic.ini ./
+COPY migrations ./migrations
 
 # L'API ne tourne pas en root ; uploads/ et cache/ sont des volumes (voir docker-compose.prod.yml)
 RUN useradd --create-home --uid 1000 dicto && mkdir -p uploads cache && chown -R dicto:dicto /app
