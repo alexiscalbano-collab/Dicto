@@ -17,11 +17,21 @@ const PROFIL = {
   mediateur_nom: "CM2C",
 };
 
+/** Attend que React ait pris la main : avant, un clic enverrait le formulaire sans JavaScript. */
+async function pret(page: Page) {
+  await expect(page.locator("html[data-pret='1']")).toHaveCount(1);
+}
+
+async function aller(page: Page, chemin: string) {
+  await page.goto(chemin);
+  await pret(page);
+}
+
 let compteur = 0;
 const nouvelEmail = () => `artisan${Date.now()}${compteur++}@exemple.fr`;
 
 async function inscrire(page: Page, email = nouvelEmail(), activite = "Bâtiment et artisanat") {
-  await page.goto("/inscription");
+  await aller(page, "/inscription");
   await page.getByLabel("Nom de l'entreprise").fill(PROFIL.nom);
   await page.getByLabel("Votre activité").selectOption({ label: activite });
   await page.getByLabel("Adresse e-mail").fill(email);
@@ -34,12 +44,12 @@ async function inscrire(page: Page, email = nouvelEmail(), activite = "Bâtiment
 }
 
 test("une page protégée renvoie vers la connexion", async ({ page }) => {
-  await page.goto("/devis");
+  await aller(page, "/devis");
   await expect(page).toHaveURL(/\/connexion$/);
 });
 
 test("inscription : les conditions générales sont obligatoires", async ({ page }) => {
-  await page.goto("/inscription");
+  await aller(page, "/inscription");
   await page.getByLabel("Nom de l'entreprise").fill(PROFIL.nom);
   await page.getByLabel("Votre activité").selectOption("autre");
   await page.getByLabel("Adresse e-mail").fill(nouvelEmail());
@@ -55,11 +65,16 @@ test("inscription : les conditions générales sont obligatoires", async ({ page
 test("mot de passe oublié, du lien reçu jusqu'à la connexion", async ({ page, context }) => {
   const email = await inscrire(page);
   await context.clearCookies();
-  await page.goto("/connexion");
+  await aller(page, "/connexion");
   await page.getByRole("link", { name: "Mot de passe oublié ?" }).click();
+  await expect(page).toHaveURL(/\/mot-de-passe-oublie$/);
+  await pret(page);
   await page.getByLabel("Adresse e-mail").fill(email);
   await page.getByRole("button", { name: "Recevoir le lien" }).click();
-  await expect(page.getByText("Si un compte existe")).toBeVisible();
+  // Si l'API refuse, son message s'affiche dans l'alerte : le test échoue en le montrant
+  const erreur = page.locator("p[role='alert']");
+  await expect(page.getByText("Si un compte existe").or(erreur)).toBeVisible();
+  await expect(erreur).toHaveCount(0);
 
   let lien = "";
   await expect(async () => {
@@ -69,7 +84,7 @@ test("mot de passe oublié, du lien reçu jusqu'à la connexion", async ({ page,
   }).toPass();
 
   await page.goto("about:blank");
-  await page.goto(lien);
+  await aller(page, lien);
   await expect(page).toHaveURL(/\/reinitialisation$/); // le jeton disparaît de la barre d'adresse
   await page.getByLabel("Nouveau mot de passe").fill("UnNouveauMotDePasse2026");
   await page.getByLabel("Confirmer").fill("UnNouveauMotDePasse2026");
@@ -77,6 +92,8 @@ test("mot de passe oublié, du lien reçu jusqu'à la connexion", async ({ page,
   await expect(page.getByText("Mot de passe changé")).toBeVisible();
 
   await page.getByRole("link", { name: "Se connecter" }).click();
+  await expect(page).toHaveURL(/\/connexion$/);
+  await pret(page);
   await page.getByLabel("Adresse e-mail").fill(email);
   await page.getByLabel("Mot de passe", { exact: true }).fill("UnNouveauMotDePasse2026");
   await page.getByRole("button", { name: "Se connecter" }).click();
@@ -90,7 +107,7 @@ test("pages légales accessibles sans compte", async ({ page }) => {
     ["/confidentialite", "Politique de confidentialité"],
     ["/sous-traitance", "Contrat de sous-traitance des données"],
   ]) {
-    await page.goto(chemin);
+    await aller(page, chemin);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(titre);
   }
 });
@@ -115,31 +132,62 @@ test("devis → facture → payée", async ({ page }) => {
   });
   const devis = await reponse.json();
 
-  await page.goto(`/devis/${devis.id}`);
+  await aller(page, `/devis/${devis.id}`);
   await page.getByRole("button", { name: "Créer la facture" }).click();
   await page.locator("form").getByRole("button", { name: "Créer la facture" }).click();
   await expect(page).toHaveURL(/\/factures\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: /Facture F-\d{4}-0001/ })).toBeVisible();
-  await expect(page.getByText("1 087,90 €")).toBeVisible();
+  await expect(page.getByText("1 087,90 €", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Marquer comme payée" }).click();
   await expect(page.getByText(/Payée le/)).toBeVisible();
   const pdf = await page.request.get(page.url().replace("/factures/", "/api/factures/") + "/pdf");
   expect(pdf.headers()["content-type"]).toBe("application/pdf");
 
-  await page.goto("/factures");
+  await aller(page, "/factures");
   await expect(page.getByText("Payée", { exact: true })).toBeVisible();
+});
+
+test("le client accepte le devis en ligne, sans compte", async ({ page, browser }) => {
+  await inscrire(page);
+  expect((await page.request.put("/api/entreprise", { data: PROFIL })).ok()).toBeTruthy();
+  const devis = await (
+    await page.request.post("/api/devis", {
+      data: {
+        titre: "Remplacement chauffe-eau",
+        client: "Mme Durand",
+        taux_tva: 10,
+        dictee: "",
+        lignes: [{ libelle: "Chauffe-eau 200 L posé", quantite: 1, unite: "u", prix_unitaire: 1000, statut: "valide" }],
+      },
+    })
+  ).json();
+  const { url } = await (await page.request.post(`/api/devis/${devis.id}/lien`)).json();
+
+  const client = await browser.newContext({ locale: "fr-FR", serviceWorkers: "block" });
+  const vue = await client.newPage();
+  await aller(vue, url);
+  await expect(vue.getByRole("heading", { name: /Remplacement chauffe-eau/ })).toBeVisible();
+  await expect(vue.getByText("Total TTC : 1 100,00 €")).toBeVisible();
+  await vue.getByLabel("Votre nom et prénom").fill("Claire Durand");
+  await vue.getByRole("checkbox").check();
+  await vue.getByRole("button", { name: "Accepter le devis" }).click();
+  await expect(vue.getByText(/Devis accepté le .* par Claire Durand/)).toBeVisible();
+  await client.close();
+
+  await aller(page, `/devis/${devis.id}`);
+  await expect(page.getByText("Accepté en ligne")).toBeVisible();
 });
 
 test("un cabinet comptable voit des textes de son métier", async ({ page }) => {
   await inscrire(page, nouvelEmail(), "Expertise comptable, gestion, paie");
   await expect(page.getByText("Décrivez la mission à l'oral")).toBeVisible();
-  await page.goto("/dictee");
+  await aller(page, "/dictee");
   await expect(page.getByLabel("Description de la mission")).toHaveAttribute("placeholder", /tenue comptable/);
   await page.getByLabel("Description de la mission").fill("Pour la SARL Dupont : tenue comptable");
   await expect(page.getByText("Les quantités")).toBeVisible();
   await expect(page.getByText("Les dimensions")).toHaveCount(0);
-  await page.goto("/entreprise");
+  await aller(page, "/entreprise");
   await expect(page.getByLabel("Votre activité")).toHaveValue("comptabilite");
   await expect(page.getByText("Gestion des déchets du chantier")).toHaveCount(0);
 });

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Pret } from "@/components/Pret";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import "./globals.css";
 
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen font-sans">
         {children}
         <ServiceWorker />
+        <Pret />
       </body>
     </html>
   );

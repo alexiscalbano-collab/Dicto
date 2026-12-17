@@ -22,6 +22,7 @@ export default defineConfig({
     baseURL: "http://localhost:3000",
     locale: "fr-FR",
     trace: "retain-on-failure",
+    serviceWorkers: "block", // le cache hors ligne ne doit pas fausser les tests
     ...devices["Pixel 7"],
   },
   webServer: [
@@ -38,6 +39,7 @@ export default defineConfig({
         DATA_ENCRYPTION_KEY: "ZmDfcTF7_60GrrY167zsiPd67pEvs0aGOv2oasOM1Pg=",
         EMBEDDINGS_FOURNISSEUR: "mots_cles",
         SMTP_HOST: "",
+        RELANCES_ACTIVES: "false",
         PYTHONUNBUFFERED: "1",
       },
     },
