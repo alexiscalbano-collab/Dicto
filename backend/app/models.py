@@ -49,6 +49,7 @@ class Entreprise(Base):
     documents: Mapped[list["Document"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
     devis: Mapped[list["Devis"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
     factures: Mapped[list["Facture"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
+    invitations: Mapped[list["Invitation"]] = relationship(cascade="all, delete-orphan", overlaps="entreprise")
 
 
 class Utilisateur(Base):
@@ -274,3 +275,20 @@ class Facture(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
 
     entreprise: Mapped[Entreprise] = relationship(back_populates="factures")
+
+
+class Invitation(Base):
+    """Invitation d'un employé par le patron : lien à usage unique valable 7 jours (seule son empreinte est gardée)."""
+
+    __tablename__ = "invitations"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    entreprise_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("entreprises.id", ondelete="CASCADE"), index=True)
+    email: Mapped[str] = mapped_column(String(320))
+    empreinte: Mapped[str] = mapped_column(String(64))
+    expire_le: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    utilisee: Mapped[bool] = mapped_column(Boolean, default=False)
+    invite_par_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("utilisateurs.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
+
+    entreprise: Mapped[Entreprise] = relationship()

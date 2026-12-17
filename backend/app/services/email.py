@@ -64,6 +64,17 @@ def envoyer(
         raise EnvoiImpossible("Le serveur d'e-mails ne répond pas. Réessayez dans un instant.")
 
 
+def envoyer_invitation(destinataire: str, entreprise: str, invite_par: str, lien: str) -> None:
+    envoyer(
+        destinataire,
+        f"{entreprise} vous invite sur Dicto",
+        f"Bonjour,\n\n{invite_par} vous invite à rejoindre l'équipe de {entreprise} sur Dicto, "
+        "pour préparer des devis à la voix avec les prix de l'entreprise.\n\n"
+        f"Pour créer votre accès, ouvrez ce lien :\n\n{lien}\n\n"
+        "Il est valable 7 jours. Si vous ne connaissez pas cette entreprise, ignorez ce message.\n\nL'équipe Dicto",
+    )
+
+
 def envoyer_lien_reinitialisation(destinataire: str, lien: str) -> None:
     envoyer(
         destinataire,
