@@ -1,10 +1,16 @@
 """Contrôle des fichiers envoyés et extraction de leur texte.
 
-Formats acceptés : PDF, Excel (.xlsx), Word (.docx), CSV, texte.
+Formats acceptés : PDF, Excel (.xlsx), Word (.docx), CSV, texte, photos (JPEG, PNG).
+
+Les PDF scannés et les photos sont lus par OCR (Tesseract, en français, sur le serveur : rien ne part
+chez un tiers). Sans Tesseract installé, ils sont gardés mais sans texte.
 """
 import csv
 import io
 import re
+import shutil
+import subprocess
+import time
 import zipfile
 
 from app.config import settings
@@ -15,7 +21,15 @@ FORMATS = {
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ".csv": "text/csv",
     ".txt": "text/plain",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
 }
+IMAGES = (".jpg", ".jpeg", ".png")
+OCR_PAGES_MAX = 30  # pages scannées lues par document
+OCR_DUREE_MAX = 240  # secondes pour tout le document
+OCR_PIXELS_MAX = 40_000_000  # refuse les images piégées (« bombes de décompression »)
+TEXTE_PAGE_MIN = 25  # en dessous, la page est considérée comme scannée
 TEXTE_MAX = 2_000_000  # caractères gardés par document
 DECOMPRESSE_MAX = 100 * 1024 * 1024  # protection contre les "zip bombs" (xlsx et docx sont des zip)
 LIGNES_EXCEL_MAX = 50_000
@@ -42,7 +56,7 @@ def verifier(nom: str, contenu: bytes) -> str:
     """Vérifie le fichier et renvoie son extension. Lève FichierRefuse sinon."""
     ext = extension_de(nom)
     if ext not in FORMATS:
-        raise FichierRefuse("Format non accepté. Formats possibles : PDF, Excel (.xlsx), Word (.docx), CSV, TXT.", 415)
+        raise FichierRefuse("Format non accepté. Formats possibles : PDF, Excel (.xlsx), Word (.docx), CSV, TXT, JPEG, PNG.", 415)
     if len(contenu) == 0:
         raise FichierRefuse("Le fichier est vide.")
     if len(contenu) > settings.taille_max_document_mo * 1024 * 1024:
@@ -60,6 +74,10 @@ def verifier(nom: str, contenu: bytes) -> str:
                     raise FichierRefuse("Fichier trop volumineux une fois décompressé.", 413)
         except zipfile.BadZipFile:
             raise FichierRefuse("Fichier Office abîmé.", 415)
+    if ext in (".jpg", ".jpeg") and not contenu.startswith(b"\xff\xd8\xff"):
+        raise FichierRefuse("Ce fichier n'est pas une vraie image JPEG.", 415)
+    if ext == ".png" and not contenu.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise FichierRefuse("Ce fichier n'est pas une vraie image PNG.", 415)
     if ext in (".csv", ".txt") and b"\x00" in contenu[:8192]:
         raise FichierRefuse("Ce fichier n'est pas un fichier texte.", 415)
     return ext
@@ -74,6 +92,71 @@ def _decoder(contenu: bytes) -> str:
     return contenu.decode("utf-8", errors="replace")
 
 
+# ---------- OCR ----------
+
+def ocr_disponible() -> bool:
+    return shutil.which("tesseract") is not None
+
+
+def _ocr_image(image, fin: float) -> str:
+    """Texte d'une image PIL, par Tesseract (français + anglais pour les références)."""
+    reste = fin - time.monotonic()
+    if reste <= 1:
+        return ""
+    image = image.convert("L")  # niveaux de gris : plus rapide, aussi précis
+    tampon = io.BytesIO()
+    image.save(tampon, format="PNG")
+    try:
+        sortie = subprocess.run(
+            ["tesseract", "stdin", "stdout", "-l", "fra+eng", "--psm", "3"],
+            input=tampon.getvalue(), capture_output=True, timeout=reste, check=True,
+        )
+    except subprocess.TimeoutExpired:
+        return ""
+    except (subprocess.CalledProcessError, OSError):
+        raise ErreurExtraction("Lecture du scan impossible.")
+    return sortie.stdout.decode("utf-8", errors="replace").strip()
+
+
+def _image(contenu: bytes) -> str:
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
+    if not ocr_disponible():
+        return ""
+    Image.MAX_IMAGE_PIXELS = OCR_PIXELS_MAX
+    try:
+        image = ImageOps.exif_transpose(Image.open(io.BytesIO(contenu)))  # photo prise de travers au téléphone
+        image.load()
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError):
+        raise ErreurExtraction("Image abîmée, illisible ou trop grande.")
+    return _ocr_image(image, time.monotonic() + OCR_DUREE_MAX)
+
+
+def _ocr_pages(contenu: bytes, numeros: list[int]) -> dict[int, str]:
+    """OCR des pages (numérotées à partir de 1) d'un PDF, rendues à 200 dpi."""
+    import pypdfium2 as pdfium
+
+    fin = time.monotonic() + OCR_DUREE_MAX
+    textes = {}
+    try:
+        pdf = pdfium.PdfDocument(contenu)
+    except pdfium.PdfiumError:
+        raise ErreurExtraction("PDF abîmé ou illisible.")
+    try:
+        for n in numeros[:OCR_PAGES_MAX]:
+            if time.monotonic() >= fin:
+                break
+            page = pdf[n - 1]
+            largeur, hauteur = page.get_size()
+            echelle = min(200 / 72, (OCR_PIXELS_MAX / max(largeur * hauteur, 1)) ** 0.5)
+            image = page.render(scale=echelle).to_pil()
+            textes[n] = _ocr_image(image, fin)
+            page.close()
+    finally:
+        pdf.close()
+    return textes
+
+
 def _pdf(contenu: bytes) -> str:
     from pypdf import PdfReader
     from pypdf.errors import PdfReadError
@@ -85,6 +168,11 @@ def _pdf(contenu: bytes) -> str:
         pages = [(page.extract_text() or "").strip() for page in lecteur.pages]
     except PdfReadError:
         raise ErreurExtraction("PDF abîmé ou illisible.")
+    scannees = [i for i, texte in enumerate(pages, 1) if len(texte) < TEXTE_PAGE_MIN]
+    if scannees and ocr_disponible():
+        for n, texte in _ocr_pages(contenu, scannees).items():
+            if len(texte) > len(pages[n - 1]):
+                pages[n - 1] = texte
     return "\n\n".join(f"[Page {i}]\n{texte}" for i, texte in enumerate(pages, 1) if texte)
 
 
@@ -140,7 +228,8 @@ def _csv(contenu: bytes) -> str:
 
 def extraire_texte(extension: str, contenu: bytes) -> str:
     """Renvoie le texte du document, nettoyé. Lève ErreurExtraction si illisible."""
-    lecteurs = {".pdf": _pdf, ".xlsx": _excel, ".docx": _word, ".csv": _csv, ".txt": _decoder}
+    lecteurs = {".pdf": _pdf, ".xlsx": _excel, ".docx": _word, ".csv": _csv, ".txt": _decoder,
+                ".jpg": _image, ".jpeg": _image, ".png": _image}
     texte = lecteurs[extension](contenu)
     texte = re.sub(r"[ \t]+\n", "\n", texte)
     texte = re.sub(r"\n{3,}", "\n\n", texte).strip()

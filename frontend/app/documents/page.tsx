@@ -15,7 +15,7 @@ const CATEGORIES: { valeur: Categorie; titre: string; exemple: string }[] = [
   { valeur: "autre", titre: "Autres", exemple: "notes, fiches techniques…" },
 ];
 
-const FORMATS_ACCEPTES = ".pdf,.xlsx,.docx,.csv,.txt";
+const FORMATS_ACCEPTES = ".pdf,.xlsx,.docx,.csv,.txt,.jpg,.jpeg,.png";
 
 type Envoi = { cle: string; nom: string; etat: "en_cours" | "ok" | "erreur"; message?: string };
 
@@ -36,6 +36,9 @@ function Pastille({ extension }: { extension: string }) {
     ".csv": ["CSV", "bg-green-100 text-green-800"],
     ".docx": ["DOC", "bg-blue-100 text-blue-800"],
     ".txt": ["TXT", "bg-slate-100 text-slate-700"],
+    ".jpg": ["IMG", "bg-amber-100 text-amber-800"],
+    ".jpeg": ["IMG", "bg-amber-100 text-amber-800"],
+    ".png": ["IMG", "bg-amber-100 text-amber-800"],
   };
   const [texte, couleur] = styles[extension] ?? ["FIC", "bg-slate-100 text-slate-700"];
   return (
@@ -285,7 +288,7 @@ function PageDocuments() {
             <path d="M4 17v3h16v-3" />
           </svg>
           <span className="font-semibold text-primaire">Choisir des fichiers</span>
-          <span className="text-xs text-texte-doux">ou glissez-les ici · PDF, Excel, Word, CSV, TXT · 10 Mo max</span>
+          <span className="text-xs text-texte-doux">ou glissez-les ici · PDF (même scanné), Excel, Word, CSV, TXT, photo · 10 Mo max</span>
           <input
             ref={champFichier}
             type="file"

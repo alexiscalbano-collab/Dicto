@@ -105,7 +105,9 @@ def test_pdf_abime_signale_sans_planter(client):
 def test_format_refuse(client):
     token = inscrire(client)
     assert envoyer(client, token, "virus.exe", b"MZ\x90\x00").status_code == 415
-    assert envoyer(client, token, "photo.jpg", b"\xff\xd8\xff").status_code == 415
+    assert envoyer(client, token, "photo.gif", b"GIF89a").status_code == 415
+    assert envoyer(client, token, "photo.jpg", b"<html>").status_code == 415
+    assert envoyer(client, token, "photo.png", b"\xff\xd8\xff").status_code == 415
 
 
 def test_faux_pdf_refuse(client):

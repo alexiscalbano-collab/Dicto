@@ -94,7 +94,10 @@ def ajouter(
     try:
         texte = extraction.extraire_texte(ext, contenu)
         if len(texte) < TEXTE_MIN:
-            doc.statut, doc.message = "vide", "Aucun texte trouvé. S'il s'agit d'un scan ou d'une photo, la lecture des images arrivera bientôt."
+            doc.statut, doc.message = "vide", (
+                "Aucun texte lisible trouvé. Pour un scan ou une photo, essayez une image plus nette et bien droite."
+                if extraction.ocr_disponible() else "Aucun texte trouvé : la lecture des scans et des photos n'est pas installée sur ce serveur."
+            )
             texte = texte or None
         else:
             doc.statut = "pret"

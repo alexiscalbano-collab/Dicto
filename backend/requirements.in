@@ -16,6 +16,7 @@ cryptography
 pyotp
 httpx
 pypdf
+pypdfium2
 openpyxl
 numpy
 model2vec
