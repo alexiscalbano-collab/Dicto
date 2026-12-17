@@ -25,7 +25,8 @@ def test_emission_et_contenu(client):
     assert len(f["lignes"]) == len(d["lignes"])
     # facturer un devis le marque accepté
     assert client.get(f"/devis/{d['id']}", headers=auth(token)).json()["statut"] == "accepte"
-    assert client.get(f"/factures/de-devis/{d['id']}", headers=auth(token)).json()["numero"] == f["numero"]
+    liees = client.get(f"/factures/de-devis/{d['id']}", headers=auth(token)).json()
+    assert [x["numero"] for x in liees["factures"]] == [f["numero"]] and liees["facture_possible"] is False
 
 
 def test_une_seule_facture_par_devis_et_numeros_qui_se_suivent(client):
@@ -130,7 +131,7 @@ def test_envoi(client, boite):
     r = client.post(f"/factures/{f['id']}/envoyer", json={"email": "client@exemple.fr"}, headers=auth(token))
     assert r.status_code == 200 and r.json()["envoye_a"] == "client@exemple.fr"
     (dest, sujet, corps), options = boite[0]
-    assert dest == "client@exemple.fr" and f["numero"] in sujet and "à régler avant le" in corps
+    assert dest == "client@exemple.fr" and f["numero"] in sujet and "avant le" in corps
     nom, contenu, type_mime = options["pieces_jointes"][0]
     assert nom == f"Facture-{f['numero']}.pdf" and contenu.startswith(b"%PDF")
 

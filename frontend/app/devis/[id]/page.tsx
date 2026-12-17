@@ -8,7 +8,17 @@ import { BarreNavigation } from "@/components/BarreNavigation";
 import { PassageSurligne } from "@/components/PassageSurligne";
 import { Protege } from "@/components/Protege";
 import { Bouton, Champ, Erreur } from "@/components/ui";
-import { devisApi, facturesApi, type DevisEnregistre, type ResumeFacture, type LigneEnregistree, type StatutDevis, type StatutLigne } from "@/lib/api";
+import {
+  devisApi,
+  facturesApi,
+  NOMS_FACTURE,
+  STATUTS_FACTURE,
+  type DevisEnregistre,
+  type FacturesDuDevis,
+  type LigneEnregistree,
+  type StatutDevis,
+  type StatutLigne,
+} from "@/lib/api";
 import {
   BADGES_LIGNE,
   COMPTES_DANS_LE_TOTAL,
@@ -699,8 +709,8 @@ function PdfEtEnvoi({ devis, modifie, apresEnvoi }: { devis: DevisEnregistre; mo
 
 function Facturation({ devis, modifie, profil }: { devis: DevisEnregistre; modifie: boolean; profil: ProfilMetier }) {
   const router = useRouter();
-  const [facture, setFacture] = useState<ResumeFacture | null | undefined>(undefined);
-  const [ouvert, setOuvert] = useState(false);
+  const [etat, setEtat] = useState<FacturesDuDevis | null>(null);
+  const [ouvert, setOuvert] = useState<"facture" | "acompte" | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(false);
   const aujourdhui = new Date().toISOString().slice(0, 10);
@@ -709,24 +719,19 @@ function Facturation({ devis, modifie, profil }: { devis: DevisEnregistre; modif
   useEffect(() => {
     let actif = true;
     facturesApi.duDevis(devis.id).then(
-      (f) => actif && setFacture(f),
-      () => actif && setFacture(null),
+      (f) => actif && setEtat(f),
+      () => actif && setEtat({ factures: [], facture_possible: true, acompte_possible: true, acomptes_pourcentage: 0 }),
     );
     return () => {
       actif = false;
     };
   }, [devis.id]);
 
-  async function emettre(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
+  async function emettre(action: () => Promise<{ id: string }>) {
     setErreur(null);
     setChargement(true);
     try {
-      const creee = await facturesApi.emettre(devis.id, {
-        date_execution: String(f.get("date_execution")),
-        client_siren: String(f.get("client_siren")),
-      });
+      const creee = await action();
       router.push(`/factures/${creee.id}`);
     } catch (err) {
       setErreur(err instanceof Error ? err.message : "Erreur inconnue");
@@ -734,39 +739,61 @@ function Facturation({ devis, modifie, profil }: { devis: DevisEnregistre; modif
     }
   }
 
-  if (facture === undefined) return null;
+  function facture(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    emettre(() =>
+      facturesApi.emettre(devis.id, { date_execution: String(f.get("date_execution")), client_siren: String(f.get("client_siren")) }),
+    );
+  }
+
+  function acompte(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const pourcentage = lireNombre(String(new FormData(e.currentTarget).get("pourcentage")));
+    if (!(pourcentage > 0 && pourcentage < 100)) return setErreur("Pourcentage entre 1 et 99.");
+    emettre(() => facturesApi.acompte(devis.id, pourcentage));
+  }
+
+  if (!etat) return null;
+  const bloque = !pret || modifie;
   return (
     <section aria-labelledby="titre-facture" className="flex flex-col gap-3 rounded-2xl border border-bordure bg-white p-4">
       <h2 id="titre-facture" className="font-semibold">
-        Facture
+        Factures
       </h2>
-      {facture ? (
-        <Link href={`/factures/${facture.id}`} className="flex min-h-12 items-center justify-center rounded-xl border border-slate-300 font-semibold hover:bg-slate-50">
-          Voir la facture {facture.numero}
-        </Link>
-      ) : !ouvert ? (
-        <>
-          {!pret && <p className="text-sm text-texte-doux">Complétez d&apos;abord le devis (voir ci-dessus).</p>}
-          <Bouton variante="secondaire" onClick={() => setOuvert(true)} disabled={!pret || modifie} className="min-h-12">
-            Créer la facture
-          </Bouton>
-        </>
-      ) : (
-        <form onSubmit={emettre} className="flex flex-col gap-3">
+      {etat.factures.length > 0 && (
+        <ul className="flex flex-col gap-1.5">
+          {etat.factures.map((f) => (
+            <li key={f.id}>
+              <Link href={`/factures/${f.id}`} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-50">
+                <span className="text-sm">
+                  {NOMS_FACTURE[f.type]} {f.numero}
+                </span>
+                <span className="flex items-center gap-2 text-sm">
+                  <span className="tabular-nums">{euros.format(f.total_ttc)}</span>
+                  <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${STATUTS_FACTURE[f.statut].style}`}>
+                    {STATUTS_FACTURE[f.statut].libelle}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!pret && etat.facture_possible && <p className="text-sm text-texte-doux">Complétez d&apos;abord le devis (voir ci-dessus).</p>}
+      <Erreur message={erreur} />
+
+      {ouvert === "facture" ? (
+        <form onSubmit={facture} className="flex flex-col gap-3 border-t border-bordure pt-3">
           <Champ label={profil.finPrestation} name="date_execution" type="date" required defaultValue={aujourdhui} max={aujourdhui} />
-          <Champ
-            label="SIREN du client (s'il est professionnel)"
-            name="client_siren"
-            inputMode="numeric"
-            maxLength={17}
-            aide="Laissez vide pour un particulier."
-          />
+          <Champ label="SIREN du client (s'il est professionnel)" name="client_siren" inputMode="numeric" maxLength={17} aide="Laissez vide pour un particulier." />
           <p className="text-sm text-texte-doux">
-            La facture reprend les lignes et les montants du devis. Une fois créée, elle ne peut plus être modifiée.
+            La facture reprend les lignes du devis
+            {etat.acomptes_pourcentage > 0 ? " et déduit les acomptes déjà facturés" : ""}. Une fois créée, elle ne peut plus être
+            modifiée (une erreur se corrige par un avoir).
           </p>
-          <Erreur message={erreur} />
           <div className="flex gap-2">
-            <Bouton type="button" variante="secondaire" onClick={() => setOuvert(false)} className="flex-1">
+            <Bouton type="button" variante="secondaire" onClick={() => setOuvert(null)} className="flex-1">
               Annuler
             </Bouton>
             <Bouton type="submit" chargement={chargement} className="flex-1">
@@ -774,6 +801,42 @@ function Facturation({ devis, modifie, profil }: { devis: DevisEnregistre; modif
             </Bouton>
           </div>
         </form>
+      ) : ouvert === "acompte" ? (
+        <form onSubmit={acompte} className="flex flex-col gap-3 border-t border-bordure pt-3">
+          <Champ
+            label="Pourcentage du devis"
+            name="pourcentage"
+            inputMode="decimal"
+            required
+            defaultValue="30"
+            aide={
+              etat.acomptes_pourcentage > 0
+                ? `Déjà facturé en acomptes : ${ecrireNombre(etat.acomptes_pourcentage)} %.`
+                : "Le montant est calculé sur le total du devis, taux de TVA par taux de TVA."
+            }
+          />
+          <div className="flex gap-2">
+            <Bouton type="button" variante="secondaire" onClick={() => setOuvert(null)} className="flex-1">
+              Annuler
+            </Bouton>
+            <Bouton type="submit" chargement={chargement} className="flex-1">
+              Créer l&apos;acompte
+            </Bouton>
+          </div>
+        </form>
+      ) : (
+        etat.facture_possible && (
+          <div className="flex flex-col gap-2">
+            {etat.acompte_possible && (
+              <Bouton variante="secondaire" onClick={() => setOuvert("acompte")} disabled={bloque} className="min-h-12">
+                Facture d&apos;acompte
+              </Bouton>
+            )}
+            <Bouton variante="secondaire" onClick={() => setOuvert("facture")} disabled={bloque} className="min-h-12">
+              {etat.acomptes_pourcentage > 0 ? "Facture du solde" : "Créer la facture"}
+            </Bouton>
+          </div>
+        )
       )}
     </section>
   );

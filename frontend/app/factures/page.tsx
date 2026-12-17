@@ -7,7 +7,7 @@ import { BarreNavigation } from "@/components/BarreNavigation";
 import { OngletsDevis } from "@/components/OngletsDevis";
 import { Protege } from "@/components/Protege";
 import { Erreur } from "@/components/ui";
-import { facturesApi, STATUTS_FACTURE, type ResumeFacture } from "@/lib/api";
+import { facturesApi, NOMS_FACTURE, STATUTS_FACTURE, type ResumeFacture } from "@/lib/api";
 import { dateCourte, euros } from "@/lib/devis";
 
 export default function MesFactures() {
@@ -49,7 +49,7 @@ function Liste() {
       </p>
     );
 
-  const aEncaisser = factures.filter((f) => f.statut !== "payee").reduce((somme, f) => somme + f.total_ttc, 0);
+  const aEncaisser = factures.filter((f) => f.statut === "emise" || f.statut === "en_retard").reduce((somme, f) => somme + f.a_payer, 0);
   return (
     <>
       {aEncaisser > 0 && (
@@ -66,6 +66,7 @@ function Liste() {
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{f.titre}</p>
                   <p className="truncate text-sm text-texte-doux">
+                    {f.type !== "facture" ? `${NOMS_FACTURE[f.type]} · ` : ""}
                     {f.client} · {f.numero} · {dateCourte(f.date_emission)}
                   </p>
                 </div>

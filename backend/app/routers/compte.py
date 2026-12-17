@@ -46,7 +46,7 @@ class Suppression(BaseModel):
 
 
 @router.get("/export")
-def exporter(user: Utilisateur = Depends(security.utilisateur_courant)):
+def exporter(user: Utilisateur = Depends(security.utilisateur_courant), db: Session = Depends(get_db)):
     """Droit d'accès / portabilité : toutes les données du compte en JSON.
 
     Le patron exporte les données de toute l'entreprise, un employé seulement les siennes.
@@ -85,7 +85,7 @@ def exporter(user: Utilisateur = Depends(security.utilisateur_courant)):
             for d in documents
         ],
         "devis": [_devis(d) for d in devis],
-        "factures": [factures.detail(f).model_dump(mode="json") for f in factures_],
+        "factures": [factures.detail(f, db).model_dump(mode="json") for f in factures_],
     }
 
 

@@ -244,7 +244,10 @@ class Facture(Base):
     """Facture émise à partir d'un devis. Une facture émise ne se modifie ni ne se supprime (obligation légale) :
     tout ce qu'elle affiche est figé à l'émission (lignes, totaux, informations de l'entreprise et du client).
 
-    Numérotation continue par entreprise et par année : F-2026-0001, F-2026-0002…
+    Trois types, dans la même numérotation continue (F-2026-0001, F-2026-0002…) :
+    - facture : la facture du devis (déduit les acomptes déjà facturés) ;
+    - acompte : un pourcentage du devis, facturé avant les travaux ;
+    - avoir : annule une facture ou un acompte (montants négatifs).
     """
 
     __tablename__ = "factures"
@@ -252,10 +255,17 @@ class Facture(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     entreprise_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("entreprises.id", ondelete="CASCADE"), index=True)
-    devis_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("devis.id", ondelete="SET NULL"), nullable=True, unique=True
-    )
+    devis_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("devis.id", ondelete="SET NULL"), nullable=True, index=True)
     numero: Mapped[str] = mapped_column(String(20))
+    type: Mapped[str] = mapped_column(String(10), default="facture")  # facture | acompte | avoir
+    pourcentage: Mapped[float | None] = mapped_column(Float, nullable=True)  # acompte : part du devis
+    facture_origine_id: Mapped[uuid.UUID | None] = mapped_column(  # avoir : la facture annulée
+        ForeignKey("factures.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    motif: Mapped[str | None] = mapped_column(String(300), nullable=True)  # avoir
+    # facture : acomptes déduits [{"numero", "date", "ttc_centimes"}] et reste à payer
+    acomptes_deduits: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    reste_a_payer_centimes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     statut: Mapped[str] = mapped_column(String(12), default="emise")  # emise | payee
     date_emission: Mapped[date] = mapped_column(Date)
     date_execution: Mapped[date] = mapped_column(Date)  # date de fin des travaux

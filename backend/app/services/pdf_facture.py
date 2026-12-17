@@ -25,9 +25,14 @@ def _jour(d: date) -> str:
     return d.strftime("%d/%m/%Y")
 
 
-def generer(facture, logo: bytes | None, detail: list[tuple[float, float, float]]) -> bytes:
-    """detail : TVA par taux [(taux, base HT, TVA)] en euros, calculée par l'API."""
+TITRES = {"acompte": "FACTURE D'ACOMPTE", "avoir": "AVOIR"}
+
+
+def generer(facture, logo: bytes | None, detail: list[tuple[float, float, float]], origine=None) -> bytes:
+    """detail : TVA par taux [(taux, base HT, TVA)] en euros, calculée par l'API ; origine : facture annulée (avoir)."""
     tampon = io.BytesIO()
+    genre = facture.type or "facture"
+    nom_document = {"acompte": "Facture d'acompte", "avoir": "Avoir"}.get(genre, "Facture")
     e = facture.emetteur
     franchise = bool(e.get("franchise_tva"))
     metier = profil(e.get("metier"))
@@ -45,12 +50,12 @@ def generer(facture, logo: bytes | None, detail: list[tuple[float, float, float]
         canvas.setFont("Helvetica", 7)
         canvas.setFillColor(DOUX)
         canvas.drawString(MARGE, 8 * mm, pied[:160])
-        canvas.drawRightString(A4[0] - MARGE, 8 * mm, f"Facture {facture.numero} · page {doc.page}")
+        canvas.drawRightString(A4[0] - MARGE, 8 * mm, f"{nom_document} {facture.numero} · page {doc.page}")
         canvas.restoreState()
 
     doc = SimpleDocTemplate(
         tampon, pagesize=A4, leftMargin=MARGE, rightMargin=MARGE, topMargin=14 * mm, bottomMargin=15 * mm,
-        title=f"Facture {facture.numero}", author=e.get("nom") or "", subject=facture.titre, creator="Dicto",
+        title=f"{nom_document} {facture.numero}", author=e.get("nom") or "", subject=facture.titre, creator="Dicto",
     )
     elements: list = []
 
@@ -71,11 +76,14 @@ def generer(facture, logo: bytes | None, detail: list[tuple[float, float, float]
     ]
     bloc_emetteur.append(p("<br/>".join(c for c in coordonnees if c)))
     bloc_titre = [
-        p("FACTURE", TITRE),
+        p(TITRES.get(genre, "FACTURE"), TITRE),
         p(f"<b>N° {texte(facture.numero)}</b>", DROITE),
         p(f"Date : {_jour(facture.date_emission)}", DROITE),
-        p(f"{'Travaux réalisés' if metier.dechets else 'Prestation réalisée'} le {_jour(facture.date_execution)}", DROITE),
     ]
+    if genre == "facture":
+        bloc_titre.append(p(f"{'Travaux réalisés' if metier.dechets else 'Prestation réalisée'} le {_jour(facture.date_execution)}", DROITE))
+    if genre == "avoir" and origine is not None:
+        bloc_titre.append(p(f"Annule la facture n° {texte(origine.numero)} du {_jour(origine.date_emission)}", DROITE))
     if facture.devis_numero:
         bloc_titre.append(p(f"Selon devis n° {texte(facture.devis_numero)}", DROITE))
     entete = Table([[bloc_emetteur, bloc_titre]], colWidths=[LARGEUR * 0.55, LARGEUR * 0.45])
@@ -100,6 +108,8 @@ def generer(facture, logo: bytes | None, detail: list[tuple[float, float, float]
     elements += [bloc_client, Spacer(1, 4 * mm)]
     elements.append(p(f"<b>Objet :</b> {texte(facture.titre)}"))
     elements.append(p("<b>Nature de l'opération :</b> prestation de services"))
+    if genre == "avoir" and facture.motif:
+        elements.append(p(f"<b>Motif de l'avoir :</b> {texte(facture.motif)}"))
     elements.append(Spacer(1, 3 * mm))
 
     # ---------- Lignes ----------
@@ -110,26 +120,35 @@ def generer(facture, logo: bytes | None, detail: list[tuple[float, float, float]
 
     # ---------- Totaux ----------
     en_plus = []
+    for a in facture.acomptes_deduits or []:
+        jour = a["date"][8:10] + "/" + a["date"][5:7] + "/" + a["date"][:4]
+        en_plus.append([p(f"Acompte n° {texte(a['numero'])} du {jour}"), p(montant(-a["ttc_centimes"] / 100), DROITE)])
+    if facture.acomptes_deduits:
+        en_plus.append([p("<b>Reste à payer</b>"), p(f"<b>{montant(facture.reste_a_payer_centimes / 100)}</b>", DROITE)])
     if facture.statut == "payee" and facture.date_paiement:
         en_plus.append([p(""), p(f"<b>Payée le {_jour(facture.date_paiement)}</b>", DROITE)])
+    libelle_ttc = {"avoir": "Total TTC de l'avoir", "acompte": "Acompte TTC à payer"}.get(
+        genre, "Total TTC" if facture.acomptes_deduits else "Total TTC à payer"
+    )
     elements += [KeepTogether(bloc_totaux(
         facture.total_ht_centimes / 100, detail, facture.total_ttc_centimes / 100, franchise, facture.mention_exoneration,
-        libelle_ttc="Total TTC à payer", lignes_en_plus=en_plus,
+        libelle_ttc=libelle_ttc, lignes_en_plus=en_plus,
     )), Spacer(1, 4 * mm)]
 
     # ---------- Paiement et mentions ----------
     texte_assurance = assurance(
         metier, e.get("assurance_nom"), e.get("assurance_coordonnees"), e.get("assurance_contrat"), e.get("assurance_zone")
     )
-    elements += [
-        p("Paiement", SECTION),
-        p(f"<b>Date d'échéance :</b> {_jour(facture.date_echeance)}"),
-        p("Pas d'escompte pour paiement anticipé."),
-        p("En cas de retard de paiement, des pénalités sont dues au taux d'intérêt appliqué par la Banque centrale "
-          "européenne à son opération de refinancement la plus récente, majoré de 10 points.", PETIT),
-        p("Client professionnel : indemnité forfaitaire pour frais de recouvrement de 40 € en cas de retard "
-          "(articles L. 441-10 et D. 441-5 du Code de commerce).", PETIT),
-    ]
+    if genre != "avoir":
+        elements += [
+            p("Paiement", SECTION),
+            p(f"<b>Date d'échéance :</b> {_jour(facture.date_echeance)}"),
+            p("Pas d'escompte pour paiement anticipé."),
+            p("En cas de retard de paiement, des pénalités sont dues au taux d'intérêt appliqué par la Banque centrale "
+              "européenne à son opération de refinancement la plus récente, majoré de 10 points.", PETIT),
+            p("Client professionnel : indemnité forfaitaire pour frais de recouvrement de 40 € en cas de retard "
+              "(articles L. 441-10 et D. 441-5 du Code de commerce).", PETIT),
+        ]
     if texte_assurance:
         elements += [Spacer(1, 2 * mm), p(texte_assurance, PETIT)]
 

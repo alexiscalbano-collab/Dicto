@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { BarreNavigation } from "@/components/BarreNavigation";
 import { Protege } from "@/components/Protege";
 import { Bouton, Champ, Erreur } from "@/components/ui";
-import { facturesApi, STATUTS_FACTURE, type Facture } from "@/lib/api";
+import { facturesApi, NOMS_FACTURE, STATUTS_FACTURE, type Facture } from "@/lib/api";
 import { ecrireNombre, euros } from "@/lib/devis";
 
 const date = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -58,7 +58,9 @@ function Fiche({ id }: { id: string }) {
         <Link href="/factures" aria-label="Retour aux factures" className="-ml-3 flex h-11 w-11 items-center justify-center text-xl">
           ←
         </Link>
-        <h1 className="flex-1 text-lg font-semibold">Facture {facture.numero}</h1>
+        <h1 className="flex-1 text-lg font-semibold">
+          {facture.type === "acompte" ? "Facture d'acompte" : NOMS_FACTURE[facture.type]} {facture.numero}
+        </h1>
         <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${s.style}`}>{s.libelle}</span>
       </header>
 
@@ -80,11 +82,31 @@ function Fiche({ id }: { id: string }) {
             </>
           )}
         </p>
-        <p className={facture.statut === "en_retard" ? "font-semibold text-red-700" : "text-texte-doux"}>
-          {facture.statut === "payee" && facture.date_paiement
-            ? `Payée le ${date(facture.date_paiement)}`
-            : `À régler avant le ${date(facture.date_echeance)}`}
-        </p>
+        {facture.origine && (
+          <p>
+            Annule la facture{" "}
+            <Link href={`/factures/${facture.origine.id}`} className="text-primaire underline">
+              {facture.origine.numero}
+            </Link>
+            {facture.motif ? ` · ${facture.motif}` : ""}
+          </p>
+        )}
+        {facture.annulee_par ? (
+          <p className="font-semibold">
+            Annulée par l&apos;avoir{" "}
+            <Link href={`/factures/${facture.annulee_par.id}`} className="text-primaire underline">
+              {facture.annulee_par.numero}
+            </Link>
+          </p>
+        ) : (
+          facture.type !== "avoir" && (
+            <p className={facture.statut === "en_retard" ? "font-semibold text-red-700" : "text-texte-doux"}>
+              {facture.statut === "payee" && facture.date_paiement
+                ? `Payée le ${date(facture.date_paiement)}`
+                : `${euros.format(facture.a_payer)} à régler avant le ${date(facture.date_echeance)}`}
+            </p>
+          )
+        )}
       </section>
 
       <section className="rounded-2xl border border-bordure bg-white">
@@ -125,6 +147,18 @@ function Fiche({ id }: { id: string }) {
             <dt>Total TTC</dt>
             <dd className="tabular-nums">{euros.format(facture.total_ttc)}</dd>
           </div>
+          {facture.acomptes_deduits.map((a) => (
+            <div key={a.numero} className="flex justify-between">
+              <dt>Acompte {a.numero}</dt>
+              <dd className="tabular-nums">{euros.format(-a.ttc)}</dd>
+            </div>
+          ))}
+          {facture.acomptes_deduits.length > 0 && (
+            <div className="flex justify-between text-base font-bold">
+              <dt>Reste à payer</dt>
+              <dd className="tabular-nums">{euros.format(facture.a_payer)}</dd>
+            </div>
+          )}
         </dl>
       </section>
 
@@ -137,18 +171,22 @@ function Fiche({ id }: { id: string }) {
       >
         Voir le PDF
       </a>
-      {facture.statut === "payee" ? (
-        <Bouton variante="secondaire" chargement={chargement} onClick={() => marquer(false)}>
-          Annuler « payée »
-        </Bouton>
-      ) : (
-        <Bouton chargement={chargement} onClick={() => marquer(true)}>
-          Marquer comme payée
-        </Bouton>
+      {facture.type !== "avoir" && !facture.annulee_par && (
+        facture.statut === "payee" ? (
+          <Bouton variante="secondaire" chargement={chargement} onClick={() => marquer(false)}>
+            Annuler « payée »
+          </Bouton>
+        ) : (
+          <Bouton chargement={chargement} onClick={() => marquer(true)}>
+            Marquer comme payée
+          </Bouton>
+        )
       )}
       <Envoi facture={facture} apresEnvoi={setFacture} />
+      {facture.type !== "avoir" && !facture.annulee_par && <Avoir facture={facture} />}
       <p className="text-xs text-texte-doux">
-        Une facture émise ne se modifie pas et ne se supprime pas. En cas d&apos;erreur, il faudra établir un avoir.
+        Une facture émise ne se modifie pas et ne se supprime pas. En cas d&apos;erreur, on l&apos;annule par un avoir, puis on
+        refait la facture depuis le devis.
       </p>
     </>
   );
@@ -220,5 +258,51 @@ function Envoi({ facture, apresEnvoi }: { facture: Facture; apresEnvoi: (f: Fact
         </form>
       )}
     </section>
+  );
+}
+
+function Avoir({ facture }: { facture: Facture }) {
+  const router = useRouter();
+  const [ouvert, setOuvert] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [chargement, setChargement] = useState(false);
+
+  async function creer(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const motif = String(new FormData(e.currentTarget).get("motif")).trim();
+    setErreur(null);
+    setChargement(true);
+    try {
+      const avoir = await facturesApi.avoir(facture.id, motif);
+      router.push(`/factures/${avoir.id}`);
+    } catch (err) {
+      setErreur(err instanceof Error ? err.message : "Erreur inconnue");
+      setChargement(false);
+    }
+  }
+
+  if (!ouvert)
+    return (
+      <button type="button" onClick={() => setOuvert(true)} className="min-h-11 self-center text-sm font-semibold text-red-700 underline">
+        Annuler par un avoir
+      </button>
+    );
+  return (
+    <form onSubmit={creer} className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4">
+      <p className="text-sm">
+        L&apos;avoir annule toute la facture {facture.numero} ({euros.format(facture.total_ttc)}). Elle restera visible, marquée
+        « Annulée ».
+      </p>
+      <Champ label="Motif" name="motif" required minLength={3} maxLength={300} placeholder="Ex. : erreur sur le montant" />
+      <Erreur message={erreur} />
+      <div className="flex gap-2">
+        <Bouton type="button" variante="secondaire" onClick={() => setOuvert(false)} className="flex-1">
+          Retour
+        </Bouton>
+        <Bouton type="submit" chargement={chargement} className="flex-1">
+          Créer l&apos;avoir
+        </Bouton>
+      </div>
+    </form>
   );
 }
