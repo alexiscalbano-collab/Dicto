@@ -15,7 +15,7 @@ const CHAMPS: (keyof ProfilEntreprise)[] = [
   "nom", "forme_juridique", "capital", "adresse", "code_postal", "ville", "telephone", "email_contact", "siret",
   "immatriculation", "tva_intracom", "franchise_tva", "assurance_nom", "assurance_coordonnees", "assurance_contrat",
   "assurance_zone", "mediateur_nom", "mediateur_site", "validite_jours", "devis_gratuit", "conditions_paiement", "gestion_dechets",
-  "delai_paiement_jours", "metier", "clients_particuliers",
+  "delai_paiement_jours", "metier", "clients_particuliers", "relances_auto",
 ];
 
 function versProfil(p: ProfilSortie): ProfilEntreprise {
@@ -192,6 +192,22 @@ function Formulaire() {
             className="h-5 w-5"
           />
           Je travaille aussi pour des particuliers
+        </label>
+        <label className="flex min-h-11 items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={profil.relances_auto}
+            onChange={(e) => changer({ relances_auto: e.target.checked })}
+            disabled={lectureSeule}
+            className="mt-0.5 h-5 w-5"
+          />
+          <span>
+            Relancer mes clients automatiquement par e-mail
+            <span className="block text-texte-doux">
+              Facture non payée : le lendemain de l&apos;échéance, puis tous les 7 jours (3 fois au plus). Devis sans réponse :
+              une fois, 7 jours après l&apos;envoi. Le client vous répond directement.
+            </span>
+          </span>
         </label>
       </Section>
 

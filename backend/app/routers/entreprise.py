@@ -25,6 +25,7 @@ PAR_DEFAUT = {
     "delai_paiement_jours": 30,
     "metier": "batiment",
     "clients_particuliers": True,
+    "relances_auto": False,
     "devis_gratuit": True,
     "franchise_tva": False,
     "gestion_dechets": "Les déchets du chantier sont triés et évacués par nos soins vers une déchetterie professionnelle agréée ; leur coût est compris dans le prix.",
@@ -102,6 +103,7 @@ class Profil(BaseModel):
     delai_paiement_jours: int = Field(default=30, ge=0, le=60)  # factures ; 60 jours au plus (Code de commerce)
     metier: Metier = "batiment"
     clients_particuliers: bool = True  # médiateur de la consommation et délai de rétractation
+    relances_auto: bool = False  # e-mail au client : facture en retard (3 fois), devis sans réponse (1 fois)
     devis_gratuit: bool = True
     conditions_paiement: str = Field(default="", max_length=300)
     gestion_dechets: str = Field(default="", max_length=400)

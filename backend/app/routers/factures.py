@@ -25,7 +25,7 @@ from app.routers.mes_devis import (
     COMPTES_DANS_LE_TOTAL, DetailTva, detail_tva, envois, problemes, taux_applique, taux_ligne, total_ligne, totaux,
 )
 from app.security import utilisateur_courant, verifier_appartenance
-from app.services import email, pdf_facture, stockage
+from app.services import email, pdf_facture, relances, stockage
 
 router = APIRouter(prefix="/factures", tags=["Factures"])
 
@@ -115,6 +115,8 @@ class FactureDetail(FactureResume):
     detail_tva: list[DetailTva]
     envoye_le: datetime | None
     envoye_a: str | None
+    relances: int  # relances de paiement envoyées au client
+    relance_le: datetime | None
     pourcentage: float | None
     motif: str | None
     origine: dict | None  # avoir : {"id", "numero"} de la facture annulée
@@ -182,7 +184,7 @@ def detail(f: Facture, db: Session) -> FactureDetail:
             for l in f.lignes
         ],
         total_ht=f.total_ht_centimes / 100, total_tva=f.total_tva_centimes / 100, detail_tva=detail_de(f),
-        envoye_le=f.envoye_le, envoye_a=f.envoye_a,
+        relances=f.relances or 0, relance_le=f.relance_le, envoye_le=f.envoye_le, envoye_a=f.envoye_a,
     )
 
 
@@ -464,4 +466,23 @@ def envoyer(facture_id: uuid.UUID, data: Envoi, user: Utilisateur = Depends(util
     envois.echec(cle)
     f.envoye_le, f.envoye_a = datetime.now(timezone.utc), str(data.email)
     db.commit()
+    return detail(f, db)
+
+
+@router.post("/{facture_id:uuid}/relancer", response_model=FactureDetail)
+def relancer(facture_id: uuid.UUID, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
+    """Relance de paiement tout de suite (même texte que la relance automatique, PDF joint)."""
+    f = _charger(db, facture_id, user)
+    if f.type == "avoir" or f.statut == "payee" or avoir_de(db, f) is not None or a_payer(f) <= 0:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Rien à relancer : la facture est payée ou annulée.")
+    if not (f.envoye_a or f.client_email):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Envoyez d'abord la facture au client par e-mail.")
+    cle = f"envoi:{user.entreprise_id}"
+    envois.verifier(cle)
+    try:
+        if not relances.relancer_facture(db, f, datetime.now(timezone.utc)):
+            raise HTTPException(status.HTTP_409_CONFLICT, "Une relance vient d'être envoyée.")
+    except email.EnvoiImpossible as err:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(err))
+    envois.echec(cle)
     return detail(f, db)

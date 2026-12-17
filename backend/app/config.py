@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://dicto:dicto@localhost:5432/dicto"
     jwt_secret: str = "change-moi"
     jwt_expire_minutes: int = 60
+    relances_actives: bool = True  # tâche de fond des relances automatiques (chaque entreprise choisit en plus)
     cookie_secure: bool = False  # True en prod (HTTPS obligatoire)
     frontend_url: str = "http://localhost:3000"
 

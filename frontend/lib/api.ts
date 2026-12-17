@@ -211,6 +211,8 @@ export type Facture = ResumeFacture & {
   detail_tva: DetailTva[];
   envoye_le: string | null;
   envoye_a: string | null;
+  relances: number;
+  relance_le: string | null;
   pourcentage: number | null;
   motif: string | null;
   origine: { id: string; numero: string } | null;
@@ -238,6 +240,7 @@ export const facturesApi = {
   urlPdf: (id: string) => `${API}/factures/${id}/pdf`,
   envoyer: (id: string, envoi: { email: string; message: string; copie: boolean }) =>
     api<Facture>(`/factures/${id}/envoyer`, { method: "POST", json: envoi }),
+  relancer: (id: string) => api<Facture>(`/factures/${id}/relancer`, { method: "POST" }),
 };
 
 export const STATUTS_FACTURE: Record<StatutFacture, { libelle: string; style: string }> = {
@@ -376,6 +379,7 @@ export type DevisEnregistre = ResumeDevis & {
   franchise_tva: boolean;
   envoye_le: string | null;
   envoye_a: string | null;
+  relance_le: string | null;
   lien_actif: boolean;
   signe_le: string | null;
   signe_par: string | null;
@@ -440,6 +444,7 @@ export type DevisPublic = {
   valable_jusqu_au: string;
   mention_accord: string;
   clients_particuliers: boolean;
+  relances_auto: boolean;
   statut: "en_attente" | "accepte" | "refuse";
   signe_le: string | null;
   signe_par: string | null;
@@ -488,6 +493,7 @@ export type ProfilEntreprise = {
   delai_paiement_jours: number;
   metier: Metier;
   clients_particuliers: boolean;
+  relances_auto: boolean;
   devis_gratuit: boolean;
   conditions_paiement: string;
   gestion_dechets: string;

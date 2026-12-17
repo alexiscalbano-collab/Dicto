@@ -200,6 +200,20 @@ function Envoi({ facture, apresEnvoi }: { facture: Facture; apresEnvoi: (f: Fact
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
+  const [relance, setRelance] = useState(false);
+  const [erreurRelance, setErreurRelance] = useState<string | null>(null);
+  async function relancer() {
+    setErreurRelance(null);
+    setRelance(true);
+    try {
+      apresEnvoi(await facturesApi.relancer(facture.id));
+    } catch (err) {
+      setErreurRelance(err instanceof Error ? err.message : "La relance a échoué.");
+    } finally {
+      setRelance(false);
+    }
+  }
+
   async function envoyer(e: React.FormEvent) {
     e.preventDefault();
     setErreur(null);
@@ -220,6 +234,17 @@ function Envoi({ facture, apresEnvoi }: { facture: Facture; apresEnvoi: (f: Fact
         <p className="text-sm text-texte-doux">
           Envoyée à {facture.envoye_a} le {date(facture.envoye_le)}.
         </p>
+      )}
+      {facture.relances > 0 && facture.relance_le && (
+        <p className="text-sm text-texte-doux">
+          Relancée {facture.relances} fois, la dernière le {date(facture.relance_le)}.
+        </p>
+      )}
+      <Erreur message={erreurRelance} />
+      {facture.envoye_le && facture.type !== "avoir" && !facture.annulee_par && facture.statut !== "payee" && (
+        <Bouton variante="secondaire" chargement={relance} onClick={relancer}>
+          Relancer le client maintenant
+        </Bouton>
       )}
       {!ouvert ? (
         <Bouton variante="secondaire" onClick={() => setOuvert(true)}>

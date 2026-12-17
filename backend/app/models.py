@@ -44,6 +44,7 @@ class Entreprise(Base):
     delai_paiement_jours: Mapped[int | None] = mapped_column(Integer, nullable=True)  # échéance des factures (30 par défaut)
     metier: Mapped[str | None] = mapped_column(String(20), nullable=True)  # batiment | comptabilite | juridique | autre (app/metiers.py)
     clients_particuliers: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # médiateur et rétractation
+    relances_auto: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # relancer factures et devis sans réponse
 
     utilisateurs: Mapped[list["Utilisateur"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
     documents: Mapped[list["Document"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
@@ -196,6 +197,7 @@ class Devis(Base):
     delai: Mapped[str | None] = mapped_column(String(200), nullable=True)  # « Début en mars, 3 jours de travaux »
     envoye_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     envoye_a: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    relance_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # une seule relance
     # Acceptation en ligne : lien secret (seule son empreinte est gardée) et preuve de l'acceptation
     lien_empreinte: Mapped[str | None] = mapped_column(String(64), nullable=True)
     lien_expire_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -296,6 +298,8 @@ class Facture(Base):
     emetteur: Mapped[dict] = mapped_column(JSON)  # informations de l'entreprise au jour de l'émission
     envoye_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     envoye_a: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    relances: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # relances de paiement envoyées
+    relance_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
 
     entreprise: Mapped[Entreprise] = relationship(back_populates="factures")

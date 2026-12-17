@@ -22,6 +22,7 @@ COLONNES_APRES_0001 = {
     ("utilisateurs", "conditions_acceptees_le"), ("utilisateurs", "conditions_version"),
     ("entreprises", "delai_paiement_jours"), ("entreprises", "metier"), ("entreprises", "clients_particuliers"),
     ("devis", "mention_exoneration"), ("lignes_devis", "taux_tva"),
+    ("entreprises", "relances_auto"), ("devis", "relance_le"), ("factures", "relances"), ("factures", "relance_le"),
     *(("devis", c) for c in ("lien_empreinte", "lien_expire_le", "signe_le", "signe_par", "signe_ip", "signe_appareil",
                              "refuse_le", "refus_motif")),
 }
@@ -43,7 +44,7 @@ def ajouter_colonnes_manquantes(engine: Engine) -> None:
     with engine.begin() as conn:
         # Une table créée ici l'est d'après les modèles actuels : on retire ce que les migrations suivantes ajouteront
         for table, colonne in sorted(COLONNES_APRES_0001):
-            if table not in avant:
+            if table not in avant and table not in TABLES_APRES_0001:
                 conn.execute(text(f"ALTER TABLE {table} DROP COLUMN {colonne}"))
     inspecteur = inspect(engine)
     with engine.begin() as conn:

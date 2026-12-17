@@ -129,6 +129,7 @@ class DevisDetail(DevisResume):
     franchise_tva: bool  # entreprise non assujettie : TVA à 0, mention de l'art. 293 B du CGI
     envoye_le: datetime | None
     envoye_a: str | None
+    relance_le: datetime | None  # relance automatique envoyée au client
     lien_actif: bool  # un lien d'acceptation en ligne est valable
     signe_le: datetime | None
     signe_par: str | None
@@ -216,7 +217,7 @@ def detail(d: Devis) -> DevisDetail:
         envoye_le=d.envoye_le, envoye_a=d.envoye_a, a_completer_avant_envoi=problemes(d),
         lien_actif=bool(d.lien_empreinte and d.lien_expire_le and not d.signe_le
                         and _utc(d.lien_expire_le) > datetime.now(timezone.utc)),
-        signe_le=d.signe_le, signe_par=d.signe_par, refuse_le=d.refuse_le, refus_motif=d.refus_motif,
+        relance_le=d.relance_le, signe_le=d.signe_le, signe_par=d.signe_par, refuse_le=d.refuse_le, refus_motif=d.refus_motif,
         lignes=lignes, suggestions=[Suggestion(**s) for s in (d.suggestions or [])],
     )
 

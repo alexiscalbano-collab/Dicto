@@ -671,6 +671,7 @@ function PdfEtEnvoi({ devis, modifie, apresEnvoi }: { devis: DevisEnregistre; mo
       {devis.envoye_le && !succes && (
         <p className="text-sm text-texte-doux">
           Envoyé à {devis.envoye_a} le {new Date(devis.envoye_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.
+          {devis.relance_le && ` Relancé le ${new Date(devis.relance_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`}
         </p>
       )}
       {succes && (

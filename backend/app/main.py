@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
@@ -9,10 +10,10 @@ from sqlalchemy.orm import Session
 
 from app import models  # noqa: F401  (enregistre les tables)
 from app.config import settings, verifier_production
-from app.db import engine, get_db
+from app.db import SessionLocal, engine, get_db
 from app.migrations import mettre_a_jour_schema
 from app.routers import acceptation, assistant, auth, compte, devis, documents, entreprise, equipe, factures, mes_devis, sso
-from app.services import alertes
+from app.services import alertes, relances
 
 
 @asynccontextmanager
@@ -22,7 +23,10 @@ async def lifespan(app: FastAPI):
         raise RuntimeError("Configuration de production incomplète :\n- " + "\n- ".join(erreurs))
     # Applique les migrations Alembic en attente (dossier migrations/)
     mettre_a_jour_schema(engine)
+    tache = asyncio.create_task(relances.boucle(SessionLocal)) if settings.relances_actives else None
     yield
+    if tache:
+        tache.cancel()
 
 
 # En production, la documentation interactive de l'API n'est pas publiée
