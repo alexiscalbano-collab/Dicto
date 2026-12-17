@@ -14,6 +14,7 @@ const CHAMPS: (keyof ProfilEntreprise)[] = [
   "nom", "forme_juridique", "capital", "adresse", "code_postal", "ville", "telephone", "email_contact", "siret",
   "immatriculation", "tva_intracom", "franchise_tva", "assurance_nom", "assurance_coordonnees", "assurance_contrat",
   "assurance_zone", "mediateur_nom", "mediateur_site", "validite_jours", "devis_gratuit", "conditions_paiement", "gestion_dechets",
+  "delai_paiement_jours",
 ];
 
 function versProfil(p: ProfilSortie): ProfilEntreprise {
@@ -98,7 +99,7 @@ function Formulaire() {
     setErreur(null);
     setEnregistrement(true);
     try {
-      charger(await entrepriseApi.modifier({ ...profil!, email_contact: profil!.email_contact || null, validite_jours: Number(profil!.validite_jours) || 30 }));
+      charger(await entrepriseApi.modifier({ ...profil!, email_contact: profil!.email_contact || null, validite_jours: Number(profil!.validite_jours) || 30, delai_paiement_jours: Number(profil!.delai_paiement_jours) || 0 }));
       setMessage("Informations enregistrées.");
     } catch (err) {
       setErreur(err instanceof Error ? err.message : "L'enregistrement a échoué.");
@@ -212,6 +213,7 @@ function Formulaire() {
           Devis gratuit
         </label>
         <ZoneTexte label="Conditions de paiement" valeur={profil.conditions_paiement} changer={(v) => changer({ conditions_paiement: v })} max={300} lectureSeule={lectureSeule} />
+        <Champ label="Délai de paiement des factures (jours)" {...texte("delai_paiement_jours")} inputMode="numeric" maxLength={2} aide="60 jours au plus. 0 = paiement à réception." />
         <ZoneTexte label="Gestion des déchets du chantier" valeur={profil.gestion_dechets} changer={(v) => changer({ gestion_dechets: v })} max={400} lectureSeule={lectureSeule} />
       </Section>
 

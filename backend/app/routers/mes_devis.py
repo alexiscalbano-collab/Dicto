@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import Devis, Document, Entreprise, LigneDevis, Utilisateur
+from app.models import Devis, Document, Entreprise, Facture, LigneDevis, Utilisateur
 from app.routers.entreprise import champs_manquants, valeur
 from app.security import LimiteurTentatives, utilisateur_courant, verifier_appartenance
 from app.services import email, pdf_devis, stockage
@@ -308,6 +308,8 @@ def modifier(devis_id: uuid.UUID, data: Modification, user: Utilisateur = Depend
 @router.delete("/{devis_id:uuid}", status_code=status.HTTP_204_NO_CONTENT)
 def supprimer(devis_id: uuid.UUID, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
     d = _charger(db, devis_id, user)
+    if db.scalar(select(Facture.id).where(Facture.devis_id == d.id)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ce devis a été facturé : il est conservé avec sa facture.")
     db.delete(d)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -8,7 +8,7 @@ import { BarreNavigation } from "@/components/BarreNavigation";
 import { PassageSurligne } from "@/components/PassageSurligne";
 import { Protege } from "@/components/Protege";
 import { Bouton, Champ, Erreur } from "@/components/ui";
-import { devisApi, type DevisEnregistre, type LigneEnregistree, type StatutDevis, type StatutLigne } from "@/lib/api";
+import { devisApi, facturesApi, type DevisEnregistre, type ResumeFacture, type LigneEnregistree, type StatutDevis, type StatutLigne } from "@/lib/api";
 import {
   BADGES_LIGNE,
   COMPTES_DANS_LE_TOTAL,
@@ -356,6 +356,8 @@ function Editeur({ id }: { id: string }) {
         setReference(JSON.stringify(e));
       }} />
 
+      <Facturation devis={devis} modifie={modifie} />
+
       {devis.dictee && (
         <details className="rounded-2xl border border-bordure bg-white p-4 text-sm">
           <summary className="cursor-pointer font-semibold">Ce que vous avez dicté</summary>
@@ -623,6 +625,88 @@ function PdfEtEnvoi({ devis, modifie, apresEnvoi }: { devis: DevisEnregistre; mo
             </Bouton>
             <Bouton type="submit" chargement={envoi} className="flex-1">
               Envoyer le PDF
+            </Bouton>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
+function Facturation({ devis, modifie }: { devis: DevisEnregistre; modifie: boolean }) {
+  const router = useRouter();
+  const [facture, setFacture] = useState<ResumeFacture | null | undefined>(undefined);
+  const [ouvert, setOuvert] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [chargement, setChargement] = useState(false);
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const pret = devis.a_completer_avant_envoi.length === 0;
+
+  useEffect(() => {
+    let actif = true;
+    facturesApi.duDevis(devis.id).then(
+      (f) => actif && setFacture(f),
+      () => actif && setFacture(null),
+    );
+    return () => {
+      actif = false;
+    };
+  }, [devis.id]);
+
+  async function emettre(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setErreur(null);
+    setChargement(true);
+    try {
+      const creee = await facturesApi.emettre(devis.id, {
+        date_execution: String(f.get("date_execution")),
+        client_siren: String(f.get("client_siren")),
+      });
+      router.push(`/factures/${creee.id}`);
+    } catch (err) {
+      setErreur(err instanceof Error ? err.message : "Erreur inconnue");
+      setChargement(false);
+    }
+  }
+
+  if (facture === undefined) return null;
+  return (
+    <section aria-labelledby="titre-facture" className="flex flex-col gap-3 rounded-2xl border border-bordure bg-white p-4">
+      <h2 id="titre-facture" className="font-semibold">
+        Facture
+      </h2>
+      {facture ? (
+        <Link href={`/factures/${facture.id}`} className="flex min-h-12 items-center justify-center rounded-xl border border-slate-300 font-semibold hover:bg-slate-50">
+          Voir la facture {facture.numero}
+        </Link>
+      ) : !ouvert ? (
+        <>
+          {!pret && <p className="text-sm text-texte-doux">Complétez d&apos;abord le devis (voir ci-dessus).</p>}
+          <Bouton variante="secondaire" onClick={() => setOuvert(true)} disabled={!pret || modifie} className="min-h-12">
+            Créer la facture
+          </Bouton>
+        </>
+      ) : (
+        <form onSubmit={emettre} className="flex flex-col gap-3">
+          <Champ label="Date de fin des travaux" name="date_execution" type="date" required defaultValue={aujourdhui} max={aujourdhui} />
+          <Champ
+            label="SIREN du client (s'il est professionnel)"
+            name="client_siren"
+            inputMode="numeric"
+            maxLength={17}
+            aide="Laissez vide pour un particulier."
+          />
+          <p className="text-sm text-texte-doux">
+            La facture reprend les lignes et les montants du devis. Une fois créée, elle ne peut plus être modifiée.
+          </p>
+          <Erreur message={erreur} />
+          <div className="flex gap-2">
+            <Bouton type="button" variante="secondaire" onClick={() => setOuvert(false)} className="flex-1">
+              Annuler
+            </Bouton>
+            <Bouton type="submit" chargement={chargement} className="flex-1">
+              Créer la facture
             </Bouton>
           </div>
         </form>

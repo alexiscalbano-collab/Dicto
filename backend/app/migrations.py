@@ -17,8 +17,11 @@ VERSION_INITIALE = "0001"
 # Ce qui a été ajouté par les migrations après 0001. La reprise d'une base d'avant Alembic doit
 # s'arrêter au schéma de 0001 : les migrations suivantes ajoutent ensuite le reste.
 # À compléter quand une migration crée une table ou ajoute une colonne.
-TABLES_APRES_0001 = {"identites_externes"}
-COLONNES_APRES_0001 = {("utilisateurs", "conditions_acceptees_le"), ("utilisateurs", "conditions_version")}
+TABLES_APRES_0001 = {"identites_externes", "factures"}
+COLONNES_APRES_0001 = {
+    ("utilisateurs", "conditions_acceptees_le"), ("utilisateurs", "conditions_version"),
+    ("entreprises", "delai_paiement_jours"),
+}
 
 
 def _config(connexion) -> Config:
@@ -31,7 +34,14 @@ def ajouter_colonnes_manquantes(engine: Engine) -> None:
     """Ancienne méthode, gardée uniquement pour reprendre les bases d'avant Alembic :
     crée les tables absentes et ajoute les colonnes facultatives manquantes, jusqu'au schéma de 0001."""
     tables = [t for t in Base.metadata.sorted_tables if t.name not in TABLES_APRES_0001]
+    avant = set(inspect(engine).get_table_names())
     Base.metadata.create_all(engine, tables=tables)
+    inspecteur = inspect(engine)
+    with engine.begin() as conn:
+        # Une table créée ici l'est d'après les modèles actuels : on retire ce que les migrations suivantes ajouteront
+        for table, colonne in sorted(COLONNES_APRES_0001):
+            if table not in avant:
+                conn.execute(text(f"ALTER TABLE {table} DROP COLUMN {colonne}"))
     inspecteur = inspect(engine)
     with engine.begin() as conn:
         for table in tables:

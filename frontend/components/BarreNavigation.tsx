@@ -53,7 +53,8 @@ export function BarreNavigation() {
     <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-10 border-t border-bordure bg-white">
       <ul className="mx-auto flex max-w-md justify-around pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2">
         {liens.map((l) => {
-          const courant = l.href === "/" ? actif === "/" : actif.startsWith(l.href);
+          const courant =
+            l.href === "/" ? actif === "/" : actif.startsWith(l.href) || (l.href === "/devis" && actif.startsWith("/factures"));
           return (
             <li key={l.href}>
               <Link

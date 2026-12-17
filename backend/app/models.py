@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -41,10 +41,12 @@ class Entreprise(Base):
     conditions_paiement: Mapped[str | None] = mapped_column(String(300), nullable=True)
     gestion_dechets: Mapped[str | None] = mapped_column(String(400), nullable=True)
     logo: Mapped[str | None] = mapped_column(String(300), nullable=True)  # chemin relatif au dossier de stockage
+    delai_paiement_jours: Mapped[int | None] = mapped_column(Integer, nullable=True)  # échéance des factures (30 par défaut)
 
     utilisateurs: Mapped[list["Utilisateur"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
     documents: Mapped[list["Document"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
     devis: Mapped[list["Devis"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
+    factures: Mapped[list["Facture"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
 
 
 class Utilisateur(Base):
@@ -230,3 +232,43 @@ class LigneDevis(Base):
     source_extrait: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     devis: Mapped[Devis] = relationship(back_populates="lignes")
+
+
+class Facture(Base):
+    """Facture émise à partir d'un devis. Une facture émise ne se modifie ni ne se supprime (obligation légale) :
+    tout ce qu'elle affiche est figé à l'émission (lignes, totaux, informations de l'entreprise et du client).
+
+    Numérotation continue par entreprise et par année : F-2026-0001, F-2026-0002…
+    """
+
+    __tablename__ = "factures"
+    __table_args__ = (UniqueConstraint("entreprise_id", "numero"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    entreprise_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("entreprises.id", ondelete="CASCADE"), index=True)
+    devis_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("devis.id", ondelete="SET NULL"), nullable=True, unique=True
+    )
+    numero: Mapped[str] = mapped_column(String(20))
+    statut: Mapped[str] = mapped_column(String(12), default="emise")  # emise | payee
+    date_emission: Mapped[date] = mapped_column(Date)
+    date_execution: Mapped[date] = mapped_column(Date)  # date de fin des travaux
+    date_echeance: Mapped[date] = mapped_column(Date)
+    date_paiement: Mapped[date | None] = mapped_column(Date, nullable=True)
+    devis_numero: Mapped[str] = mapped_column(String(20), default="")
+    titre: Mapped[str] = mapped_column(String(120))
+    client_nom: Mapped[str] = mapped_column(String(120))
+    client_adresse: Mapped[str] = mapped_column(String(200), default="")
+    client_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    client_siren: Mapped[str | None] = mapped_column(String(14), nullable=True)  # client professionnel
+    taux_tva: Mapped[float] = mapped_column(Float)  # 0 en franchise
+    lignes: Mapped[list] = mapped_column(JSON)  # [{"libelle", "quantite", "unite", "prix_unitaire_centimes", "total_centimes"}]
+    total_ht_centimes: Mapped[int] = mapped_column(Integer)
+    total_tva_centimes: Mapped[int] = mapped_column(Integer)
+    total_ttc_centimes: Mapped[int] = mapped_column(Integer)
+    emetteur: Mapped[dict] = mapped_column(JSON)  # informations de l'entreprise au jour de l'émission
+    envoye_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    envoye_a: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
+
+    entreprise: Mapped[Entreprise] = relationship(back_populates="factures")

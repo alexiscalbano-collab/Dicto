@@ -205,6 +205,18 @@ ollama pull qwen2.5:7b
 
 Le modèle fait environ 4,7 Go. `GET /devis/generation/etat` dit si le moteur est prêt, et sinon quoi faire.
 
+## Factures
+
+Depuis un devis prêt, « Créer la facture » (`POST /factures/depuis-devis/{id}`) :
+
+- numérotation continue par année (`F-2026-0001`), une seule facture par devis, et le devis passe « accepté » ;
+- tout est **figé à l'émission** (lignes, totaux, informations de l'entreprise et du client) : modifier ensuite le devis ou « Mon entreprise » ne change pas la facture ;
+- pas de modification ni de suppression possible (une correction passera par un avoir), et un devis facturé ne se supprime plus ;
+- PDF avec les mentions obligatoires : date des travaux, SIREN du client professionnel, nature de l'opération, échéance (`delai_paiement_jours`, 30 jours par défaut), escompte, pénalités de retard, indemnité de 40 €, assurance décennale ;
+- suivi : à payer, payée, en retard ; envoi par e-mail ; incluses dans l'export RGPD.
+
+La facture électronique (obligatoire pour les factures entre entreprises en France, réception depuis septembre 2026, émission pour les petites entreprises en septembre 2027) passe par une plateforme agréée : à brancher plus tard.
+
 ## Recherche dans les documents (RAG)
 
 1. **Découpage** (`services/decoupage.py`) : passages d'environ 600 caractères, et de 8 lignes au plus pour les listes (catalogues, tableaux), avec leur contexte (document, page ou feuille). L'en-tête d'un tableau est répété dans chaque passage pour qu'il se comprenne seul.
@@ -361,6 +373,10 @@ docker compose -f docker-compose.prod.yml up -d --build
 - [x] Devis enregistrés, modifiables, avec totaux recalculés
 - [x] PDF conforme et envoi par e-mail
 - [x] Assistant sur les documents (réponses sourcées, montants vérifiés)
+- [x] Factures depuis les devis (numérotation continue, mentions obligatoires, suivi des paiements)
 - [x] Application installable (PWA)
-- [x] Mise en ligne (Docker, https, sauvegardes)
-- [ ] Tests avec des artisans, abonnements
+- [x] Préparation de la mise en ligne (Docker, https, sauvegardes, alertes)
+- [ ] Mise en ligne sur un serveur (OVH)
+- [ ] Tests avec des artisans
+- [ ] Abonnements (Stripe)
+- [ ] Avoirs et facture électronique

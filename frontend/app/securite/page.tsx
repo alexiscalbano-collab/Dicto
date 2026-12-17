@@ -600,7 +600,7 @@ function MesDonnees({ moi }: { moi: Moi }) {
         <form onSubmit={supprimer} className="flex flex-col gap-4 rounded-xl border border-red-200 bg-red-50 p-4">
           <p className="text-sm text-red-900">
             {moi.role === "patron"
-              ? "Toute l'entreprise sera supprimée : comptes, documents et devis. C'est définitif."
+              ? "Toute l'entreprise sera supprimée : comptes, documents, devis et factures. C'est définitif. Téléchargez d'abord vos factures : la loi vous impose de les garder 10 ans."
               : "Votre compte sera supprimé définitivement."}
           </p>
           <Erreur message={erreur} />

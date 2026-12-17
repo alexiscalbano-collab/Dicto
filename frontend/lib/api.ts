@@ -154,6 +154,54 @@ export const MESSAGES_SSO: Record<string, string> = {
   deja_lie: "Ce compte est déjà lié à un autre compte Dicto, ou un compte du même type est déjà lié.",
 };
 
+// ---------- Factures ----------
+
+export type StatutFacture = "emise" | "payee" | "en_retard";
+export type ResumeFacture = {
+  id: string;
+  numero: string;
+  statut: StatutFacture;
+  titre: string;
+  client: string;
+  total_ttc: number;
+  date_emission: string;
+  date_echeance: string;
+  date_paiement: string | null;
+};
+export type Facture = ResumeFacture & {
+  devis_id: string | null;
+  devis_numero: string;
+  date_execution: string;
+  adresse: string;
+  client_email: string | null;
+  client_siren: string | null;
+  taux_tva: number;
+  franchise_tva: boolean;
+  lignes: { libelle: string; quantite: number; unite: string; prix_unitaire: number; total_ht: number }[];
+  total_ht: number;
+  total_tva: number;
+  envoye_le: string | null;
+  envoye_a: string | null;
+};
+
+export const facturesApi = {
+  lister: () => api<ResumeFacture[]>("/factures"),
+  lire: (id: string) => api<Facture>(`/factures/${id}`),
+  duDevis: (devisId: string) => api<ResumeFacture | null>(`/factures/de-devis/${devisId}`),
+  emettre: (devisId: string, donnees: { date_execution: string; client_siren: string }) =>
+    api<Facture>(`/factures/depuis-devis/${devisId}`, { method: "POST", json: donnees }),
+  paiement: (id: string, payee: boolean) => api<Facture>(`/factures/${id}/paiement`, { method: "POST", json: { payee } }),
+  urlPdf: (id: string) => `${API}/factures/${id}/pdf`,
+  envoyer: (id: string, envoi: { email: string; message: string; copie: boolean }) =>
+    api<Facture>(`/factures/${id}/envoyer`, { method: "POST", json: envoi }),
+};
+
+export const STATUTS_FACTURE: Record<StatutFacture, { libelle: string; style: string }> = {
+  emise: { libelle: "À payer", style: "bg-blue-100 text-blue-900" },
+  payee: { libelle: "Payée", style: "bg-green-100 text-green-800" },
+  en_retard: { libelle: "En retard", style: "bg-red-100 text-red-800" },
+};
+
 // ---------- Documents ----------
 
 export type Categorie = "tarifs" | "ancien_devis" | "legal" | "autre";
@@ -334,6 +382,7 @@ export type ProfilEntreprise = {
   mediateur_nom: string;
   mediateur_site: string;
   validite_jours: number;
+  delai_paiement_jours: number;
   devis_gratuit: boolean;
   conditions_paiement: string;
   gestion_dechets: string;

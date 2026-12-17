@@ -21,6 +21,7 @@ LOGO_COTE_MAX = 800  # pixels
 PAR_DEFAUT = {
     "assurance_zone": "France métropolitaine",
     "validite_jours": 30,
+    "delai_paiement_jours": 30,
     "devis_gratuit": True,
     "franchise_tva": False,
     "conditions_paiement": "Acompte de 30 % à la signature, solde à la fin des travaux. Paiement par virement ou chèque.",
@@ -85,6 +86,7 @@ class Profil(BaseModel):
     mediateur_nom: str = Field(default="", max_length=120)
     mediateur_site: str = Field(default="", max_length=200)
     validite_jours: int = Field(default=30, ge=1, le=365)
+    delai_paiement_jours: int = Field(default=30, ge=0, le=60)  # factures ; 60 jours au plus (Code de commerce)
     devis_gratuit: bool = True
     conditions_paiement: str = Field(default="", max_length=300)
     gestion_dechets: str = Field(default="", max_length=400)

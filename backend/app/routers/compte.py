@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app import security
 from app.db import get_db
 from app.models import Utilisateur
-from app.routers import mes_devis
+from app.routers import factures, mes_devis
 from app.services import stockage
 
 router = APIRouter(prefix="/compte", tags=["Données personnelles"])
@@ -21,7 +21,7 @@ CHAMPS_ENTREPRISE = (
     "forme_juridique", "capital", "adresse", "code_postal", "ville", "telephone", "email_contact",
     "siret", "immatriculation", "tva_intracom", "franchise_tva", "assurance_nom", "assurance_coordonnees",
     "assurance_contrat", "assurance_zone", "mediateur_nom", "mediateur_site", "validite_jours",
-    "devis_gratuit", "conditions_paiement", "gestion_dechets",
+    "devis_gratuit", "conditions_paiement", "gestion_dechets", "delai_paiement_jours",
 )
 DATES_DEVIS = ("created_at", "updated_at", "envoye_le")
 
@@ -70,6 +70,7 @@ def exporter(user: Utilisateur = Depends(security.utilisateur_courant)):
         d for d in user.entreprise.documents if user.role == "patron" or d.ajoute_par_id == user.id
     ]
     devis = [d for d in user.entreprise.devis if user.role == "patron" or d.auteur_id == user.id]
+    factures_ = user.entreprise.factures if user.role == "patron" else []
     return {
         "exporte_le": datetime.now(timezone.utc).isoformat(),
         "entreprise": {
@@ -84,6 +85,7 @@ def exporter(user: Utilisateur = Depends(security.utilisateur_courant)):
             for d in documents
         ],
         "devis": [_devis(d) for d in devis],
+        "factures": [factures.detail(f).model_dump(mode="json") for f in factures_],
     }
 
 

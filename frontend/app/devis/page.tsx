@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { BarreNavigation } from "@/components/BarreNavigation";
+import { OngletsDevis } from "@/components/OngletsDevis";
 import { ListeDevis } from "@/components/ListeDevis";
 import { Protege } from "@/components/Protege";
 
@@ -21,6 +22,7 @@ export default function MesDevis() {
                 + Nouveau
               </Link>
             </header>
+            <OngletsDevis actif="devis" />
             <ListeDevis
               limite={200}
               vide={
