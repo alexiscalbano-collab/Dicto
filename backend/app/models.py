@@ -196,6 +196,15 @@ class Devis(Base):
     delai: Mapped[str | None] = mapped_column(String(200), nullable=True)  # « Début en mars, 3 jours de travaux »
     envoye_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     envoye_a: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    # Acceptation en ligne : lien secret (seule son empreinte est gardée) et preuve de l'acceptation
+    lien_empreinte: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    lien_expire_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    signe_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    signe_par: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    signe_ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    signe_appareil: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    refuse_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    refus_motif: Mapped[str | None] = mapped_column(String(500), nullable=True)
     dictee: Mapped[str] = mapped_column(Text, default="")  # ce que le professionnel a dit, pour mémoire
     taux_tva: Mapped[float] = mapped_column(Float, default=10.0)  # taux par défaut des lignes : 0 | 2.1 | 5.5 | 10 | 20
     # Obligatoire dès qu'une ligne est à 0 % sans franchise : « Exonération de TVA, article 261-4-4° du CGI »…

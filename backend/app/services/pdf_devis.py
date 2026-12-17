@@ -10,6 +10,7 @@ Avec une clientèle de particuliers : médiateur de la consommation et délai de
 import io
 from datetime import datetime, timedelta, timezone
 from xml.sax.saxutils import escape
+from zoneinfo import ZoneInfo
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_RIGHT
@@ -19,6 +20,8 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.metiers import profil
+
+PARIS = ZoneInfo("Europe/Paris")
 
 ENCRE = colors.HexColor("#0f172a")
 DOUX = colors.HexColor("#475569")
@@ -283,6 +286,10 @@ def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, 
     case = Table(
         [[
             [p("<b>Bon pour accord du client</b>"),
+             p(f"Accepté en ligne le {devis.signe_le.astimezone(PARIS).strftime('%d/%m/%Y à %H:%M')} par "
+               f"<b>{texte(devis.signe_par)}</b>, avec la mention « {metier.mention_accord} » "
+               f"(signature électronique simple ; adresse IP {texte(devis.signe_ip)}).", PETIT)
+             if getattr(devis, "signe_le", None) else
              p(f"Mention manuscrite « {metier.mention_accord} », date et signature :", PETIT)],
             [p(f"<b>Pour {texte(denomination(entreprise.nom, entreprise.forme_juridique))}</b>"), p("Date et signature :", PETIT)],
         ]],

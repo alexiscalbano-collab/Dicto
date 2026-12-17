@@ -129,6 +129,11 @@ class DevisDetail(DevisResume):
     franchise_tva: bool  # entreprise non assujettie : TVA à 0, mention de l'art. 293 B du CGI
     envoye_le: datetime | None
     envoye_a: str | None
+    lien_actif: bool  # un lien d'acceptation en ligne est valable
+    signe_le: datetime | None
+    signe_par: str | None
+    refuse_le: datetime | None
+    refus_motif: str | None
     a_completer_avant_envoi: list[str]  # vide quand le PDF peut partir
     lignes: list[LigneSortie]
     suggestions: list[Suggestion]
@@ -209,8 +214,15 @@ def detail(d: Devis) -> DevisDetail:
         dictee=d.dictee, taux_tva=d.taux_tva, mention_exoneration=d.mention_exoneration or "",
         franchise_tva=bool(d.entreprise.franchise_tva),
         envoye_le=d.envoye_le, envoye_a=d.envoye_a, a_completer_avant_envoi=problemes(d),
+        lien_actif=bool(d.lien_empreinte and d.lien_expire_le and not d.signe_le
+                        and _utc(d.lien_expire_le) > datetime.now(timezone.utc)),
+        signe_le=d.signe_le, signe_par=d.signe_par, refuse_le=d.refuse_le, refus_motif=d.refus_motif,
         lignes=lignes, suggestions=[Suggestion(**s) for s in (d.suggestions or [])],
     )
+
+
+def _utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
 def problemes(d: Devis) -> list[str]:
@@ -295,6 +307,10 @@ def _prochain_numero(db: Session, entreprise_id: uuid.UUID) -> str:
     return f"{prefixe}{suivant:03d}"
 
 
+def _sans_ids(contenu: dict) -> dict:
+    return {**contenu, "lignes": [{k: v for k, v in l.items() if k != "id"} for l in contenu["lignes"]]}
+
+
 def _charger(db: Session, devis_id: uuid.UUID, user: Utilisateur) -> Devis:
     d = db.get(Devis, devis_id)
     verifier_appartenance(d, user)
@@ -342,7 +358,15 @@ def lire(devis_id: uuid.UUID, user: Utilisateur = Depends(utilisateur_courant), 
 def modifier(devis_id: uuid.UUID, data: Modification, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
     """Remplace l'en-tête et toutes les lignes (le navigateur envoie le devis complet)."""
     d = _charger(db, devis_id, user)
+    if d.signe_le:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ce devis a été accepté en ligne par le client : il ne se modifie plus. "
+                                                      "Faites un nouveau devis si besoin.")
+    avant = detail(d).model_dump(include={"titre", "client", "adresse", "delai", "taux_tva", "lignes", "mention_exoneration"})
     _appliquer(d, data, db, user)
+    db.flush()
+    apres = detail(d).model_dump(include={"titre", "client", "adresse", "delai", "taux_tva", "lignes", "mention_exoneration"})
+    if _sans_ids(avant) != _sans_ids(apres):
+        d.lien_empreinte = d.lien_expire_le = None  # le client ne doit pas accepter une version qu'il n'a pas reçue
     d.statut = data.statut
     d.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -410,12 +434,18 @@ def envoyer(devis_id: uuid.UUID, data: Envoi, user: Utilisateur = Depends(utilis
     e = d.entreprise
     repondre_a = e.email_contact or user.email
     nom = " ".join(e.nom.split())  # pas de retour à la ligne dans un en-tête d'e-mail
+    from app.routers.acceptation import creer_lien  # import ici : acceptation importe ce module
+
+    lien = creer_lien(d) if d.statut != "accepte" and not d.signe_le else None  # déjà accepté : pas de lien
+    en_ligne = f"Pour l'accepter en ligne, en un clic :\n{lien.url}\n\nOu renvoyez-le" if lien else "Pour l'accepter, renvoyez-le"
     corps = data.message.strip() or (
         f"Bonjour,\n\nVeuillez trouver ci-joint notre devis {d.numero} pour : {d.titre}.\n"
         f"Montant : {pdf_devis.montant(totaux(d).total_ttc).replace(chr(160), ' ')} TTC.\n\n"
-        f"Pour l'accepter, renvoyez-le signé avec la mention « {profil(valeur(e, 'metier')).mention_accord} ».\n\n"
+        f"{en_ligne} signé avec la mention « {profil(valeur(e, 'metier')).mention_accord} ».\n\n"
         f"Cordialement,\n{nom}"
     )
+    if lien and data.message.strip():
+        corps += f"\n\nAccepter le devis en ligne : {lien.url}"
     piece = (_nom_fichier(d), _pdf(d), "application/pdf")
     try:
         email.envoyer(str(data.email), f"Devis {d.numero} – {nom}", corps, pieces_jointes=[piece], repondre_a=repondre_a)

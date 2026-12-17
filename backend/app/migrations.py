@@ -22,6 +22,8 @@ COLONNES_APRES_0001 = {
     ("utilisateurs", "conditions_acceptees_le"), ("utilisateurs", "conditions_version"),
     ("entreprises", "delai_paiement_jours"), ("entreprises", "metier"), ("entreprises", "clients_particuliers"),
     ("devis", "mention_exoneration"), ("lignes_devis", "taux_tva"),
+    *(("devis", c) for c in ("lien_empreinte", "lien_expire_le", "signe_le", "signe_par", "signe_ip", "signe_appareil",
+                             "refuse_le", "refus_motif")),
 }
 
 

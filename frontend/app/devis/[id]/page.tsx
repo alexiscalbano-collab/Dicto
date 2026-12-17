@@ -605,6 +605,27 @@ function PdfEtEnvoi({ devis, modifie, apresEnvoi }: { devis: DevisEnregistre; mo
     setEmail(devis.client_email ?? "");
   }
 
+  const [copieLien, setCopieLien] = useState(false);
+  async function copierLien() {
+    setErreur(null);
+    setSucces(null);
+    setCopieLien(true);
+    try {
+      const { url } = await devisApi.lien(devis.id);
+      try {
+        await navigator.clipboard.writeText(url);
+        setSucces("Lien copié. Collez-le dans un SMS ou un message au client.");
+      } catch {
+        window.prompt("Copiez ce lien pour le client :", url);
+      }
+      apresEnvoi(await devisApi.lire(devis.id));
+    } catch (err) {
+      setErreur(err instanceof Error ? err.message : "Lien impossible.");
+    } finally {
+      setCopieLien(false);
+    }
+  }
+
   async function envoyer(e: React.FormEvent) {
     e.preventDefault();
     setErreur(null);
@@ -657,6 +678,19 @@ function PdfEtEnvoi({ devis, modifie, apresEnvoi }: { devis: DevisEnregistre; mo
           {succes}
         </p>
       )}
+      {!ouvert && <Erreur message={erreur} />}
+      {devis.signe_le && (
+        <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-900">
+          <strong>Accepté en ligne</strong> par {devis.signe_par} le{" "}
+          {new Date(devis.signe_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}.
+          Le devis ne se modifie plus.
+        </p>
+      )}
+      {devis.refuse_le && !devis.signe_le && (
+        <p className="rounded-xl bg-red-50 p-3 text-sm text-red-900">
+          Refusé en ligne par le client{devis.refus_motif ? ` : « ${devis.refus_motif} »` : "."}
+        </p>
+      )}
 
       <a
         href={devisApi.urlPdf(devis.id, !pret)}
@@ -666,6 +700,19 @@ function PdfEtEnvoi({ devis, modifie, apresEnvoi }: { devis: DevisEnregistre; mo
       >
         {pret ? "Voir le PDF" : "Aperçu du PDF (non valable)"}
       </a>
+
+      {!devis.signe_le && (
+        <div className="flex flex-col gap-1">
+          <Bouton variante="secondaire" onClick={copierLien} chargement={copieLien} disabled={!pret || modifie} className="min-h-12">
+            Copier le lien d&apos;acceptation en ligne
+          </Bouton>
+          <p className="text-xs text-texte-doux">
+            {devis.lien_actif
+              ? "Un lien est actif (envoyé avec l'e-mail ou copié). En copier un nouveau désactive l'ancien."
+              : "Le client accepte le devis en un clic, sans compte. À envoyer par SMS ou messagerie."}
+          </p>
+        </div>
+      )}
 
       {!ouvert ? (
         <Bouton onClick={() => setOuvert(true)} disabled={!pret || modifie} className="min-h-12">
