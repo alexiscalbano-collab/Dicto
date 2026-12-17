@@ -64,6 +64,17 @@ def envoyer(
         raise EnvoiImpossible("Le serveur d'e-mails ne répond pas. Réessayez dans un instant.")
 
 
+def envoyer_lien_reinitialisation(destinataire: str, lien: str) -> None:
+    envoyer(
+        destinataire,
+        "Réinitialiser votre mot de passe Dicto",
+        "Bonjour,\n\nPour choisir un nouveau mot de passe, ouvrez ce lien :\n\n"
+        f"{lien}\n\n"
+        "Il est valable 30 minutes et ne sert qu'une fois. Si vous n'avez rien demandé, ignorez ce message : "
+        "votre mot de passe actuel reste valable.\n\nL'équipe Dicto",
+    )
+
+
 def envoyer_code(destinataire: str, code: str, but: str) -> None:
     raisons = {
         "activation": "activer la vérification par e-mail sur votre compte Dicto",

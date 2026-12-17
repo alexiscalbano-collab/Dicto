@@ -255,6 +255,62 @@ def verifier_second_facteur(db: Session, user: Utilisateur, code: str, but_email
     return verifier_code_totp(user.totp_secret, code)
 
 
+# ---------- Mot de passe oublié ----------
+
+REINITIALISATION_VALIDITE_MIN = 30
+BUT_REINITIALISATION = "reinitialisation"
+
+
+def envoyer_lien_reinitialisation(db: Session, user: Utilisateur) -> None:
+    """Lien à usage unique vers la page « nouveau mot de passe ». Seule l'empreinte du secret est gardée."""
+    maintenant = datetime.now(timezone.utc)
+    dernier = db.scalar(
+        select(CodeEmail)
+        .where(CodeEmail.utilisateur_id == user.id, CodeEmail.but == BUT_REINITIALISATION)
+        .order_by(CodeEmail.created_at.desc())
+    )
+    if dernier and (maintenant - _utc(dernier.created_at)).total_seconds() < CODE_EMAIL_DELAI_RENVOI_S:
+        return  # pas d'erreur visible : la réponse doit rester la même que pour un e-mail inconnu
+    db.execute(
+        update(CodeEmail)
+        .where(CodeEmail.utilisateur_id == user.id, CodeEmail.but == BUT_REINITIALISATION, CodeEmail.utilise.is_(False))
+        .values(utilise=True)
+    )
+    secret = secrets.token_urlsafe(32)
+    lien = CodeEmail(
+        id=uuid.uuid4(),
+        utilisateur_id=user.id,
+        but=BUT_REINITIALISATION,
+        email=user.email,
+        empreinte=_empreinte(user.id, secret),
+        expire_le=maintenant + timedelta(minutes=REINITIALISATION_VALIDITE_MIN),
+        created_at=maintenant,
+    )
+    db.add(lien)
+    db.commit()
+    # Dans le # de l'adresse : jamais envoyé aux serveurs ni écrit dans leurs journaux
+    email_service.envoyer_lien_reinitialisation(
+        user.email, f"{settings.frontend_url}/reinitialisation#jeton={lien.id}.{secret}"
+    )
+
+
+def utiliser_lien_reinitialisation(db: Session, jeton: str) -> Utilisateur | None:
+    """Renvoie le compte si le lien est valable (et le marque comme utilisé), sinon None."""
+    try:
+        id_lien, secret = jeton.split(".", 1)
+        lien = db.get(CodeEmail, uuid.UUID(id_lien))
+    except ValueError:
+        return None
+    if (
+        lien is None or lien.but != BUT_REINITIALISATION or lien.utilise
+        or _utc(lien.expire_le) < datetime.now(timezone.utc)
+        or not hmac.compare_digest(lien.empreinte, _empreinte(lien.utilisateur_id, secret))
+    ):
+        return None
+    lien.utilise = True
+    return db.get(Utilisateur, lien.utilisateur_id)
+
+
 # ---------- Anti brute-force ----------
 
 class LimiteurTentatives:

@@ -77,6 +77,15 @@ class JetonSSO(BaseModel):
     jeton: str
 
 
+class MotDePasseOublie(BaseModel):
+    email: EmailStr
+
+
+class Reinitialisation(BaseModel):
+    jeton: str = Field(max_length=200)
+    mot_de_passe: str = Field(min_length=12, max_length=128)
+
+
 class NouveauMotDePasse(BaseModel):
     mot_de_passe: str = Field(min_length=12, max_length=128)
     mot_de_passe_actuel: str | None = None  # obligatoire si le compte a déjà un mot de passe

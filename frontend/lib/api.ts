@@ -122,6 +122,9 @@ export const authApi = {
   revoquerSession: (id: string) => api(`/auth/sessions/${id}/revoquer`, { method: "POST" }),
   revoquerTout: () => api("/auth/sessions/revoquer-tout", { method: "POST" }),
 
+  motDePasseOublie: (email: string) => api("/auth/mot-de-passe-oublie", { method: "POST", json: { email } }),
+  reinitialiser: (jeton: string, mot_de_passe: string) =>
+    api("/auth/reinitialiser", { method: "POST", json: { jeton, mot_de_passe } }),
   definirMotDePasse: (mot_de_passe: string, mot_de_passe_actuel?: string) =>
     api("/auth/mot-de-passe", { method: "POST", json: { mot_de_passe, mot_de_passe_actuel } }),
 

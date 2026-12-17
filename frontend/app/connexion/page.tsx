@@ -178,6 +178,9 @@ export default function Connexion() {
                 </button>
               }
             />
+            <Link href="/mot-de-passe-oublie" className="-mt-2 self-end py-2 text-sm font-medium text-primaire">
+              Mot de passe oublié ?
+            </Link>
             <Bouton type="submit" chargement={chargement} className="mt-2 min-h-14">
               Se connecter
             </Bouton>

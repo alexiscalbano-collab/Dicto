@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app import security
 from app.db import get_db
 from app.models import Entreprise, SessionAppareil, Utilisateur
+from app.services import email as email_service
 from app.schemas import (
     Activation2FA,
     Code2FA,
@@ -17,7 +18,9 @@ from app.schemas import (
     EmailSeul,
     Inscription,
     Moi,
+    MotDePasseOublie,
     NouveauMotDePasse,
+    Reinitialisation,
     ReponseConnexion,
     SessionOut,
     TokenTemporaire,
@@ -156,6 +159,40 @@ def moi(user: Utilisateur = Depends(security.utilisateur_courant)):
         a_mot_de_passe=user.mot_de_passe is not None,
         comptes_lies=[CompteLie(fournisseur=i.fournisseur, email=i.email) for i in user.identites],
     )
+
+
+@router.post("/mot-de-passe-oublie")
+def mot_de_passe_oublie(data: MotDePasseOublie, request: Request, db: Session = Depends(get_db)):
+    """Envoie un lien de réinitialisation. Même réponse que l'adresse ait un compte ou non."""
+    email = data.email.lower()
+    cles = (f"oubli:{email}", f"oubli-ip:{_ip(request)}")
+    security.limiteur.verifier(*cles)
+    security.limiteur.echec(*cles)  # chaque demande compte : 5 par quart d'heure au plus
+    user = db.scalar(select(Utilisateur).where(Utilisateur.email == email))
+    if user is not None:
+        try:
+            security.envoyer_lien_reinitialisation(db, user)
+        except email_service.EnvoiImpossible:
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "L'e-mail n'a pas pu partir. Réessayez dans un instant.")
+    return {"ok": True}
+
+
+@router.post("/reinitialiser")
+def reinitialiser(data: Reinitialisation, request: Request, db: Session = Depends(get_db)):
+    """Nouveau mot de passe depuis le lien reçu. Déconnecte tous les appareils, sans ouvrir de session :
+    la connexion se fait ensuite normalement (avec la double authentification si elle est active)."""
+    cle = f"reinit-ip:{_ip(request)}"
+    security.limiteur.verifier(cle)
+    user = security.utiliser_lien_reinitialisation(db, data.jeton)
+    if user is None:
+        security.limiteur.echec(cle)
+        db.rollback()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Lien expiré ou déjà utilisé. Refaites une demande.")
+    user.mot_de_passe = security.hasher_mot_de_passe(data.mot_de_passe)
+    db.execute(update(SessionAppareil).where(SessionAppareil.utilisateur_id == user.id).values(revoquee=True))
+    db.commit()
+    security.limiteur.reussite(f"email:{user.email}")
+    return {"ok": True}
 
 
 @router.post("/mot-de-passe")

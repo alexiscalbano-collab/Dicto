@@ -107,7 +107,7 @@ class CodeEmail(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     utilisateur_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), index=True)
-    but: Mapped[str] = mapped_column(String(20))  # activation | connexion | action
+    but: Mapped[str] = mapped_column(String(20))  # activation | connexion | action | reinitialisation
     email: Mapped[str] = mapped_column(String(320))
     empreinte: Mapped[str] = mapped_column(String(64))
     expire_le: Mapped[datetime] = mapped_column(DateTime(timezone=True))
