@@ -54,7 +54,7 @@ def inscription(data: Inscription, request: Request, response: Response, db: Ses
     email = data.email.lower()
     if db.scalar(select(Utilisateur).where(Utilisateur.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail")
-    entreprise = Entreprise(nom=data.entreprise)
+    entreprise = Entreprise(nom=data.entreprise, metier=data.metier)
     user = Utilisateur(
         entreprise=entreprise,
         email=email,
@@ -157,6 +157,7 @@ def moi(user: Utilisateur = Depends(security.utilisateur_courant)):
         totp_actif=user.totp_actif,
         methode_2fa=user.methode_2fa if user.totp_actif else None,
         email_2fa=security.masquer_email(user.email_2fa) if user.totp_actif else None,
+        metier=user.entreprise.metier or "batiment",
         a_mot_de_passe=user.mot_de_passe is not None,
         comptes_lies=[CompteLie(fournisseur=i.fournisseur, email=i.email) for i in user.identites],
     )

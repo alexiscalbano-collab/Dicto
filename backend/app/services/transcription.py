@@ -24,7 +24,8 @@ RACINE_BACKEND = Path(__file__).resolve().parents[2]
 DUREE_MAX_S = 300  # 5 minutes de dictée au plus
 DELAI_MAX_S = 180
 
-# Vocabulaire du métier donné à Whisper : il écrit mieux les mots techniques
+# Vocabulaire du métier donné à Whisper : il écrit mieux les mots techniques (par défaut : bâtiment ;
+# chaque métier a le sien dans app/metiers.py)
 VOCABULAIRE = (
     "Devis de travaux : salle de bain, douche à l'italienne, receveur extra-plat, paroi vitrée, faïence, "
     "carrelage, étanchéité, natte SPEC, chauffe-eau, ballon, mitigeur, WC suspendu, bâti, évacuation, "
@@ -33,7 +34,7 @@ VOCABULAIRE = (
 
 
 class TranscriptionIndisponible(Exception):
-    """Le moteur n'est pas installé ou pas configuré (message lisible pour l'artisan et le développeur)."""
+    """Le moteur n'est pas installé ou pas configuré (message lisible pour le professionnel et le développeur)."""
 
 
 class TranscriptionImpossible(Exception):
@@ -90,7 +91,7 @@ def _lancer(commande: list[str], erreur: str) -> str:
     return r.stdout
 
 
-def _whisper_cpp(audio: bytes, extension: str) -> str:
+def _whisper_cpp(audio: bytes, extension: str, vocabulaire: str) -> str:
     with tempfile.TemporaryDirectory(prefix="dicto-audio-") as dossier:
         source = Path(dossier) / f"dictee{extension}"
         wav = Path(dossier) / "dictee.wav"
@@ -102,7 +103,7 @@ def _whisper_cpp(audio: bytes, extension: str) -> str:
         )
         sortie = _lancer(
             [_binaire_whisper(), "-m", str(_chemin_modele()), "-f", str(wav), "-l", "fr",
-             "-nt", "-np", "--prompt", VOCABULAIRE],
+             "-nt", "-np", "--prompt", vocabulaire],
             "La transcription a échoué. Réessayez.",
         )
     return " ".join(ligne.strip() for ligne in sortie.splitlines() if ligne.strip())
@@ -131,27 +132,27 @@ def _api(url: str, cle: str, nom_cle: str, audio: bytes, extension: str, donnees
         raise TranscriptionImpossible("La transcription a échoué. Réessayez.")
 
 
-def _groq(audio: bytes, extension: str) -> str:
+def _groq(audio: bytes, extension: str, vocabulaire: str) -> str:
     return _api(
         "https://api.groq.com/openai/v1/audio/transcriptions", settings.groq_api_key, "GROQ_API_KEY", audio, extension,
-        {"model": settings.groq_transcription_modele, "language": "fr", "prompt": VOCABULAIRE,
+        {"model": settings.groq_transcription_modele, "language": "fr", "prompt": vocabulaire,
          "response_format": "json", "temperature": "0"},
     )
 
 
-def _mistral(audio: bytes, extension: str) -> str:
+def _mistral(audio: bytes, extension: str, vocabulaire: str) -> str:
     return _api(
         "https://api.mistral.ai/v1/audio/transcriptions", settings.mistral_api_key, "MISTRAL_API_KEY", audio, extension,
         {"model": settings.mistral_transcription_modele, "language": "fr"},
     )
 
 
-def transcrire(audio: bytes, extension: str) -> str:
+def transcrire(audio: bytes, extension: str, vocabulaire: str = VOCABULAIRE) -> str:
     e = etat()
     if not e.disponible:
         raise TranscriptionIndisponible(e.message)
     moteurs = {"whisper_cpp": _whisper_cpp, "mistral": _mistral, "groq": _groq}
-    texte = moteurs[e.moteur](audio, extension)
+    texte = moteurs[e.moteur](audio, extension, vocabulaire)
     if not texte:
         raise TranscriptionImpossible("Aucune parole détectée. Parlez plus près du micro et réessayez.")
     return texte

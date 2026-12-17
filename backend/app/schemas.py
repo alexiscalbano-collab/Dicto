@@ -5,12 +5,15 @@ from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
+from app.metiers import Metier
+
 
 class Inscription(BaseModel):
     entreprise: str = Field(min_length=2, max_length=200)
     email: EmailStr
     mot_de_passe: str = Field(min_length=12, max_length=128)
     accepte_conditions: bool = False  # case « J'accepte les conditions générales » (obligatoire)
+    metier: Metier = "batiment"
 
 
 class Code2FA(BaseModel):
@@ -60,6 +63,7 @@ class Moi(BaseModel):
     totp_actif: bool  # double authentification active
     methode_2fa: str | None = None  # "app" | "email"
     email_2fa: str | None = None  # masqué
+    metier: Metier = "batiment"  # adapte les textes de l'application (app/metiers.py)
     a_mot_de_passe: bool = True  # False : compte créé avec Google / Microsoft, sans mot de passe
     comptes_lies: list["CompteLie"] = []
 
@@ -73,6 +77,7 @@ class InscriptionSSO(BaseModel):
     jeton: str
     entreprise: str = Field(min_length=2, max_length=200)
     accepte_conditions: bool = False
+    metier: Metier = "batiment"
 
 
 class JetonSSO(BaseModel):

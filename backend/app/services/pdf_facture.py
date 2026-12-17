@@ -3,7 +3,7 @@
 Mentions obligatoires : numéro unique et continu, date d'émission, date de la prestation, identité et
 immatriculation du vendeur, identité du client (et son SIREN s'il est professionnel), nature de l'opération,
 détail HT, TVA (ou franchise en base), total TTC, date d'échéance, escompte, pénalités de retard,
-indemnité forfaitaire de 40 € (client professionnel), assurance décennale.
+indemnité forfaitaire de 40 € (client professionnel), assurance professionnelle (décennale pour le bâtiment).
 """
 import io
 from datetime import date
@@ -13,8 +13,9 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.platypus import Image, KeepTogether, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from app.metiers import profil
 from app.services.pdf_devis import (
-    BORDURE, DOUX, DROITE, ENCRE, FOND, LARGEUR, MARGE, PETIT, SECTION, STYLE, TITRE, montant, nombre, p, texte,
+    BORDURE, DOUX, DROITE, ENCRE, FOND, LARGEUR, MARGE, PETIT, SECTION, TITRE, assurance, montant, nombre, p, texte,
 )
 
 __all__ = ["generer", "montant"]
@@ -28,6 +29,7 @@ def generer(facture, logo: bytes | None) -> bytes:
     tampon = io.BytesIO()
     e = facture.emetteur
     franchise = bool(e.get("franchise_tva"))
+    metier = profil(e.get("metier"))
 
     pied = " · ".join(x for x in [
         e.get("nom"), e.get("forme_juridique"),
@@ -71,7 +73,7 @@ def generer(facture, logo: bytes | None) -> bytes:
         p("FACTURE", TITRE),
         p(f"<b>N° {texte(facture.numero)}</b>", DROITE),
         p(f"Date : {_jour(facture.date_emission)}", DROITE),
-        p(f"Travaux réalisés le {_jour(facture.date_execution)}", DROITE),
+        p(f"{'Travaux réalisés' if metier.dechets else 'Prestation réalisée'} le {_jour(facture.date_execution)}", DROITE),
     ]
     if facture.devis_numero:
         bloc_titre.append(p(f"Selon devis n° {texte(facture.devis_numero)}", DROITE))
@@ -85,7 +87,7 @@ def generer(facture, logo: bytes | None) -> bytes:
         client.append(p(f"SIREN / SIRET : {texte(facture.client_siren)}"))
     if facture.client_email:
         client.append(p(texte(facture.client_email)))
-    chantier = [p("<b>Adresse des travaux</b>", PETIT), p(texte(facture.client_adresse) or "—")]
+    chantier = [p(f"<b>{metier.lieu}</b>", PETIT), p(texte(facture.client_adresse) or "—")]
     bloc_client = Table([[client, chantier]], colWidths=[LARGEUR / 2, LARGEUR / 2])
     bloc_client.setStyle(TableStyle([
         ("BOX", (0, 0), (-1, -1), 0.6, BORDURE), ("LINEAFTER", (0, 0), (0, 0), 0.6, BORDURE),
@@ -132,12 +134,9 @@ def generer(facture, logo: bytes | None) -> bytes:
     elements += [KeepTogether(bloc), Spacer(1, 4 * mm)]
 
     # ---------- Paiement et mentions ----------
-    assurance = f"Assurance de responsabilité civile décennale souscrite auprès de {texte(e.get('assurance_nom'))}"
-    if e.get("assurance_coordonnees"):
-        assurance += f" ({texte(e['assurance_coordonnees'])})"
-    if e.get("assurance_contrat"):
-        assurance += f", contrat n° {texte(e['assurance_contrat'])}"
-    assurance += f", couvrant les travaux réalisés en {texte(e.get('assurance_zone'))}."
+    texte_assurance = assurance(
+        metier, e.get("assurance_nom"), e.get("assurance_coordonnees"), e.get("assurance_contrat"), e.get("assurance_zone")
+    )
     elements += [
         p("Paiement", SECTION),
         p(f"<b>Date d'échéance :</b> {_jour(facture.date_echeance)}"),
@@ -146,9 +145,9 @@ def generer(facture, logo: bytes | None) -> bytes:
           "européenne à son opération de refinancement la plus récente, majoré de 10 points.", PETIT),
         p("Client professionnel : indemnité forfaitaire pour frais de recouvrement de 40 € en cas de retard "
           "(articles L. 441-10 et D. 441-5 du Code de commerce).", PETIT),
-        Spacer(1, 2 * mm),
-        p(assurance, PETIT),
     ]
+    if texte_assurance:
+        elements += [Spacer(1, 2 * mm), p(texte_assurance, PETIT)]
 
     doc.build(elements, onFirstPage=decor, onLaterPages=decor)
     return tampon.getvalue()

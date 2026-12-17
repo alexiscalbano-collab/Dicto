@@ -1,4 +1,4 @@
-"""Assistant : l'artisan pose une question, la réponse vient UNIQUEMENT de ses documents.
+"""Assistant : le professionnel pose une question, la réponse vient UNIQUEMENT de ses documents.
 
 1. Recherche des passages utiles (la même recherche que pour les devis).
 2. Le modèle répond en citant les numéros des passages, au format JSON imposé.
@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import get_db
+from app.metiers import profil
 from app.models import Utilisateur
 from app.security import utilisateur_courant
 from app.services import llm, rag
@@ -23,7 +24,8 @@ router = APIRouter(prefix="/assistant", tags=["Assistant"])
 PASSAGES = 6
 RIEN_TROUVE = "Je ne trouve rien à ce sujet dans vos documents. Ajoutez le document qui en parle dans « Documents »."
 
-SYSTEME = """Tu es l'assistant d'un artisan du bâtiment. Tu réponds à sa question UNIQUEMENT avec les extraits \
+def systeme(metier: str | None) -> str:
+    return f"""Tu assistes {profil(metier).qui}. Tu réponds à sa question UNIQUEMENT avec les extraits \
 numérotés de SES documents (catalogue, tarifs, anciens devis, CGV).
 
 Règles :
@@ -87,7 +89,7 @@ def demander(q: Question, user: Utilisateur = Depends(utilisateur_courant), db: 
         for i, p in enumerate(passages, 1)
     )
     try:
-        brut = llm.appeler_json(SYSTEME, f"EXTRAITS :\n\n{numerotes}\n\nQUESTION : {q.question.strip()}", SCHEMA)
+        brut = llm.appeler_json(systeme(user.entreprise.metier), f"EXTRAITS :\n\n{numerotes}\n\nQUESTION : {q.question.strip()}", SCHEMA)
     except llm.LLMIndisponible as e:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e))
     except llm.ReponseInvalide:

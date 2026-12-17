@@ -1,4 +1,4 @@
-"""Documents de l'artisan : envoi, liste, aperçu du texte, téléchargement, suppression.
+"""Documents du professionnel : envoi, liste, aperçu du texte, téléchargement, suppression.
 
 Chaque document appartient à une entreprise : toute lecture par id passe par
 security.verifier_appartenance() (404 si le document est à une autre entreprise).

@@ -2,6 +2,8 @@
 // La session est dans un cookie httpOnly posé par l'API : on ne stocke AUCUN token côté navigateur.
 // Les appels passent par /api (même site), Next.js les transmet à FastAPI (voir next.config.ts).
 
+import type { Metier } from "@/lib/metiers";
+
 const API = "/api";
 
 export class ApiError extends Error {
@@ -82,6 +84,7 @@ export type Moi = {
   totp_actif: boolean; // double authentification active
   methode_2fa: Methode2FA | null;
   email_2fa: string | null; // masqué, ex. a***@gmail.com
+  metier: Metier;
   a_mot_de_passe: boolean; // false : compte créé avec Google / Microsoft
   comptes_lies: CompteLie[];
 };
@@ -100,8 +103,11 @@ export type Activation2FA = { secret: string; otpauth_uri: string };
 // ---------- Comptes ----------
 
 export const authApi = {
-  inscription: (entreprise: string, email: string, mot_de_passe: string, accepte_conditions: boolean) =>
-    api<ReponseConnexion>("/auth/inscription", { method: "POST", json: { entreprise, email, mot_de_passe, accepte_conditions } }),
+  inscription: (entreprise: string, email: string, mot_de_passe: string, accepte_conditions: boolean, metier: Metier) =>
+    api<ReponseConnexion>("/auth/inscription", {
+      method: "POST",
+      json: { entreprise, email, mot_de_passe, accepte_conditions, metier },
+    }),
   connexion: (email: string, motDePasse: string) =>
     api<ReponseConnexion>("/auth/connexion", { method: "POST", form: { username: email, password: motDePasse } }),
   verification: (token_temporaire: string, code: string) =>
@@ -131,8 +137,8 @@ export const authApi = {
   // Connexion avec Google / Microsoft (voir backend/app/routers/sso.py)
   fournisseursSSO: () => api<{ nom: FournisseurSSO; libelle: string }[]>("/auth/sso/fournisseurs"),
   echangerSSO: (jeton: string) => api<ReponseConnexion>("/auth/sso/echanger", { method: "POST", json: { jeton } }),
-  inscriptionSSO: (jeton: string, entreprise: string, accepte_conditions: boolean) =>
-    api<ReponseConnexion>("/auth/sso/inscription", { method: "POST", json: { jeton, entreprise, accepte_conditions } }),
+  inscriptionSSO: (jeton: string, entreprise: string, accepte_conditions: boolean, metier: Metier) =>
+    api<ReponseConnexion>("/auth/sso/inscription", { method: "POST", json: { jeton, entreprise, accepte_conditions, metier } }),
   delierSSO: (fournisseur: FournisseurSSO) => api(`/auth/sso/${fournisseur}`, { method: "DELETE" }),
 
   exporter: () => api<unknown>("/compte/export"),
@@ -383,6 +389,8 @@ export type ProfilEntreprise = {
   mediateur_site: string;
   validite_jours: number;
   delai_paiement_jours: number;
+  metier: Metier;
+  clients_particuliers: boolean;
   devis_gratuit: boolean;
   conditions_paiement: string;
   gestion_dechets: string;

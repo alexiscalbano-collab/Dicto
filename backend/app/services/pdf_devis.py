@@ -1,9 +1,11 @@
 """PDF du devis, mis en page par le code (pas par l'IA) avec ReportLab.
 
-Contient les mentions obligatoires d'un devis du bâtiment : identité et immatriculation de l'entreprise,
-date et durée de validité, gratuité, détail HT des prestations, TVA, total TTC, délai d'exécution,
-conditions de paiement, gestion des déchets, assurance décennale (assureur et zone couverte),
-médiateur de la consommation, et la zone « Devis reçu avant l'exécution des travaux » à signer.
+Mentions communes : identité et immatriculation de l'entreprise, date et durée de validité, gratuité,
+détail HT des prestations, TVA, total TTC, délai d'exécution, conditions de paiement, assurance
+professionnelle si elle est renseignée, et la zone de signature du client.
+Selon le métier (app/metiers.py) : pour le bâtiment, assurance décennale avec la zone couverte, gestion
+des déchets et mention « Devis reçu avant l'exécution des travaux ».
+Avec une clientèle de particuliers : médiateur de la consommation et délai de rétractation.
 """
 import io
 from datetime import datetime, timedelta, timezone
@@ -15,6 +17,8 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+from app.metiers import profil
 
 ENCRE = colors.HexColor("#0f172a")
 DOUX = colors.HexColor("#475569")
@@ -51,6 +55,20 @@ def p(contenu: str, style=STYLE) -> Paragraph:
     return Paragraph(contenu, style)
 
 
+def assurance(metier, nom, coordonnees, contrat, zone) -> str:
+    """Phrase sur l'assurance professionnelle (vide si aucun assureur n'est renseigné)."""
+    if not (nom or "").strip():
+        return ""
+    phrase = f"{metier.assurance[0].upper()}{metier.assurance[1:]} souscrite auprès de {texte(nom)}"
+    if coordonnees:
+        phrase += f" ({texte(coordonnees)})"
+    if contrat:
+        phrase += f", contrat n° {texte(contrat)}"
+    if metier.zone_assurance and zone:
+        phrase += f", couvrant les travaux réalisés en {texte(zone)}"
+    return phrase + "."
+
+
 def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, apercu: list[str] | None = None) -> bytes:
     """devis : modèle Devis ; totaux : schéma Totaux ; valeur(entreprise, champ) donne la valeur ou le défaut ;
     total_ligne(ligne) en centimes (le même calcul que l'API) ; apercu : problèmes à afficher en filigrane."""
@@ -58,6 +76,8 @@ def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, 
     date_devis = (devis.updated_at or devis.created_at or datetime.now(timezone.utc)).date()
     validite = int(valeur(entreprise, "validite_jours") or 30)
     franchise = bool(valeur(entreprise, "franchise_tva"))
+    metier = profil(valeur(entreprise, "metier"))
+    particuliers = bool(valeur(entreprise, "clients_particuliers"))
 
     pied = " · ".join(
         x for x in [
@@ -129,7 +149,7 @@ def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, 
     client = [p("<b>Client</b>", PETIT), p(f"<b>{texte(devis.client_nom)}</b>")]
     if devis.client_email:
         client.append(p(texte(devis.client_email)))
-    chantier = [p("<b>Adresse du chantier</b>", PETIT), p(texte(devis.client_adresse) or "—")]
+    chantier = [p(f"<b>{metier.lieu}</b>", PETIT), p(texte(devis.client_adresse) or "—")]
     bloc_client = Table([[client, chantier]], colWidths=[LARGEUR / 2, LARGEUR / 2])
     bloc_client.setStyle(TableStyle([
         ("BOX", (0, 0), (-1, -1), 0.6, BORDURE), ("LINEAFTER", (0, 0), (0, 0), 0.6, BORDURE),
@@ -139,7 +159,8 @@ def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, 
     elements += [bloc_client, Spacer(1, 4 * mm)]
     elements.append(p(f"<b>Objet :</b> {texte(devis.titre)}"))
     if devis.delai:
-        elements.append(p(f"<b>Date de début et durée des travaux :</b> {texte(devis.delai)}"))
+        quoi = "des travaux" if metier.dechets else "de la prestation"
+        elements.append(p(f"<b>Date de début et durée {quoi} :</b> {texte(devis.delai)}"))
     elements.append(Spacer(1, 3 * mm))
 
     # ---------- Lignes ----------
@@ -182,32 +203,35 @@ def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, 
         p(f"<b>Paiement :</b> {texte(valeur(entreprise, 'conditions_paiement'))}"),
         p(f"<b>Validité :</b> ce devis est valable {validite} jours à compter de sa date."),
     ]
-    if not devis.delai:
-        conditions.append(p("<b>Délai :</b> à défaut de date convenue, les travaux sont réalisés au plus tard 30 jours après la signature du devis."))
-    conditions.append(p(f"<b>Gestion des déchets :</b> {texte(valeur(entreprise, 'gestion_dechets'))}"))
+    if not devis.delai and particuliers:
+        quoi = "les travaux sont réalisés" if metier.dechets else "la prestation est réalisée"
+        conditions.append(p(f"<b>Délai :</b> à défaut de date convenue, {quoi} au plus tard 30 jours après la signature du devis."))
+    if metier.dechets:
+        conditions.append(p(f"<b>Gestion des déchets :</b> {texte(valeur(entreprise, 'gestion_dechets'))}"))
 
-    assurance = f"Assurance de responsabilité civile décennale souscrite auprès de {texte(entreprise.assurance_nom)}"
-    if entreprise.assurance_coordonnees:
-        assurance += f" ({texte(entreprise.assurance_coordonnees)})"
-    if entreprise.assurance_contrat:
-        assurance += f", contrat n° {texte(entreprise.assurance_contrat)}"
-    assurance += f", couvrant les travaux réalisés en {texte(valeur(entreprise, 'assurance_zone'))}."
-    mediateur = f"En cas de litige, le client consommateur peut recourir gratuitement au médiateur de la consommation : {texte(entreprise.mediateur_nom)}"
-    mediateur += f" ({texte(entreprise.mediateur_site)})." if entreprise.mediateur_site else "."
-    conditions += [
-        p("Mentions légales", SECTION),
-        p(assurance, PETIT),
-        p(mediateur, PETIT),
-        p("Si ce devis est signé hors de l'établissement de l'entreprise (au domicile du client par exemple), "
-          "le client dispose d'un délai de rétractation de 14 jours à compter de la signature.", PETIT),
-    ]
+    mentions = []
+    texte_assurance = assurance(
+        metier, entreprise.assurance_nom, entreprise.assurance_coordonnees, entreprise.assurance_contrat,
+        valeur(entreprise, "assurance_zone"),
+    )
+    if texte_assurance:
+        mentions.append(p(texte_assurance, PETIT))
+    if particuliers and entreprise.mediateur_nom:
+        mediateur = f"En cas de litige, le client consommateur peut recourir gratuitement au médiateur de la consommation : {texte(entreprise.mediateur_nom)}"
+        mediateur += f" ({texte(entreprise.mediateur_site)})." if entreprise.mediateur_site else "."
+        mentions.append(p(mediateur, PETIT))
+    if particuliers:
+        mentions.append(p("Si ce devis est signé hors de l'établissement de l'entreprise (au domicile du client par exemple), "
+                          "le client dispose d'un délai de rétractation de 14 jours à compter de la signature.", PETIT))
+    if mentions:
+        conditions += [p("Mentions légales", SECTION), *mentions]
     elements += conditions + [Spacer(1, 4 * mm)]
 
     # ---------- Signature ----------
     case = Table(
         [[
             [p("<b>Bon pour accord du client</b>"),
-             p("Mention manuscrite « Devis reçu avant l'exécution des travaux », date et signature :", PETIT)],
+             p(f"Mention manuscrite « {metier.mention_accord} », date et signature :", PETIT)],
             [p(f"<b>Pour {texte(entreprise.nom)}</b>"), p("Date et signature :", PETIT)],
         ]],
         colWidths=[LARGEUR / 2, LARGEUR / 2], rowHeights=[30 * mm],

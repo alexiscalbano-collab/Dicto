@@ -8,6 +8,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.metiers import Metier, profil
 from app.models import Entreprise, Utilisateur
 from app.security import utilisateur_courant
 from app.services import stockage
@@ -17,18 +18,19 @@ router = APIRouter(prefix="/entreprise", tags=["Entreprise"])
 LOGO_MAX_OCTETS = 2 * 1024 * 1024
 LOGO_COTE_MAX = 800  # pixels
 
-# Valeurs proposées tant que l'artisan n'a rien saisi
+# Valeurs proposées tant que rien n'a été saisi
 PAR_DEFAUT = {
     "assurance_zone": "France métropolitaine",
     "validite_jours": 30,
     "delai_paiement_jours": 30,
+    "metier": "batiment",
+    "clients_particuliers": True,
     "devis_gratuit": True,
     "franchise_tva": False,
-    "conditions_paiement": "Acompte de 30 % à la signature, solde à la fin des travaux. Paiement par virement ou chèque.",
     "gestion_dechets": "Les déchets du chantier sont triés et évacués par nos soins vers une déchetterie professionnelle agréée ; leur coût est compris dans le prix.",
 }
 
-# Ce qui doit être rempli pour sortir un devis conforme
+# Ce qui doit être rempli pour sortir un devis conforme (le reste dépend du métier : voir obligatoires())
 OBLIGATOIRES = {
     "nom": "nom de l'entreprise",
     "forme_juridique": "forme juridique",
@@ -36,19 +38,30 @@ OBLIGATOIRES = {
     "code_postal": "code postal",
     "ville": "ville",
     "siret": "SIRET",
-    "assurance_nom": "assureur décennale",
-    "assurance_zone": "zone couverte par l'assurance",
-    "mediateur_nom": "médiateur de la consommation",
 }
+
+
+def obligatoires(e: Entreprise) -> dict[str, str]:
+    champs = dict(OBLIGATOIRES)
+    p = profil(valeur(e, "metier"))
+    if p.assurance_obligatoire:
+        champs["assurance_nom"] = "assureur décennale" if p.zone_assurance else "assureur"
+    if p.zone_assurance:
+        champs["assurance_zone"] = "zone couverte par l'assurance"
+    if valeur(e, "clients_particuliers"):
+        champs["mediateur_nom"] = "médiateur de la consommation"
+    return champs
 
 
 def valeur(e: Entreprise, champ: str):
     v = getattr(e, champ)
+    if v is None and champ == "conditions_paiement":
+        return profil(e.metier).conditions_paiement  # dépend du métier
     return PAR_DEFAUT.get(champ) if v is None else v
 
 
 def champs_manquants(e: Entreprise) -> list[str]:
-    return [libelle for champ, libelle in OBLIGATOIRES.items() if not str(valeur(e, champ) or "").strip()]
+    return [libelle for champ, libelle in obligatoires(e).items() if not str(valeur(e, champ) or "").strip()]
 
 
 def siret_valide(siret: str) -> bool:
@@ -87,6 +100,8 @@ class Profil(BaseModel):
     mediateur_site: str = Field(default="", max_length=200)
     validite_jours: int = Field(default=30, ge=1, le=365)
     delai_paiement_jours: int = Field(default=30, ge=0, le=60)  # factures ; 60 jours au plus (Code de commerce)
+    metier: Metier = "batiment"
+    clients_particuliers: bool = True  # médiateur de la consommation et délai de rétractation
     devis_gratuit: bool = True
     conditions_paiement: str = Field(default="", max_length=300)
     gestion_dechets: str = Field(default="", max_length=400)

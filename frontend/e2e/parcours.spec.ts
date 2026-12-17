@@ -20,9 +20,10 @@ const PROFIL = {
 let compteur = 0;
 const nouvelEmail = () => `artisan${Date.now()}${compteur++}@exemple.fr`;
 
-async function inscrire(page: Page, email = nouvelEmail()) {
+async function inscrire(page: Page, email = nouvelEmail(), activite = "Bâtiment et artisanat") {
   await page.goto("/inscription");
   await page.getByLabel("Nom de l'entreprise").fill(PROFIL.nom);
+  await page.getByLabel("Votre activité").selectOption({ label: activite });
   await page.getByLabel("Adresse e-mail").fill(email);
   await page.getByLabel("Mot de passe", { exact: true }).fill(MDP);
   await page.getByLabel("Confirmer le mot de passe").fill(MDP);
@@ -40,6 +41,7 @@ test("une page protégée renvoie vers la connexion", async ({ page }) => {
 test("inscription : les conditions générales sont obligatoires", async ({ page }) => {
   await page.goto("/inscription");
   await page.getByLabel("Nom de l'entreprise").fill(PROFIL.nom);
+  await page.getByLabel("Votre activité").selectOption("autre");
   await page.getByLabel("Adresse e-mail").fill(nouvelEmail());
   await page.getByLabel("Mot de passe", { exact: true }).fill(MDP);
   await page.getByLabel("Confirmer le mot de passe").fill(MDP);
@@ -127,4 +129,17 @@ test("devis → facture → payée", async ({ page }) => {
 
   await page.goto("/factures");
   await expect(page.getByText("Payée", { exact: true })).toBeVisible();
+});
+
+test("un cabinet comptable voit des textes de son métier", async ({ page }) => {
+  await inscrire(page, nouvelEmail(), "Expertise comptable, gestion, paie");
+  await expect(page.getByText("Décrivez la mission à l'oral")).toBeVisible();
+  await page.goto("/dictee");
+  await expect(page.getByLabel("Description de la mission")).toHaveAttribute("placeholder", /tenue comptable/);
+  await page.getByLabel("Description de la mission").fill("Pour la SARL Dupont : tenue comptable");
+  await expect(page.getByText("Les quantités")).toBeVisible();
+  await expect(page.getByText("Les dimensions")).toHaveCount(0);
+  await page.goto("/entreprise");
+  await expect(page.getByLabel("Votre activité")).toHaveValue("comptabilite");
+  await expect(page.getByText("Gestion des déchets du chantier")).toHaveCount(0);
 });

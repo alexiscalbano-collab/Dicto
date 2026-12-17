@@ -2,13 +2,16 @@
 
 **Vos devis à la voix, à vos prix.**
 
-Dicto permet aux artisans (plombiers, électriciens, carreleurs…) de créer un devis en moins d'une minute, directement sur le chantier : ils décrivent les travaux à l'oral, et l'IA génère un devis complet en s'appuyant sur **leurs propres documents** (catalogue fournisseur, tarifs, anciens devis, CGV).
+Dicto permet à tout professionnel qui fait des devis de le créer en moins d'une minute : il décrit la prestation à l'oral, et l'IA génère un devis complet en s'appuyant sur **ses propres documents** (tarifs, catalogue, anciens devis, CGV).
+
+Artisans du bâtiment, cabinets d'expertise comptable, juristes et avocats, consultants, formateurs… : le métier choisi à l'inscription adapte les exemples, les consignes données à l'IA et les mentions imprimées sur les devis et factures (voir « Métiers »).
 
 ## Fonctionnalités
 
 - 🎤 Dictée vocale et transcription automatique
-- 📂 Envoi des documents de l'artisan (PDF, Excel, Word, CSV) et lecture automatique du texte
-- 📄 Devis généré à partir des prix de l'artisan (RAG)
+- 📂 Envoi de ses documents (PDF, Excel, Word, CSV) et lecture automatique du texte
+- 📄 Devis généré à partir de ses propres prix (RAG), puis facture en un clic
+- 🧰 Adapté au métier : bâtiment, comptabilité, juridique, ou toute autre activité
 - 💡 Suggestion des postes oubliés, à partir des anciens devis
 - 💬 Assistant qui répond aux questions sur ses documents
 - 🔐 Connexion avec Google ou Microsoft, double authentification (appli ou e-mail), gestion des appareils connectés
@@ -158,7 +161,7 @@ URI de redirection : `{FRONTEND_URL}/api/auth/sso/microsoft/retour`. Puis Certif
 
 ## Dictée
 
-La transcription tourne **sur le serveur** avec [whisper.cpp](https://github.com/ggml-org/whisper.cpp) et le modèle `large-v3-turbo` : gratuite, et la voix de l'artisan n'est envoyée à aucun service extérieur.
+La transcription tourne **sur le serveur** avec [whisper.cpp](https://github.com/ggml-org/whisper.cpp) et le modèle `large-v3-turbo` : gratuite, et la voix de l'utilisateur n'est envoyée à aucun service extérieur.
 
 ```bash
 brew install whisper-cpp ffmpeg
@@ -185,7 +188,7 @@ Le modèle (~1,6 Go) va dans `backend/modeles/` (ignoré par git). Sur une machi
    - chaque prix doit apparaître dans l'extrait cité, sinon la ligne passe « à vérifier » ; sans prix, « prix à compléter » ;
    - une ligne qui ne parle d'aucun élément dicté, ou une quantité jamais dite (une dimension « 120 par 90 » n'est pas une quantité), passe « à vérifier » ;
    - les lignes « Suggestion : … » et les doublons sont retirés des lignes ;
-   - une suggestion n'est gardée que si un **ancien devis** de l'artisan la contient (la moitié de ses mots-clés au moins) ;
+   - une suggestion n'est gardée que si un **ancien devis** de l'entreprise la contient (la moitié de ses mots-clés au moins) ;
    - le total ne compte que les prix vérifiés, le reste est chiffré à part ; TVA ramenée à 5,5 / 10 / 20 %.
 
 Trois moteurs, au choix dans le `.env` (`LLM_FOURNISSEUR`) :
@@ -205,6 +208,18 @@ ollama pull qwen2.5:7b
 
 Le modèle fait environ 4,7 Go. `GET /devis/generation/etat` dit si le moteur est prêt, et sinon quoi faire.
 
+## Métiers
+
+Le métier (`batiment`, `comptabilite`, `juridique`, `autre`) se choisit à l'inscription et dans « Mon entreprise ». Tout ce qui en dépend est dans `backend/app/metiers.py` (et `frontend/lib/metiers.ts` pour les textes de l'écran) :
+
+| | Bâtiment | Comptabilité, juridique, autre |
+| --- | --- | --- |
+| IA | exemple et vocabulaire du chantier, TVA 10 / 5,5 % selon les travaux | exemple du métier (mission, honoraires, heures…), TVA 20 % par défaut |
+| Dictée | vocabulaire des travaux | vocabulaire du métier (bilan, paie, statuts, consultation…) |
+| Devis | adresse du chantier, assurance décennale et zone couverte (obligatoires), gestion des déchets, « Devis reçu avant l'exécution des travaux » | adresse du client, assurance professionnelle imprimée si elle est renseignée, « Bon pour accord » |
+
+Quel que soit le métier, « Je travaille aussi pour des particuliers » ajoute le médiateur de la consommation (obligatoire) et le délai de rétractation. Une entreprise créée avant ce choix reste dans le bâtiment.
+
 ## Factures
 
 Depuis un devis prêt, « Créer la facture » (`POST /factures/depuis-devis/{id}`) :
@@ -220,7 +235,7 @@ La facture électronique (obligatoire pour les factures entre entreprises en Fra
 ## Recherche dans les documents (RAG)
 
 1. **Découpage** (`services/decoupage.py`) : passages d'environ 600 caractères, et de 8 lignes au plus pour les listes (catalogues, tableaux), avec leur contexte (document, page ou feuille). L'en-tête d'un tableau est répété dans chaque passage pour qu'il se comprenne seul.
-2. **Embeddings** (`services/embeddings.py`) : modèle multilingue [model2vec](https://github.com/MinishLab/model2vec) qui tourne **sur le serveur**. Aucun texte d'artisan n'est envoyé à un service extérieur. Le modèle (~500 Mo) se télécharge au premier usage.
+2. **Embeddings** (`services/embeddings.py`) : modèle multilingue [model2vec](https://github.com/MinishLab/model2vec) qui tourne **sur le serveur**. Aucun texte de l'utilisateur n'est envoyé à un service extérieur. Le modèle (~500 Mo) se télécharge au premier usage.
 3. **Recherche hybride** (`services/rag.py`) : 60 % sens (similarité des vecteurs) + 40 % mots (mots de la question présents dans le passage, les mots rares comme les références comptant plus). Ainsi « douche italienne » trouve « receveur extra-plat », et « REC-120 » ou « 120x90 » ressortent toujours. Les mots vides (« par », « de »…) sont ignorés, et une dimension « 120x90 » ou « 120×90 » compte aussi comme « 120 » et « 90 ».
 4. Les vecteurs sont stockés en base (octets) et comparés en mémoire, entreprise par entreprise : simple et suffisant jusqu'à ~100 000 passages par entreprise. Au-delà, passer à pgvector.
 
@@ -228,7 +243,7 @@ Un document envoyé est indexé tout de suite. S'il n'a pas pu l'être (modèle 
 
 ## Données & confidentialité
 
-**Les données d'un artisan ne servent jamais à entraîner une IA et ne sont jamais partagées avec un autre client.**
+**Les données d'un client de Dicto ne servent jamais à entraîner une IA et ne sont jamais partagées avec un autre client.**
 
 - Isolation par entreprise : tout objet chargé par id passe par `security.verifier_appartenance()`
 - Transcription de la dictée et recherche dans les documents faites en local : les documents ne sont envoyés à aucun service d'IA pour être indexés
@@ -248,7 +263,7 @@ Pages légales (mentions, CGV, confidentialité, contrat de sous-traitance) : vo
 
 ## Assistant
 
-`POST /assistant` répond à une question de l'artisan (« Quel est mon prix pour un receveur 120 par 90 ? »)
+`POST /assistant` répond à une question de l'utilisateur (« Quel est mon prix pour un receveur 120 par 90 ? »)
 **uniquement à partir de ses documents** :
 
 1. recherche des 6 passages les plus utiles (la même que pour les devis) ; s'il n'y en a aucun, le modèle n'est pas appelé ;
@@ -282,9 +297,9 @@ l'un prêt à envoyer, l'autre avec des lignes à relire. Options : `--email`, `
 
 ## Fonctionnement du devis
 
-1. Audio → `POST /devis/transcrire` → texte (whisper.cpp en local), relu et corrigé par l'artisan
+1. Audio → `POST /devis/transcrire` → texte (whisper.cpp en local), relu et corrigé par l'utilisateur
 2. Texte → `POST /devis/generer` : recherche des passages utiles dans les documents (recherche hybride locale), puis génération des lignes par le LLM, au format JSON
-3. Brouillon → `POST /devis` : enregistré avec un numéro (D-2026-001…), puis vérifié et corrigé par l'artisan (`PUT /devis/{id}`)
+3. Brouillon → `POST /devis` : enregistré avec un numéro (D-2026-001…), puis vérifié et corrigé par l'utilisateur (`PUT /devis/{id}`)
 4. Mise en page PDF par le code (template), sans IA, puis envoi
 
 ## Devis enregistrés
@@ -298,7 +313,7 @@ l'un prêt à envoyer, l'autre avec des lignes à relire. Options : `--email`, `
 | `DELETE /devis/{id}` | Suppression |
 
 - Montants stockés en centimes ; totaux toujours recalculés par l'API, jamais repris du navigateur.
-- Chaque ligne a un statut : **vérifié** (prix retrouvé dans l'extrait source), **validé** (saisi ou confirmé par l'artisan), **à vérifier**, **à compléter**. Seules les lignes vérifiées ou validées entrent dans le total.
+- Chaque ligne a un statut : **vérifié** (prix retrouvé dans l'extrait source), **validé** (saisi ou confirmé par l'utilisateur), **à vérifier**, **à compléter**. Seules les lignes vérifiées ou validées entrent dans le total.
 - Le serveur corrige le statut envoyé : un prix « vérifié » qui n'est plus dans son extrait devient « validé », un prix à 0 devient « à compléter ».
 - Une source ne peut pas pointer vers le document d'une autre entreprise ; un devis d'une autre entreprise répond 404.
 - Les devis font partie de l'export RGPD.
@@ -310,7 +325,7 @@ l'un prêt à envoyer, l'autre avec des lignes à relire. Options : `--email`, `
 | `GET /entreprise` · `PUT /entreprise` | Informations légales imprimées sur les devis (modifiables par le patron) |
 | `POST /entreprise/logo` · `GET` · `DELETE` | Logo PNG ou JPEG, réenregistré en PNG (sans métadonnées), 800 px max |
 | `GET /devis/{id}/pdf` | PDF du devis ; `?apercu=true` donne un aperçu en filigrane tant qu'il manque quelque chose |
-| `POST /devis/{id}/envoyer` | Envoie le PDF au client par e-mail (réponses adressées à l'artisan, copie possible) |
+| `POST /devis/{id}/envoyer` | Envoie le PDF au client par e-mail (réponses adressées à l'entreprise, copie possible) |
 
 Le PDF est mis en page par le code (ReportLab), jamais par l'IA. Il porte les mentions d'un devis du bâtiment :
 identité, SIRET et immatriculation de l'entreprise, date, durée de validité et gratuité du devis, détail HT des
@@ -378,6 +393,6 @@ docker compose -f docker-compose.prod.yml up -d --build
 - [x] Application installable (PWA)
 - [x] Préparation de la mise en ligne (Docker, https, sauvegardes, alertes)
 - [ ] Mise en ligne sur un serveur (OVH)
-- [ ] Tests avec des artisans
+- [ ] Tests avec de vrais utilisateurs (artisans, comptables, juristes…)
 - [ ] Abonnements (Stripe)
 - [ ] Avoirs et facture électronique

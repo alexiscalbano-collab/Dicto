@@ -1,7 +1,7 @@
 """Devis enregistrés : création depuis le brouillon de l'IA, liste, fiche, modification, suppression.
 
 Les totaux sont toujours recalculés ici, à partir des lignes : jamais repris du navigateur.
-Une ligne « à vérifier » ou « à compléter » n'entre pas dans le total tant que l'artisan ne l'a pas validée.
+Une ligne « à vérifier » ou « à compléter » n'entre pas dans le total tant que le professionnel ne l'a pas validée.
 """
 import uuid
 from datetime import datetime, timezone
@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.metiers import profil
 from app.models import Devis, Document, Entreprise, Facture, LigneDevis, Utilisateur
 from app.routers.entreprise import champs_manquants, valeur
 from app.security import LimiteurTentatives, utilisateur_courant, verifier_appartenance
@@ -197,7 +198,7 @@ def _statut_ligne(entree: LigneEntree, prix: int, extrait: str) -> StatutLigne:
     if prix == 0:
         return "a_completer"
     if entree.statut == "ok":
-        # « vérifié » seulement si le prix figure toujours dans l'extrait source ; sinon c'est l'artisan qui l'a changé
+        # « vérifié » seulement si le prix figure toujours dans l'extrait source ; sinon c'est le professionnel qui l'a changé
         return "ok" if extrait and round(prix / 100, 2) in nombres(extrait) else "valide"
     if entree.statut == "a_completer":
         return "valide"  # un prix a été saisi
@@ -349,12 +350,12 @@ def pdf(devis_id: uuid.UUID, apercu: bool = False, user: Utilisateur = Depends(u
 class Envoi(BaseModel):
     email: EmailStr
     message: str = Field(default="", max_length=3000)
-    copie: bool = True  # copie à l'artisan
+    copie: bool = True  # copie à le professionnel
 
 
 @router.post("/{devis_id:uuid}/envoyer", response_model=DevisDetail)
 def envoyer(devis_id: uuid.UUID, data: Envoi, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
-    """Envoie le PDF au client par e-mail ; les réponses du client arrivent chez l'artisan (Reply-To)."""
+    """Envoie le PDF au client par e-mail ; les réponses du client arrivent chez le professionnel (Reply-To)."""
     d = _charger(db, devis_id, user)
     manque = problemes(d)
     if manque:
@@ -368,7 +369,7 @@ def envoyer(devis_id: uuid.UUID, data: Envoi, user: Utilisateur = Depends(utilis
     corps = data.message.strip() or (
         f"Bonjour,\n\nVeuillez trouver ci-joint notre devis {d.numero} pour : {d.titre}.\n"
         f"Montant : {pdf_devis.montant(totaux(d).total_ttc).replace(chr(160), ' ')} TTC.\n\n"
-        "Pour l'accepter, renvoyez-le signé avec la mention « Devis reçu avant l'exécution des travaux ».\n\n"
+        f"Pour l'accepter, renvoyez-le signé avec la mention « {profil(valeur(e, 'metier')).mention_accord} ».\n\n"
         f"Cordialement,\n{nom}"
     )
     piece = (_nom_fichier(d), _pdf(d), "application/pdf")

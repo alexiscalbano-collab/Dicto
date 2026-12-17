@@ -1,7 +1,7 @@
 """Embeddings : transforment un texte en vecteur pour comparer les sens.
 
 - "local" (par défaut) : modèle model2vec multilingue qui tourne sur le serveur.
-  Aucun texte d'artisan n'est envoyé à un service extérieur. Le modèle est
+  Aucun texte de l'utilisateur n'est envoyé à un service extérieur. Le modèle est
   téléchargé depuis Hugging Face au premier usage, puis gardé en cache.
 - "mots_cles" : vecteurs construits à partir des mots (hachage), sans modèle.
   Sert aux tests et de secours ; ne comprend pas les synonymes.

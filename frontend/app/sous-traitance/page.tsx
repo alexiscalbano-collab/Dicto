@@ -28,7 +28,7 @@ export default function SousTraitance() {
           <strong>Personnes concernées</strong> : clients et prospects du client, ses employés utilisateurs de Dicto.
         </li>
         <li>
-          <strong>Données</strong> : nom, adresse, e-mail, téléphone, description et adresse du chantier, montants des devis,
+          <strong>Données</strong> : nom, adresse, e-mail, téléphone, description et adresse de la prestation, montants des devis,
           et toute donnée contenue dans les documents déposés. Le client s&apos;engage à ne pas déposer de données sensibles
           (santé, opinions, etc.) sans nécessité.
         </li>

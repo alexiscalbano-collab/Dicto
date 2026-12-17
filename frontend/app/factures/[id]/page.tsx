@@ -70,7 +70,7 @@ function Fiche({ id }: { id: string }) {
         </p>
         {facture.adresse && <p className="text-texte-doux">{facture.adresse}</p>}
         <p className="mt-2 text-texte-doux">
-          Émise le {date(facture.date_emission)} · travaux du {date(facture.date_execution)}
+          Émise le {date(facture.date_emission)} · réalisé le {date(facture.date_execution)}
           {facture.devis_id && (
             <>
               {" · "}

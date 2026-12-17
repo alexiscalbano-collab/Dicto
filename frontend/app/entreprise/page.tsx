@@ -7,6 +7,7 @@ import { BarreNavigation } from "@/components/BarreNavigation";
 import { Protege } from "@/components/Protege";
 import { Bouton, Champ, Erreur } from "@/components/ui";
 import { entrepriseApi, type ProfilEntreprise, type ProfilSortie } from "@/lib/api";
+import { LISTE_METIERS, metier, type Metier } from "@/lib/metiers";
 
 const FORMES = ["EI", "EI (micro-entreprise)", "EURL", "SARL", "SASU", "SAS", "Autre"];
 
@@ -14,7 +15,7 @@ const CHAMPS: (keyof ProfilEntreprise)[] = [
   "nom", "forme_juridique", "capital", "adresse", "code_postal", "ville", "telephone", "email_contact", "siret",
   "immatriculation", "tva_intracom", "franchise_tva", "assurance_nom", "assurance_coordonnees", "assurance_contrat",
   "assurance_zone", "mediateur_nom", "mediateur_site", "validite_jours", "devis_gratuit", "conditions_paiement", "gestion_dechets",
-  "delai_paiement_jours",
+  "delai_paiement_jours", "metier", "clients_particuliers",
 ];
 
 function versProfil(p: ProfilSortie): ProfilEntreprise {
@@ -155,6 +156,45 @@ function Formulaire() {
         )}
       </Section>
 
+      <Section titre="Activité" aide="Adapte les exemples, les consignes à l'IA et les mentions imprimées sur vos devis et factures.">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="metier" className="text-sm font-semibold">
+            Votre activité
+          </label>
+          <select
+            id="metier"
+            value={profil.metier}
+            onChange={(e) => {
+              const nouveau = e.target.value as Metier;
+              // Conditions de paiement restées « par défaut » : on reprend celles du nouveau métier
+              const conditions =
+                profil.conditions_paiement === metier(profil.metier).conditionsPaiement
+                  ? metier(nouveau).conditionsPaiement
+                  : profil.conditions_paiement;
+              changer({ metier: nouveau, conditions_paiement: conditions });
+            }}
+            disabled={lectureSeule}
+            className="min-h-13 rounded-xl border border-slate-300 bg-white px-3"
+          >
+            {LISTE_METIERS.map((m) => (
+              <option key={m.valeur} value={m.valeur}>
+                {m.libelle}
+              </option>
+            ))}
+          </select>
+        </div>
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={profil.clients_particuliers}
+            onChange={(e) => changer({ clients_particuliers: e.target.checked })}
+            disabled={lectureSeule}
+            className="h-5 w-5"
+          />
+          Je travaille aussi pour des particuliers
+        </label>
+      </Section>
+
       <Section titre="Identité">
         <Champ label="Nom de l'entreprise" {...texte("nom")} required maxLength={200} />
         <div className="flex flex-col gap-1.5">
@@ -194,17 +234,22 @@ function Formulaire() {
         <Champ label="E-mail de contact" {...texte("email_contact")} type="email" maxLength={254} aide="Les clients qui répondent à un devis écrivent à cette adresse." />
       </Section>
 
-      <Section titre="Assurance décennale" aide="Obligatoire sur les devis du bâtiment : l'assureur et la zone couverte.">
+      <Section titre={metier(profil.metier).assurance} aide={metier(profil.metier).assuranceAide}>
         <Champ label="Assureur" {...texte("assurance_nom")} placeholder="Ex. : MAAF Pro" maxLength={120} />
         <Champ label="Coordonnées de l'assureur" {...texte("assurance_coordonnees")} placeholder="Adresse ou téléphone" maxLength={200} />
         <Champ label="N° de contrat" {...texte("assurance_contrat")} maxLength={60} />
-        <Champ label="Zone couverte" {...texte("assurance_zone")} maxLength={120} />
+        {metier(profil.metier).batiment && <Champ label="Zone couverte" {...texte("assurance_zone")} maxLength={120} />}
       </Section>
 
-      <Section titre="Médiateur de la consommation" aide="Obligatoire dès que vous travaillez pour des particuliers. Votre fédération (CAPEB, FFB…) peut vous en proposer un.">
-        <Champ label="Nom du médiateur" {...texte("mediateur_nom")} placeholder="Ex. : CM2C" maxLength={120} />
-        <Champ label="Site ou adresse du médiateur" {...texte("mediateur_site")} placeholder="Ex. : www.cm2c.net" maxLength={200} />
-      </Section>
+      {profil.clients_particuliers && (
+        <Section
+          titre="Médiateur de la consommation"
+          aide="Obligatoire dès que vous travaillez pour des particuliers. Votre fédération ou votre ordre professionnel peut vous en proposer un."
+        >
+          <Champ label="Nom du médiateur" {...texte("mediateur_nom")} placeholder="Ex. : CM2C" maxLength={120} />
+          <Champ label="Site ou adresse du médiateur" {...texte("mediateur_site")} placeholder="Ex. : www.cm2c.net" maxLength={200} />
+        </Section>
+      )}
 
       <Section titre="Conditions de vos devis">
         <Champ label="Durée de validité (jours)" {...texte("validite_jours")} inputMode="numeric" maxLength={3} />
@@ -214,7 +259,9 @@ function Formulaire() {
         </label>
         <ZoneTexte label="Conditions de paiement" valeur={profil.conditions_paiement} changer={(v) => changer({ conditions_paiement: v })} max={300} lectureSeule={lectureSeule} />
         <Champ label="Délai de paiement des factures (jours)" {...texte("delai_paiement_jours")} inputMode="numeric" maxLength={2} aide="60 jours au plus. 0 = paiement à réception." />
-        <ZoneTexte label="Gestion des déchets du chantier" valeur={profil.gestion_dechets} changer={(v) => changer({ gestion_dechets: v })} max={400} lectureSeule={lectureSeule} />
+        {metier(profil.metier).batiment && (
+          <ZoneTexte label="Gestion des déchets du chantier" valeur={profil.gestion_dechets} changer={(v) => changer({ gestion_dechets: v })} max={400} lectureSeule={lectureSeule} />
+        )}
       </Section>
 
       {!lectureSeule && (

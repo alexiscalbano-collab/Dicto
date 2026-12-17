@@ -1,4 +1,4 @@
-"""Rédaction d'un devis à partir de la dictée et des documents de l'artisan.
+"""Rédaction d'un devis à partir de la dictée et des documents du professionnel.
 
 1. Recherche des extraits utiles (une recherche par élément dicté + une sur l'ensemble).
 2. Le modèle rédige les lignes et indique pour chaque prix l'extrait d'où il vient.
@@ -10,37 +10,36 @@ import uuid
 
 from sqlalchemy.orm import Session
 
+from app.metiers import profil
 from app.services import embeddings, llm, rag
 
 EXTRAITS_MAX = 10
 LIGNES_MAX = 40
 TAUX_TVA = (5.5, 10.0, 20.0)
 
-SYSTEME = """Tu prépares le brouillon d'un devis pour un artisan du bâtiment, à partir de sa dictée \
+def systeme(metier: str | None) -> str:
+    """Consignes à l'IA, adaptées au métier (exemple, vocabulaire, TVA)."""
+    p = profil(metier)
+    return f"""Tu prépares le brouillon d'un devis pour {p.qui}, à partir de sa dictée \
 et d'extraits numérotés de SES documents (catalogue, tarifs, anciens devis, CGV).
 
 Règles :
-1. "lignes" = UNIQUEMENT les travaux et fournitures que la dictée cite, plus la pose de ces fournitures \
-si ses tarifs la facturent à part. Rien d'autre : pas de ligne pour un travail que la dictée ne cite pas.
+1. "lignes" = UNIQUEMENT les prestations et fournitures que la dictée cite (avec la pose ou la mise en œuvre \
+si ses tarifs la facturent à part). Rien d'autre : pas de ligne pour une prestation que la dictée ne cite pas.
 2. Un prix ne vient JAMAIS de toi. prix_unitaire = prix HT recopié tel quel d'un extrait, \
 "source" = numéro de cet extrait. Si aucun extrait ne donne le prix : prix_unitaire 0 et source null.
 3. Quantités : celles dictées ; sinon 1. Une dimension (« 120 par 90 ») n'est PAS une quantité.
-4. Libellés courts et professionnels, avec la référence produit si elle existe.
+4. Libellés courts et professionnels, avec la référence si elle existe. Unités courantes : {", ".join(p.unites)}.
 5. Client, adresse et délai : UNIQUEMENT ceux de la dictée, jamais ceux d'un extrait (un ancien devis parle \
 d'un AUTRE client). Chaîne vide s'ils ne sont pas dictés. "delai" = date ou durée dictée (« début en avril »).
-6. "suggestions" : au plus 3 postes qu'un ANCIEN DEVIS de l'artisan contient pour un chantier semblable \
+6. "suggestions" : au plus 3 postes qu'un ANCIEN DEVIS contient pour un(e) {p.prestation} semblable \
 et que la dictée ne cite pas. Jamais dans "lignes". Pas de prix.
-7. taux_tva : 10 pour des travaux dans un logement de plus de 2 ans, 5.5 pour une rénovation énergétique, 20 sinon.
+7. taux_tva : {p.consigne_tva}.
 
-Exemple. Extraits : [1] « REC-120 Receveur extra-plat 120x90 blanc u 389,00 € » ; \
-[2] « Pose receveur | forfait | 150 » ; [3] ancien devis : « Kit étanchéité SPEC 1 u 145,00 € ».
-Dictée : « Douche chez Mme Roux, receveur 120 par 90. »
-Réponse : {"titre": "Douche – receveur extra-plat", "client": "Mme Roux", "adresse": "", "delai": "", \
-"lignes": [{"libelle": "Receveur extra-plat 120x90 blanc (REC-120)", "quantite": 1, "unite": "u", "prix_unitaire": 389, "source": 1}, \
-{"libelle": "Pose du receveur", "quantite": 1, "unite": "forfait", "prix_unitaire": 150, "source": 2}], \
-"suggestions": [{"libelle": "Kit étanchéité SPEC", "raison": "présent dans un ancien devis de douche"}], "taux_tva": 10}
+Exemple. {p.exemple}
 
 Réponds uniquement avec le JSON demandé."""
+
 
 SCHEMA = {
     "type": "object",
@@ -222,7 +221,7 @@ def verifier(brut: dict, extraits: list[dict], dictee: str = "") -> dict:
 
     - chaque prix doit figurer dans l'extrait cité ;
     - une ligne qui ne correspond à rien de dicté, ou une quantité jamais dite, est « à vérifier » ;
-    - une suggestion n'est gardée que si un ANCIEN DEVIS de l'artisan la contient ;
+    - une suggestion n'est gardée que si un ANCIEN DEVIS du professionnel la contient ;
     - le total ne compte que les prix vérifiés ; le reste est chiffré à part.
     """
     racines_dictee = racines(dictee)
@@ -348,14 +347,14 @@ def verifier(brut: dict, extraits: list[dict], dictee: str = "") -> dict:
 
 # ---------- Ensemble ----------
 
-def rediger(db: Session, entreprise_id: uuid.UUID, dictee: str) -> dict:
+def rediger(db: Session, entreprise_id: uuid.UUID, dictee: str, metier: str | None = None) -> dict:
     extraits = extraits_utiles(db, entreprise_id, dictee)
     numerotes = "\n\n".join(
         f"[{i}] {e['nom']}{' · ' + e['contexte'] if e['contexte'] and e['contexte'] != e['nom'] else ''}\n{e['contenu']}"
         for i, e in enumerate(extraits, 1)
     ) or "(aucun document)"
-    message = f"EXTRAITS DES DOCUMENTS DE L'ARTISAN :\n\n{numerotes}\n\nCHANTIER DICTÉ :\n{dictee.strip()}"
-    brut = llm.appeler_json(SYSTEME, message, SCHEMA)
+    message = f"EXTRAITS DE SES DOCUMENTS :\n\n{numerotes}\n\nDICTÉE :\n{dictee.strip()}"
+    brut = llm.appeler_json(systeme(metier), message, SCHEMA)
     devis = verifier(brut, extraits, dictee)
     devis["moteur"] = llm.settings.llm_fournisseur
     return devis

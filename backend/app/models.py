@@ -42,6 +42,8 @@ class Entreprise(Base):
     gestion_dechets: Mapped[str | None] = mapped_column(String(400), nullable=True)
     logo: Mapped[str | None] = mapped_column(String(300), nullable=True)  # chemin relatif au dossier de stockage
     delai_paiement_jours: Mapped[int | None] = mapped_column(Integer, nullable=True)  # échéance des factures (30 par défaut)
+    metier: Mapped[str | None] = mapped_column(String(20), nullable=True)  # batiment | comptabilite | juridique | autre (app/metiers.py)
+    clients_particuliers: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # médiateur et rétractation
 
     utilisateurs: Mapped[list["Utilisateur"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
     documents: Mapped[list["Document"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
@@ -122,7 +124,7 @@ class CodeEmail(Base):
 
 
 class Document(Base):
-    """Document fourni par l'artisan (catalogue, tarifs, ancien devis, CGV...).
+    """Document fourni par le professionnel (catalogue, tarifs, ancien devis, CGV...).
 
     Le fichier d'origine est stocké sur disque sous un nom généré (jamais le nom envoyé),
     le texte extrait est gardé en base pour le RAG.
@@ -172,7 +174,7 @@ class Morceau(Base):
 
 
 class Devis(Base):
-    """Devis enregistré : créé depuis le brouillon de l'IA, puis modifié par l'artisan.
+    """Devis enregistré : créé depuis le brouillon de l'IA, puis modifié par le professionnel.
 
     Les montants sont en centimes (entiers) : pas d'erreur d'arrondi des nombres à virgule.
     Les totaux ne sont pas stockés, ils sont recalculés à partir des lignes (routers/mes_devis.py).
@@ -193,7 +195,7 @@ class Devis(Base):
     delai: Mapped[str | None] = mapped_column(String(200), nullable=True)  # « Début en mars, 3 jours de travaux »
     envoye_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     envoye_a: Mapped[str | None] = mapped_column(String(254), nullable=True)
-    dictee: Mapped[str] = mapped_column(Text, default="")  # ce que l'artisan a dit, pour mémoire
+    dictee: Mapped[str] = mapped_column(Text, default="")  # ce que le professionnel a dit, pour mémoire
     taux_tva: Mapped[float] = mapped_column(Float, default=10.0)  # 5.5 | 10 | 20
     suggestions: Mapped[list] = mapped_column(JSON, default=list)  # [{"libelle", "raison"}]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
@@ -209,7 +211,7 @@ class LigneDevis(Base):
     """Ligne d'un devis. statut : d'où vient le prix et s'il est fiable.
 
     ok         : prix trouvé dans un document et vérifié par le code
-    valide     : prix saisi ou confirmé par l'artisan
+    valide     : prix saisi ou confirmé par le professionnel
     a_verifier : proposé par l'IA mais douteux (hors total tant qu'il n'est pas validé)
     a_completer: pas de prix
     """

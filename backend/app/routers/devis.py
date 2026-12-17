@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.metiers import profil
 from app.models import Utilisateur
 from app.security import utilisateur_courant
 from app.services import devis as redaction
@@ -96,7 +97,7 @@ def transcrire(audio: UploadFile, user: Utilisateur = Depends(utilisateur_couran
     if len(contenu) > AUDIO_MAX_MO * 1024 * 1024:
         raise HTTPException(413, f"Enregistrement trop lourd ({AUDIO_MAX_MO} Mo maximum).")
     try:
-        texte = transcription.transcrire(contenu, extension)
+        texte = transcription.transcrire(contenu, extension, profil(user.entreprise.metier).vocabulaire)
     except transcription.TranscriptionIndisponible as e:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e))
     except transcription.TranscriptionImpossible as e:
@@ -115,7 +116,7 @@ def etat_generation(user: Utilisateur = Depends(utilisateur_courant)):
 def generer(demande: Demande, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
     """Brouillon de devis : lignes rédigées par l'IA, prix vérifiés dans les documents, totaux calculés."""
     try:
-        return redaction.rediger(db, user.entreprise_id, demande.transcription)
+        return redaction.rediger(db, user.entreprise_id, demande.transcription, user.entreprise.metier)
     except llm.LLMIndisponible as e:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e))
     except llm.ReponseInvalide:

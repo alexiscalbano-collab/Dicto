@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     smtp_utilisateur: str = ""
     smtp_mot_de_passe: str = ""
     smtp_expediteur: str = "Dicto <no-reply@dicto.fr>"
-    # Documents envoyés par les artisans
+    # Documents envoyés par les utilisateurs
     dossier_documents: str = "uploads"
     taille_max_document_mo: int = 10
 

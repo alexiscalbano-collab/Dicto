@@ -11,7 +11,7 @@ import { documentsApi, type Categorie, type DocumentArtisan, type DocumentDetail
 const CATEGORIES: { valeur: Categorie; titre: string; exemple: string }[] = [
   { valeur: "tarifs", titre: "Tarifs et catalogues", exemple: "catalogue fournisseur, grille de prix, taux horaire" },
   { valeur: "ancien_devis", titre: "Anciens devis", exemple: "vos devis déjà envoyés, pour que l'IA s'en inspire" },
-  { valeur: "legal", titre: "Documents légaux", exemple: "CGV, attestation décennale, mentions obligatoires" },
+  { valeur: "legal", titre: "Documents légaux", exemple: "CGV, attestation d'assurance, mentions obligatoires" },
   { valeur: "autre", titre: "Autres", exemple: "notes, fiches techniques…" },
 ];
 

@@ -6,9 +6,11 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { BoutonsSSO } from "@/components/BoutonsSSO";
 import { CaseConditions } from "@/components/CaseConditions";
+import { ChoixMetier } from "@/components/ChoixMetier";
 import { LiensLegaux } from "@/components/PageLegale";
 import { Bouton, Champ, ChampCode, Erreur, Logo } from "@/components/ui";
 import { authApi, MESSAGES_SSO, type Methode2FA, type ReponseConnexion } from "@/lib/api";
+import type { Metier } from "@/lib/metiers";
 
 const DELAI_RENVOI = 30; // secondes, comme l'API
 
@@ -101,7 +103,12 @@ export default function Connexion() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     envoyer(async () => {
-      await authApi.inscriptionSSO(jetonSSO, String(f.get("entreprise")), f.get("accepte_conditions") === "on");
+      await authApi.inscriptionSSO(
+        jetonSSO,
+        String(f.get("entreprise")),
+        f.get("accepte_conditions") === "on",
+        String(f.get("metier")) as Metier,
+      );
       router.replace("/");
     });
   }
@@ -136,6 +143,7 @@ export default function Connexion() {
           <form onSubmit={creerAvecSSO} className="flex flex-col gap-4">
             <Erreur message={erreur} />
             <Champ label="Nom de l'entreprise" name="entreprise" autoComplete="organization" minLength={2} required autoFocus />
+            <ChoixMetier />
             <CaseConditions />
             <Bouton type="submit" chargement={chargement} className="min-h-14">
               Créer mon compte

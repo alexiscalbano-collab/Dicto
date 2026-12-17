@@ -6,6 +6,7 @@ import { BarreNavigation } from "@/components/BarreNavigation";
 import { ListeDevis } from "@/components/ListeDevis";
 import { Protege } from "@/components/Protege";
 import { Logo } from "@/components/ui";
+import { metier } from "@/lib/metiers";
 
 function initiales(nom: string) {
   return nom
@@ -49,7 +50,7 @@ export default function Accueil() {
             <section className="flex flex-col gap-4 rounded-2xl border border-bordure bg-white p-5">
               <div>
                 <h2 className="font-semibold">Créer un devis</h2>
-                <p className="text-sm text-texte-doux">Décrivez le chantier à l&apos;oral. Le devis est prêt en moins d&apos;une minute.</p>
+                <p className="text-sm text-texte-doux">Décrivez {metier(moi.metier).quoi} à l&apos;oral. Le devis est prêt en moins d&apos;une minute.</p>
               </div>
               <Link
                 href="/dictee"

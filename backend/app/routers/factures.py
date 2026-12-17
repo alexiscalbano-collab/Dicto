@@ -25,7 +25,7 @@ router = APIRouter(prefix="/factures", tags=["Factures"])
 CHAMPS_EMETTEUR = (
     "nom", "forme_juridique", "capital", "adresse", "code_postal", "ville", "telephone", "email_contact", "siret",
     "immatriculation", "tva_intracom", "franchise_tva", "assurance_nom", "assurance_coordonnees", "assurance_contrat",
-    "assurance_zone",
+    "assurance_zone", "metier", "clients_particuliers",
 )
 
 
@@ -147,7 +147,10 @@ def _figer(d: Devis, data: Emission, aujourd_hui: date) -> dict:
         for l in d.lignes if l.statut in COMPTES_DANS_LE_TOTAL
     ]
     delai = int(valeur(e, "delai_paiement_jours"))
-    emetteur = {c: valeur(e, c) if c in ("franchise_tva", "assurance_zone") else getattr(e, c) for c in CHAMPS_EMETTEUR}
+    emetteur = {
+        c: valeur(e, c) if c in ("franchise_tva", "assurance_zone", "metier", "clients_particuliers") else getattr(e, c)
+        for c in CHAMPS_EMETTEUR
+    }
     return dict(
         devis_id=d.id, devis_numero=d.numero, statut="emise", date_emission=aujourd_hui,
         date_execution=data.date_execution or aujourd_hui, date_echeance=aujourd_hui + timedelta(days=delai),

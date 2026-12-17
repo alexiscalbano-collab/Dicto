@@ -18,7 +18,7 @@ export default function Conditions() {
       <p>Dicto permet au client de :</p>
       <ul>
         <li>déposer ses documents (tarifs, catalogues, anciens devis) ;</li>
-        <li>dicter un chantier et obtenir un brouillon de devis établi à partir de ses propres prix ;</li>
+        <li>dicter une prestation (chantier, mission…) et obtenir un brouillon de devis établi à partir de ses propres prix ;</li>
         <li>modifier, enregistrer, imprimer et envoyer ses devis ;</li>
         <li>poser des questions à un assistant qui répond à partir de ses documents.</li>
       </ul>

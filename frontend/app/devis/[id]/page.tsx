@@ -19,10 +19,11 @@ import {
   lireNombre,
   totalLigneCentimes,
 } from "@/lib/devis";
+import { metier, type ProfilMetier } from "@/lib/metiers";
 
-const TAUX_TVA = [
-  { valeur: 5.5, label: "5,5 % (rénovation énergétique)" },
-  { valeur: 10, label: "10 % (travaux, logement de plus de 2 ans)" },
+const TAUX_TVA = (batiment: boolean) => [
+  { valeur: 5.5, label: batiment ? "5,5 % (rénovation énergétique)" : "5,5 % (taux réduit)" },
+  { valeur: 10, label: batiment ? "10 % (travaux, logement de plus de 2 ans)" : "10 % (taux intermédiaire)" },
   { valeur: 20, label: "20 % (taux normal)" },
 ];
 
@@ -80,10 +81,10 @@ export default function PageDevis() {
   const { id } = useParams<{ id: string }>();
   return (
     <Protege>
-      {() => (
+      {(moi) => (
         <>
           <main className="mx-auto flex max-w-md flex-col gap-5 p-5 pb-44">
-            <Editeur id={id} />
+            <Editeur id={id} profil={metier(moi.metier)} />
           </main>
           <BarreNavigation />
         </>
@@ -92,7 +93,7 @@ export default function PageDevis() {
   );
 }
 
-function Editeur({ id }: { id: string }) {
+function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
   const router = useRouter();
   const [devis, setDevis] = useState<DevisEnregistre | null>(null);
   const [edition, setEdition] = useState<Edition | null>(null);
@@ -242,9 +243,9 @@ function Editeur({ id }: { id: string }) {
       <section className="flex flex-col gap-4 rounded-2xl border border-bordure bg-white p-4">
         <Champ label="Titre du devis" id="titre" value={edition.titre} onChange={(e) => changer({ titre: e.target.value })} maxLength={120} />
         <Champ label="Client" id="client" value={edition.client} onChange={(e) => changer({ client: e.target.value })} maxLength={120} placeholder="Ex. : M. Martin" />
-        <Champ label="Adresse du chantier" id="adresse" value={edition.adresse} onChange={(e) => changer({ adresse: e.target.value })} maxLength={200} placeholder="Ex. : 12 rue des Lilas, 31130 Balma" />
+        <Champ label={profil.lieu} id="adresse" value={edition.adresse} onChange={(e) => changer({ adresse: e.target.value })} maxLength={200} placeholder={profil.lieuExemple} />
         <Champ label="E-mail du client" id="client_email" type="email" value={edition.client_email} onChange={(e) => changer({ client_email: e.target.value })} maxLength={254} placeholder="Pour lui envoyer le devis" />
-        <Champ label="Date de début et durée des travaux" id="delai" value={edition.delai} onChange={(e) => changer({ delai: e.target.value })} maxLength={200} placeholder="Ex. : début en mars, 3 jours de travaux" />
+        <Champ label={profil.delai} id="delai" value={edition.delai} onChange={(e) => changer({ delai: e.target.value })} maxLength={200} placeholder={profil.delaiExemple} />
       </section>
 
       {totaux.aRevoir > 0 && (
@@ -320,7 +321,7 @@ function Editeur({ id }: { id: string }) {
           onChange={(e) => changer({ taux_tva: Number(e.target.value) })}
           className="min-h-12 rounded-xl border border-slate-300 bg-white px-3"
         >
-          {TAUX_TVA.map((t) => (
+          {TAUX_TVA(profil.batiment).map((t) => (
             <option key={t.valeur} value={t.valeur}>
               {t.label}
             </option>
@@ -356,7 +357,7 @@ function Editeur({ id }: { id: string }) {
         setReference(JSON.stringify(e));
       }} />
 
-      <Facturation devis={devis} modifie={modifie} />
+      <Facturation devis={devis} modifie={modifie} profil={profil} />
 
       {devis.dictee && (
         <details className="rounded-2xl border border-bordure bg-white p-4 text-sm">
@@ -411,7 +412,7 @@ function LigneEditable({
   const total = totalLigneCentimes(quantite, prix) / 100;
   const prixRef = useRef(l.prix);
 
-  // Saisir ou corriger un prix : c'est l'artisan qui en répond désormais
+  // Saisir ou corriger un prix : c'est l'utilisateur qui en répond désormais
   function changerPrix(texte: string) {
     const valeur = lireNombre(texte);
     const statut: StatutLigne =
@@ -460,7 +461,7 @@ function LigneEditable({
             onChange={(e) =>
               changer({
                 quantite: e.target.value,
-                // une quantité douteuse corrigée par l'artisan devient la sienne
+                // une quantité douteuse corrigée par l'utilisateur devient la sienne
                 ...(l.statut === "a_verifier" && l.remarque?.startsWith("Quantité") ? { statut: "valide" as const, remarque: null } : {}),
               })
             }
@@ -633,7 +634,7 @@ function PdfEtEnvoi({ devis, modifie, apresEnvoi }: { devis: DevisEnregistre; mo
   );
 }
 
-function Facturation({ devis, modifie }: { devis: DevisEnregistre; modifie: boolean }) {
+function Facturation({ devis, modifie, profil }: { devis: DevisEnregistre; modifie: boolean; profil: ProfilMetier }) {
   const router = useRouter();
   const [facture, setFacture] = useState<ResumeFacture | null | undefined>(undefined);
   const [ouvert, setOuvert] = useState(false);
@@ -689,7 +690,7 @@ function Facturation({ devis, modifie }: { devis: DevisEnregistre; modifie: bool
         </>
       ) : (
         <form onSubmit={emettre} className="flex flex-col gap-3">
-          <Champ label="Date de fin des travaux" name="date_execution" type="date" required defaultValue={aujourdhui} max={aujourdhui} />
+          <Champ label={profil.finPrestation} name="date_execution" type="date" required defaultValue={aujourdhui} max={aujourdhui} />
           <Champ
             label="SIREN du client (s'il est professionnel)"
             name="client_siren"

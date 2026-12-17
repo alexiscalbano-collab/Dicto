@@ -19,11 +19,12 @@ import {
   type EtatTranscription,
   type ResultatRecherche,
 } from "@/lib/api";
+import { metier, type ProfilMetier } from "@/lib/metiers";
 
 const DUREE_MAX = 5 * 60; // secondes, comme l'API
 const BROUILLON = "dicto-brouillon"; // texte et devis gardés si on recharge la page (onglet seulement)
 
-// Ce qu'un bon devis doit contenir : repéré dans le texte, pour aider l'artisan à ne rien oublier.
+// Ce qu'un bon devis doit contenir : repéré dans le texte, pour aider à ne rien oublier.
 // Les motifs portent sur le texte en minuscules SANS accents (« déposée » → « deposee ») ;
 // (?:^|[^a-z0-9]) remplace \b, qui ne marche pas avec les lettres accentuées en JavaScript.
 const D = "(?:^|[^a-z0-9])";
@@ -32,7 +33,31 @@ const mots = (liste: string) => (texte: string) => new RegExp(`${D}(?:${liste})(
 /** Un mot qui commence ainsi (« depos » trouve « dépose », « déposée », « déposer »). */
 const debuts = (liste: string) => (texte: string) => new RegExp(`${D}(?:${liste})`).test(texte);
 
-const A_PRECISER: { titre: string; exemple: string; present: (normalise: string, brut: string) => boolean }[] = [
+type Point = { titre: string; exemple: string; present: (normalise: string, brut: string) => boolean };
+
+/** Pour les métiers hors bâtiment : qui, quoi en quelle quantité, et quand. */
+const A_PRECISER_SERVICES: Point[] = [
+  {
+    titre: "Le client",
+    exemple: "« pour la SARL Dupont », « pour M. Leroy »",
+    present: (n) => mots("m\\.|mme|mr|monsieur|madame|clients?|clientes?|chez|pour|sarl|sas|sasu|eurl|sci|association|societe|entreprise|cabinet")(n),
+  },
+  {
+    titre: "Les quantités",
+    exemple: "« 12 mois », « 2 heures », « 3 salariés »",
+    present: (n) => /\d+(?:[.,]\d+)?\s*(?:h|heures?|jours?|demi-journees?|mois|ans?|annees?|fois|personnes?|participants?|salaries?|bulletins?|actes?|u)(?![a-z])/.test(n),
+  },
+  {
+    titre: "Le délai ou la date",
+    exemple: "« à partir de janvier », « sous 2 semaines »",
+    present: (n) =>
+      mots(
+        "semaines?|jours?|mois|urgent|date|delai|debut|exercice|annee|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre",
+      )(n),
+  },
+];
+
+const A_PRECISER: Point[] = [
   {
     titre: "Le client",
     exemple: "« chez M. Martin »",
@@ -88,7 +113,7 @@ type Etape = "attente" | "enregistrement" | "transcription";
 export default function Dictee() {
   return (
     <Protege>
-      {() => (
+      {(moi) => (
         <>
           <main className="mx-auto flex max-w-md flex-col gap-5 p-5 pb-28">
             <header className="flex items-center gap-3">
@@ -97,10 +122,10 @@ export default function Dictee() {
               </Link>
               <div>
                 <h1 className="text-2xl font-bold">Nouveau devis</h1>
-                <p className="text-sm text-texte-doux">Décrivez le chantier comme à un collègue.</p>
+                <p className="text-sm text-texte-doux">Décrivez {metier(moi.metier).quoi} comme à un collègue.</p>
               </div>
             </header>
-            <Studio />
+            <Studio profil={metier(moi.metier)} />
           </main>
           <BarreNavigation />
         </>
@@ -109,7 +134,7 @@ export default function Dictee() {
   );
 }
 
-function Studio() {
+function Studio({ profil }: { profil: ProfilMetier }) {
   const [moteur, setMoteur] = useState<EtatTranscription | null>(null);
   const [etape, setEtape] = useState<Etape>("attente");
   const [secondes, setSecondes] = useState(0);
@@ -282,7 +307,7 @@ function Studio() {
     <>
       {moteur && !pret && (
         <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <strong>Dictée indisponible.</strong> {moteur.message} Vous pouvez quand même écrire le chantier ci-dessous.
+          <strong>Dictée indisponible.</strong> {moteur.message} Vous pouvez quand même écrire {profil.quoi} ci-dessous.
         </div>
       )}
 
@@ -337,7 +362,7 @@ function Studio() {
 
       <section className="flex flex-col gap-2">
         <label htmlFor="texte" className="text-sm font-semibold">
-          Description du chantier
+          Description de {profil.quoi}
         </label>
         <textarea
           id="texte"
@@ -345,7 +370,7 @@ function Studio() {
           value={texte}
           onChange={(e) => setTexte(e.target.value)}
           rows={6}
-          placeholder="Ex. : Salle de bain chez M. Martin à Balma. Dépose de la baignoire, douche à l'italienne avec receveur 120 par 90, paroi vitrée, faïence 6 m²…"
+          placeholder={profil.dicteeExemple}
           className="rounded-xl border border-slate-300 bg-white p-3.5 text-base leading-relaxed outline-none focus:border-primaire focus:ring-2 focus:ring-blue-200"
         />
         <p className="text-sm text-texte-doux">Corrigez librement : c&apos;est ce texte qui servira au devis.</p>
@@ -353,8 +378,8 @@ function Studio() {
 
       {texte.trim().length > 0 && (
         <>
-          <APreciser texte={texte} />
-          <PrixTrouves texte={texte} />
+          <APreciser texte={texte} batiment={profil.batiment} />
+          <PrixTrouves texte={texte} quoi={profil.quoi} />
           <div className="flex flex-col gap-2">
             {redaction && !redaction.disponible && (
               <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
@@ -404,9 +429,9 @@ function Jauge({ niveau }: { niveau: number }) {
   );
 }
 
-function APreciser({ texte }: { texte: string }) {
+function APreciser({ texte, batiment }: { texte: string; batiment: boolean }) {
   const normalise = sansAccents(texte);
-  const points = A_PRECISER.map((p) => ({ ...p, ok: p.present(normalise, texte) }));
+  const points = (batiment ? A_PRECISER : A_PRECISER_SERVICES).map((p) => ({ ...p, ok: p.present(normalise, texte) }));
   const manquants = points.filter((p) => !p.ok).length;
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-bordure bg-white p-4">
@@ -445,7 +470,7 @@ function sansNom(r: ResultatRecherche) {
     .join(" · ");
 }
 
-function PrixTrouves({ texte }: { texte: string }) {
+function PrixTrouves({ texte, quoi }: { texte: string; quoi: string }) {
   const [resultats, setResultats] = useState<ResultatRecherche[] | null>(null);
   const [cherche, setCherche] = useState("");
   const [chargement, setChargement] = useState(false);
@@ -469,7 +494,7 @@ function PrixTrouves({ texte }: { texte: string }) {
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-bordure bg-white p-4">
       <div>
-        <h2 className="font-semibold">Vos prix pour ce chantier</h2>
+        <h2 className="font-semibold">Vos prix pour {quoi.replace(/^(le|la) /, (m) => (m === "le " ? "ce " : "cette "))}</h2>
         <p className="text-sm text-texte-doux">Les lignes de vos documents que l&apos;IA utilisera pour chiffrer.</p>
       </div>
       {!aJour && (

@@ -20,7 +20,7 @@ VERSION_INITIALE = "0001"
 TABLES_APRES_0001 = {"identites_externes", "factures"}
 COLONNES_APRES_0001 = {
     ("utilisateurs", "conditions_acceptees_le"), ("utilisateurs", "conditions_version"),
-    ("entreprises", "delai_paiement_jours"),
+    ("entreprises", "delai_paiement_jours"), ("entreprises", "metier"), ("entreprises", "clients_particuliers"),
 }
 
 

@@ -17,7 +17,7 @@ export default function Confidentialite() {
       <h2>Qui est responsable ?</h2>
       <p>
         {EDITEUR.nom}, éditeur de Dicto (coordonnées dans les <a href="/mentions-legales">mentions légales</a>), pour les
-        données de votre compte. Pour les informations que vous enregistrez sur vos propres clients (nom, adresse, chantier…),
+        données de votre compte. Pour les informations que vous enregistrez sur vos propres clients (nom, adresse, prestation…),
         c&apos;est vous le responsable et Dicto votre sous-traitant : voir le{" "}
         <a href="/sous-traitance">contrat de sous-traitance des données</a>.
       </p>

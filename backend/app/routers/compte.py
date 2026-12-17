@@ -21,7 +21,7 @@ CHAMPS_ENTREPRISE = (
     "forme_juridique", "capital", "adresse", "code_postal", "ville", "telephone", "email_contact",
     "siret", "immatriculation", "tva_intracom", "franchise_tva", "assurance_nom", "assurance_coordonnees",
     "assurance_contrat", "assurance_zone", "mediateur_nom", "mediateur_site", "validite_jours",
-    "devis_gratuit", "conditions_paiement", "gestion_dechets", "delai_paiement_jours",
+    "devis_gratuit", "conditions_paiement", "gestion_dechets", "delai_paiement_jours", "metier", "clients_particuliers",
 )
 DATES_DEVIS = ("created_at", "updated_at", "envoye_le")
 
