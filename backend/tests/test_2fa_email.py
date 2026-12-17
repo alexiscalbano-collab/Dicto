@@ -8,6 +8,15 @@ from tests.conftest import TestSession
 from tests.test_auth import MDP, auth, connecter, inscrire
 
 
+def derniere_version() -> str:
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    from app.migrations import INI
+
+    return ScriptDirectory.from_config(Config(str(INI))).get_current_head()
+
+
 @pytest.fixture
 def boite(monkeypatch):
     """Intercepte les e-mails envoyés : boite[-1] = (destinataire, code, but)."""
@@ -145,6 +154,6 @@ def test_base_d_avant_alembic_est_reprise(tmp_path):
     assert {"methode_2fa", "email_2fa", "totp_secret"} <= colonnes
     with engine.connect() as conn:
         # rattachée à 0001, puis mise à jour par les migrations suivantes
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == derniere_version()
     assert "identites_externes" in inspect(engine).get_table_names()
     mettre_a_jour_schema(engine)  # un deuxième démarrage ne casse rien

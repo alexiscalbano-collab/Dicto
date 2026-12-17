@@ -10,6 +10,7 @@ class Inscription(BaseModel):
     entreprise: str = Field(min_length=2, max_length=200)
     email: EmailStr
     mot_de_passe: str = Field(min_length=12, max_length=128)
+    accepte_conditions: bool = False  # case « J'accepte les conditions générales » (obligatoire)
 
 
 class Code2FA(BaseModel):
@@ -71,6 +72,7 @@ class CompteLie(BaseModel):
 class InscriptionSSO(BaseModel):
     jeton: str
     entreprise: str = Field(min_length=2, max_length=200)
+    accepte_conditions: bool = False
 
 
 class JetonSSO(BaseModel):

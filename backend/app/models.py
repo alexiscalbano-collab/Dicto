@@ -60,6 +60,9 @@ class Utilisateur(Base):
     totp_actif: Mapped[bool] = mapped_column(Boolean, default=False)  # = double authentification active
     methode_2fa: Mapped[str | None] = mapped_column(String(10), nullable=True)  # "app" (QR code) | "email"
     email_2fa: Mapped[str | None] = mapped_column(String(320), nullable=True)  # adresse qui reçoit les codes
+    # Preuve d'acceptation des conditions générales (date et version du texte)
+    conditions_acceptees_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    conditions_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
 
     entreprise: Mapped[Entreprise] = relationship(back_populates="utilisateurs")

@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     groq_modele: str = "openai/gpt-oss-120b"
     groq_transcription_modele: str = "whisper-large-v3-turbo"
 
+    # Version des conditions générales et de la politique de confidentialité acceptées à l'inscription.
+    # À changer (date du jour) à chaque modification de ces textes : elle est enregistrée avec le compte.
+    conditions_version: str = "2026-12-17"
+
     # Production : documentation de l'API cachée, secrets obligatoires (voir verifier_production)
     production: bool = False
 

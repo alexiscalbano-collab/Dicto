@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { BoutonsSSO } from "@/components/BoutonsSSO";
+import { CaseConditions } from "@/components/CaseConditions";
+import { LiensLegaux } from "@/components/PageLegale";
 import { Bouton, Champ, Erreur, Logo } from "@/components/ui";
 import { authApi } from "@/lib/api";
 
@@ -24,7 +26,12 @@ export default function Inscription() {
     setErreur(null);
     setChargement(true);
     try {
-      await authApi.inscription(String(f.get("entreprise")), String(f.get("email")), String(f.get("mot_de_passe")));
+      await authApi.inscription(
+        String(f.get("entreprise")),
+        String(f.get("email")),
+        String(f.get("mot_de_passe")),
+        f.get("accepte_conditions") === "on",
+      );
       router.replace("/");
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Erreur inconnue");
@@ -60,6 +67,7 @@ export default function Inscription() {
           aide={mdp.length < 12 ? `12 caractères minimum (${mdp.length}/12)` : "Mot de passe assez long ✓"}
         />
         <Champ label="Confirmer le mot de passe" name="confirmation" type="password" autoComplete="new-password" required />
+        <CaseConditions />
         <Bouton type="submit" chargement={chargement} className="mt-2 min-h-14">
           Créer mon compte
         </Bouton>
@@ -74,6 +82,7 @@ export default function Inscription() {
           Se connecter
         </Link>
       </p>
+      <LiensLegaux />
     </main>
   );
 }

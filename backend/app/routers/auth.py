@@ -61,6 +61,7 @@ def inscription(data: Inscription, request: Request, response: Response, db: Ses
         mot_de_passe=security.hasher_mot_de_passe(data.mot_de_passe),
         role="patron",
     )
+    security.enregistrer_acceptation(user, data.accepte_conditions)
     db.add_all([entreprise, user])
     db.commit()
     return _connecte(response, request, db, user)

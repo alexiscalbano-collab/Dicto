@@ -100,8 +100,8 @@ export type Activation2FA = { secret: string; otpauth_uri: string };
 // ---------- Comptes ----------
 
 export const authApi = {
-  inscription: (entreprise: string, email: string, mot_de_passe: string) =>
-    api<ReponseConnexion>("/auth/inscription", { method: "POST", json: { entreprise, email, mot_de_passe } }),
+  inscription: (entreprise: string, email: string, mot_de_passe: string, accepte_conditions: boolean) =>
+    api<ReponseConnexion>("/auth/inscription", { method: "POST", json: { entreprise, email, mot_de_passe, accepte_conditions } }),
   connexion: (email: string, motDePasse: string) =>
     api<ReponseConnexion>("/auth/connexion", { method: "POST", form: { username: email, password: motDePasse } }),
   verification: (token_temporaire: string, code: string) =>
@@ -131,8 +131,8 @@ export const authApi = {
   // Connexion avec Google / Microsoft (voir backend/app/routers/sso.py)
   fournisseursSSO: () => api<{ nom: FournisseurSSO; libelle: string }[]>("/auth/sso/fournisseurs"),
   echangerSSO: (jeton: string) => api<ReponseConnexion>("/auth/sso/echanger", { method: "POST", json: { jeton } }),
-  inscriptionSSO: (jeton: string, entreprise: string) =>
-    api<ReponseConnexion>("/auth/sso/inscription", { method: "POST", json: { jeton, entreprise } }),
+  inscriptionSSO: (jeton: string, entreprise: string, accepte_conditions: boolean) =>
+    api<ReponseConnexion>("/auth/sso/inscription", { method: "POST", json: { jeton, entreprise, accepte_conditions } }),
   delierSSO: (fournisseur: FournisseurSSO) => api(`/auth/sso/${fournisseur}`, { method: "DELETE" }),
 
   exporter: () => api<unknown>("/compte/export"),

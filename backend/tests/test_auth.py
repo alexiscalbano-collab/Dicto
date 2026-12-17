@@ -4,7 +4,7 @@ MDP = "MotDePasseSolide2026"
 
 
 def inscrire(client, email="patron@plomberie.fr"):
-    r = client.post("/auth/inscription", json={"entreprise": "Plomberie Martin", "email": email, "mot_de_passe": MDP})
+    r = client.post("/auth/inscription", json={"entreprise": "Plomberie Martin", "email": email, "mot_de_passe": MDP, "accepte_conditions": True})
     assert r.status_code == 201, r.text
     return r.json()["access_token"]
 
@@ -26,13 +26,13 @@ def test_inscription_puis_moi(client):
 
 
 def test_mot_de_passe_trop_court_refuse(client):
-    r = client.post("/auth/inscription", json={"entreprise": "X Co", "email": "a@b.fr", "mot_de_passe": "court"})
+    r = client.post("/auth/inscription", json={"entreprise": "X Co", "email": "a@b.fr", "mot_de_passe": "court", "accepte_conditions": True})
     assert r.status_code == 422
 
 
 def test_email_deja_utilise(client):
     inscrire(client)
-    r = client.post("/auth/inscription", json={"entreprise": "Autre", "email": "patron@plomberie.fr", "mot_de_passe": MDP})
+    r = client.post("/auth/inscription", json={"entreprise": "Autre", "email": "patron@plomberie.fr", "mot_de_passe": MDP, "accepte_conditions": True})
     assert r.status_code == 409
 
 
@@ -169,3 +169,21 @@ def test_limiteur_oublie_les_echecs_expires(monkeypatch):
     assert "a@x.fr" not in lim._echecs
     lim._purger()
     assert lim._echecs == {}
+
+
+def test_inscription_exige_les_conditions(client):
+    r = client.post("/auth/inscription", json={"entreprise": "Plomberie Martin", "email": "x@plomberie.fr", "mot_de_passe": MDP})
+    assert r.status_code == 400 and "conditions générales" in r.json()["detail"]
+
+
+def test_acceptation_des_conditions_enregistree(client):
+    from sqlalchemy import select
+
+    from app.config import settings
+    from app.models import Utilisateur
+    from tests.conftest import TestSession
+
+    inscrire(client)
+    with TestSession() as db:
+        user = db.scalar(select(Utilisateur))
+        assert user.conditions_version == settings.conditions_version and user.conditions_acceptees_le is not None

@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { BarreNavigation } from "@/components/BarreNavigation";
+import { LiensLegaux } from "@/components/PageLegale";
 import { Protege } from "@/components/Protege";
 import { Bouton, Carte, Champ, ChampCode, Erreur } from "@/components/ui";
 import {
@@ -48,6 +49,7 @@ export default function Securite() {
             <DoubleAuthentification moi={moi} recharger={recharger} />
             <Appareils />
             <MesDonnees moi={moi} />
+            <LiensLegaux />
           </main>
           <BarreNavigation />
         </>

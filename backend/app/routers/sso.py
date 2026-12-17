@@ -186,9 +186,10 @@ def inscription(data: InscriptionSSO, request: Request, response: Response, db: 
         IdentiteExterne.fournisseur == donnees["fournisseur"], IdentiteExterne.sujet == donnees["sujet"]
     )) or db.scalar(select(Utilisateur).where(Utilisateur.email == donnees["email"])):
         raise HTTPException(status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail")
-    _consommer(donnees)
     entreprise = Entreprise(nom=data.entreprise.strip())
     user = Utilisateur(entreprise=entreprise, email=donnees["email"], mot_de_passe=None, role="patron")
+    security.enregistrer_acceptation(user, data.accepte_conditions)
+    _consommer(donnees)
     lien = IdentiteExterne(utilisateur=user, fournisseur=donnees["fournisseur"], sujet=donnees["sujet"], email=donnees["email"])
     db.add_all([entreprise, user, lien])
     db.commit()

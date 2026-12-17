@@ -255,6 +255,18 @@ def verifier_second_facteur(db: Session, user: Utilisateur, code: str, but_email
     return verifier_code_totp(user.totp_secret, code)
 
 
+# ---------- Conditions générales ----------
+
+CONDITIONS_A_ACCEPTER = "Pour créer un compte, acceptez les conditions générales et la politique de confidentialité."
+
+
+def enregistrer_acceptation(user: Utilisateur, accepte: bool) -> None:
+    if not accepte:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, CONDITIONS_A_ACCEPTER)
+    user.conditions_acceptees_le = datetime.now(timezone.utc)
+    user.conditions_version = settings.conditions_version
+
+
 # ---------- Mot de passe oublié ----------
 
 REINITIALISATION_VALIDITE_MIN = 30

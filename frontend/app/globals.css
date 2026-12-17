@@ -14,3 +14,21 @@ body {
   background: var(--color-fond);
   color: var(--color-encre);
 }
+
+/* Pages légales : titres et listes lisibles sans classes sur chaque élément */
+.texte-legal h2 {
+  margin-top: 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.texte-legal ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.texte-legal li + li {
+  margin-top: 0.25rem;
+}
+.texte-legal a {
+  color: var(--color-primaire);
+  text-decoration: underline;
+}

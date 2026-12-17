@@ -105,6 +105,7 @@ Les tests utilisent SQLite en mémoire. Pour les lancer sur PostgreSQL, comme en
 | `POST /auth/sessions/{id}/revoquer` · `/sessions/revoquer-tout` | Déconnexion à distance |
 | `GET /compte/export` · `DELETE /compte` | Export et suppression des données (RGPD) |
 | `POST /auth/mot-de-passe` | Définit (compte Google / Microsoft) ou change le mot de passe |
+| `POST /auth/mot-de-passe-oublie` · `/auth/reinitialiser` | Lien par e-mail (30 min, usage unique) puis nouveau mot de passe |
 | `GET /auth/sso/{google\|microsoft}/debut` | Envoie vers Google / Microsoft (`?mode=lier` : lier au compte connecté) |
 | `POST /auth/sso/echanger` · `/sso/inscription` | Termine la connexion ou crée le compte au retour |
 | `DELETE /auth/sso/{fournisseur}` | Délie le compte (refusé si c'est le seul moyen de se connecter) |
@@ -115,6 +116,8 @@ Les tests utilisent SQLite en mémoire. Pour les lancer sur PostgreSQL, comme en
 - Blocage de 15 min après 5 échecs (par e-mail et par IP)
 - Codes e-mail valables 10 min, à usage unique, stockés en empreinte HMAC
 - Secret TOTP chiffré en base
+- Mot de passe oublié : même réponse que l'adresse ait un compte ou non ; le lien est dans le `#` de l'adresse (jamais dans les journaux) ; le changement déconnecte tous les appareils
+- Inscription : acceptation des conditions obligatoire, date et version enregistrées (`CONDITIONS_VERSION`)
 
 ### Connexion Google et Microsoft
 
@@ -222,6 +225,14 @@ Un document envoyé est indexé tout de suite. S'il n'a pas pu l'être (modèle 
 - Export et suppression du compte à tout moment
 
 Pages légales (mentions, CGV, confidentialité, contrat de sous-traitance) : voir « Pages légales ».
+
+## Pages légales
+
+`/mentions-legales`, `/conditions` (CGU et CGV, clients professionnels), `/confidentialite` et `/sous-traitance` (contrat RGPD article 28), liées depuis la connexion, l'inscription et Sécurité.
+
+- Les informations de l'éditeur (SIRET, adresse, contact) et la liste des sous-traitants sont dans `frontend/lib/legal.ts` ; ce qui reste à compléter s'affiche en orange.
+- Après une modification des textes : changer `DATE_MISE_A_JOUR` (front) et `CONDITIONS_VERSION` (API).
+- Ces textes sont une base sérieuse, pas un avis juridique : à faire relire avant la commercialisation.
 
 ## Assistant
 

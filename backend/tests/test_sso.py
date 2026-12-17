@@ -79,7 +79,7 @@ def jeton(adresse: str) -> str:
 
 def inscrire_mdp(client, email="paul@exemple.fr"):
     r = client.post("/auth/inscription", json={"entreprise": "Plomberie Paul", "email": email,
-                                                "mot_de_passe": "motdepasse-solide-123"})
+                                                "mot_de_passe": "motdepasse-solide-123", "accepte_conditions": True})
     assert r.status_code == 201
     client.cookies.clear()
 
@@ -102,13 +102,13 @@ def test_inscription_puis_connexion_avec_google(client, fournisseurs):
     adresse, _ = parcours(client, fournisseurs, "google", google())
     r = client.post("/auth/sso/echanger", json={"jeton": jeton(adresse)})
     assert r.json()["etape"] == "inscription" and r.json()["email"] == "paul@exemple.fr"
-    r = client.post("/auth/sso/inscription", json={"jeton": jeton(adresse), "entreprise": "Plomberie Paul"})
+    r = client.post("/auth/sso/inscription", json={"jeton": jeton(adresse), "entreprise": "Plomberie Paul", "accepte_conditions": True})
     assert r.status_code == 201 and r.json()["etape"] == "complet"
     moi = client.get("/auth/moi").json()
     assert moi["a_mot_de_passe"] is False
     assert moi["comptes_lies"] == [{"fournisseur": "google", "email": "paul@exemple.fr"}]
     # le même lien d'inscription ne sert qu'une fois
-    assert client.post("/auth/sso/inscription", json={"jeton": jeton(adresse), "entreprise": "Autre"}).status_code == 409
+    assert client.post("/auth/sso/inscription", json={"jeton": jeton(adresse), "entreprise": "Autre", "accepte_conditions": True}).status_code == 409
 
     client.cookies.clear()
     adresse, _ = parcours(client, fournisseurs, "google", google())
@@ -214,7 +214,7 @@ def test_lier_exige_d_etre_connecte(client, fournisseurs):
 
 def test_un_compte_google_ne_peut_pas_servir_a_deux_comptes(client, fournisseurs):
     adresse, _ = parcours(client, fournisseurs, "google", google(email="a@exemple.fr"))
-    assert client.post("/auth/sso/inscription", json={"jeton": jeton(adresse), "entreprise": "Entreprise A"}).status_code == 201
+    assert client.post("/auth/sso/inscription", json={"jeton": jeton(adresse), "entreprise": "Entreprise A", "accepte_conditions": True}).status_code == 201
     client.cookies.clear()
     inscrire_mdp(client, "b@exemple.fr")
     client.post("/auth/connexion", data={"username": "b@exemple.fr", "password": "motdepasse-solide-123"})
@@ -224,7 +224,7 @@ def test_un_compte_google_ne_peut_pas_servir_a_deux_comptes(client, fournisseurs
 
 def test_compte_sans_mot_de_passe(client, fournisseurs):
     adresse, _ = parcours(client, fournisseurs, "google", google())
-    assert client.post("/auth/sso/inscription", json={"jeton": jeton(adresse), "entreprise": "Plomberie Paul"}).status_code == 201
+    assert client.post("/auth/sso/inscription", json={"jeton": jeton(adresse), "entreprise": "Plomberie Paul", "accepte_conditions": True}).status_code == 201
     # seul moyen de connexion : on ne peut pas le délier
     assert client.delete("/auth/sso/google").status_code == 400
     # actions qui demandent le mot de passe : il faut d'abord en définir un

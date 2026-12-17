@@ -18,7 +18,7 @@ VERSION_INITIALE = "0001"
 # s'arrêter au schéma de 0001 : les migrations suivantes ajoutent ensuite le reste.
 # À compléter quand une migration crée une table ou ajoute une colonne.
 TABLES_APRES_0001 = {"identites_externes"}
-COLONNES_APRES_0001: set[tuple[str, str]] = set()
+COLONNES_APRES_0001 = {("utilisateurs", "conditions_acceptees_le"), ("utilisateurs", "conditions_version")}
 
 
 def _config(connexion) -> Config:
