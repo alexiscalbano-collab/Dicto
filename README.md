@@ -9,8 +9,10 @@ Artisans du bâtiment, cabinets d'expertise comptable, juristes et avocats, cons
 ## Fonctionnalités
 
 - 🎤 Dictée vocale et transcription automatique
-- 📂 Envoi de ses documents (PDF, Excel, Word, CSV) et lecture automatique du texte
-- 📄 Devis généré à partir de ses propres prix (RAG), puis facture en un clic
+- 📂 Envoi de ses documents (PDF même scannés, Excel, Word, CSV, photos) et lecture automatique du texte
+- 📄 Devis généré à partir de ses propres prix (RAG), TVA par ligne, puis facture, acompte ou avoir en un clic
+- ✍️ Le client accepte le devis en ligne, sans compte ; relances automatiques des devis et des factures
+- 👥 Plusieurs personnes par entreprise (le patron invite ses employés)
 - 🧰 Adapté au métier : bâtiment, comptabilité, juridique, ou toute autre activité
 - 💡 Suggestion des postes oubliés, à partir des anciens devis
 - 💬 Assistant qui répond aux questions sur ses documents
@@ -36,9 +38,10 @@ dicto/
 ├── backend/                  # API FastAPI
 │   ├── app/
 │   │   ├── routers/          # auth, sso (Google / Microsoft), compte, entreprise, documents, devis
-│   │   │                     # (dictée et rédaction), mes_devis (devis enregistrés, PDF, envoi), assistant
-│   │   ├── services/         # dictée, rédaction du devis, PDF, e-mail, extraction, découpage,
-│   │   │                     # embeddings, RAG, LLM, stockage, sso
+│   │   │                     # (dictée et rédaction), mes_devis (devis enregistrés, PDF, envoi), acceptation
+│   │   │                     # (lien client), factures, equipe, assistant
+│   │   ├── services/         # dictée, rédaction du devis, PDF, e-mail, extraction et OCR, découpage,
+│   │   │                     # embeddings, RAG, LLM, stockage, sso, relances, alertes
 │   │   ├── models.py, schemas.py, security.py, migrations.py
 │   │   └── main.py
 │   ├── migrations/           # migrations Alembic de la base
@@ -152,11 +155,13 @@ URI de redirection : `{FRONTEND_URL}/api/auth/sso/microsoft/retour`. Puis Certif
 | `POST /documents/reindexer` | Indexe les documents pas encore prêts (`?tout=true` : tous) |
 | `DELETE /documents/{id}` | Suppression (patron, ou employé pour ses propres documents) |
 
-- Formats : PDF, Excel (.xlsx), Word (.docx), CSV, TXT, 10 Mo maximum
+- Formats : PDF, Excel (.xlsx), Word (.docx), CSV, TXT, photos JPEG et PNG, 10 Mo maximum
 - Le contenu est vérifié (un `.exe` renommé en `.pdf` est refusé), ainsi que la taille une fois décompressé (xlsx, docx)
 - Fichiers rangés sous un nom généré, par entreprise : le nom envoyé n'est jamais utilisé comme chemin
 - Doublons détectés par empreinte SHA-256
-- Un PDF scanné (sans texte) est signalé ; la lecture des images (OCR) viendra plus tard
+- PDF scannés et photos lus par OCR (Tesseract, en français, sur le serveur : rien ne part chez un tiers) ;
+  30 pages scannées et 4 minutes au plus par document. Sur un Mac : `brew install tesseract tesseract-lang`.
+  Sans Tesseract, le document est gardé et signalé « sans texte »
 - Si la lecture échoue de façon inattendue, le document est gardé et marqué illisible : l'envoi ne plante jamais
 
 ## Dictée
@@ -229,6 +234,23 @@ Depuis un devis prêt, « Créer la facture » (`POST /factures/depuis-devis/{id
 - pas de modification ni de suppression possible (une correction passera par un avoir), et un devis facturé ne se supprime plus ;
 - PDF avec les mentions obligatoires : date des travaux, SIREN du client professionnel, nature de l'opération, échéance (`delai_paiement_jours`, 30 jours par défaut), escompte, pénalités de retard, indemnité de 40 €, assurance décennale ;
 - suivi : à payer, payée, en retard ; envoi par e-mail ; incluses dans l'export RGPD.
+
+| Route | Rôle |
+| --- | --- |
+| `POST /factures/depuis-devis/{id}` | Facture du devis ; les acomptes déjà facturés sont déduits (« reste à payer ») |
+| `POST /factures/acompte/{id}` | Facture d'acompte (`pourcentage` du devis, moins de 100 % en tout) |
+| `POST /factures/{id}/avoir` | Avoir qui annule toute la facture (`motif`) ; on peut ensuite refacturer le devis |
+| `GET /factures/de-devis/{id}` | Factures d'un devis et ce qu'il est encore possible d'émettre |
+| `POST /factures/{id}/paiement` · `envoyer` · `relancer` | Payée ou non, envoi au client, relance de paiement |
+
+**TVA par ligne** : chaque ligne peut avoir son taux (0 ; 2,1 ; 5,5 ; 10 ; 20 %), sinon celle du devis. Le PDF
+détaille la TVA par taux. Une ligne à 0 % hors franchise demande une mention d'exonération.
+
+**Relances automatiques** (à activer dans « Mon entreprise ») : facture non payée relancée le lendemain de
+l'échéance puis tous les 7 jours, 3 fois au plus, PDF joint ; devis sans réponse relancé une fois après 7 jours,
+avec un nouveau lien d'acceptation. Le client répond directement à l'entreprise. Une tâche de l'API passe toutes
+les heures (`RELANCES_ACTIVES=false` pour la couper) ; une relance est réservée en base avant l'envoi, donc
+jamais envoyée deux fois.
 
 La facture électronique (obligatoire pour les factures entre entreprises en France, réception depuis septembre 2026, émission pour les petites entreprises en septembre 2027) passe par une plateforme agréée : à brancher plus tard.
 
@@ -338,6 +360,25 @@ Le PDF et l'envoi sont refusés tant que le devis a des lignes à revoir, pas de
 information obligatoire dans « Mon entreprise ». Envois limités à 30 par heure et par entreprise.
 Sans `SMTP_HOST` dans le `.env`, l'e-mail s'affiche dans le terminal de l'API, avec le nom de la pièce jointe.
 
+### Acceptation en ligne
+
+| Route | Rôle |
+| --- | --- |
+| `POST /devis/{id}/lien` | Nouveau lien d'acceptation à copier (SMS, messagerie) ; l'ancien ne marche plus |
+| `POST /public/devis` · `/pdf` | Le client lit le devis et son PDF (sans compte, avec le jeton du lien) |
+| `POST /public/devis/accepter` · `/refuser` | Le client accepte (nom + case à cocher) ou refuse avec un mot |
+
+- Le lien part aussi dans l'e-mail d'envoi. Seule l'empreinte du secret est gardée ; il expire avec la validité
+  du devis et tombe si le contenu du devis change. Essais limités par adresse IP.
+- Preuve gardée : nom saisi, date, adresse IP, navigateur (signature électronique simple). Le PDF porte la
+  mention « Accepté en ligne le … par … ». L'entreprise est prévenue par e-mail ; un devis accepté ne se modifie plus.
+
+## Équipe
+
+Le patron invite ses employés depuis « Mon équipe » (`/equipe`) : un e-mail avec un lien valable 7 jours, où
+l'employé choisit son mot de passe. L'employé fait des devis et ajoute des documents ; seul le patron modifie
+« Mon entreprise », invite ou retire quelqu'un.
+
 ## Qualité
 
 - **Tests** : `cd backend && python -m pytest -q` (SQLite en mémoire) ; sur PostgreSQL avec `TEST_DATABASE_URL`.
@@ -390,9 +431,13 @@ docker compose -f docker-compose.prod.yml up -d --build
 - [x] PDF conforme et envoi par e-mail
 - [x] Assistant sur les documents (réponses sourcées, montants vérifiés)
 - [x] Factures depuis les devis (numérotation continue, mentions obligatoires, suivi des paiements)
+- [x] Factures d'acompte, avoirs, TVA par ligne
+- [x] Acceptation du devis en ligne et relances automatiques
+- [x] Employés (invitations)
+- [x] Lecture des PDF scannés et des photos (OCR)
 - [x] Application installable (PWA)
 - [x] Préparation de la mise en ligne (Docker, https, sauvegardes, alertes)
 - [ ] Mise en ligne sur un serveur (OVH)
 - [ ] Tests avec de vrais utilisateurs (artisans, comptables, juristes…)
 - [ ] Abonnements (Stripe)
-- [ ] Avoirs et facture électronique
+- [ ] Facture électronique (plateforme agréée)
