@@ -15,7 +15,8 @@ from reportlab.platypus import Image, KeepTogether, SimpleDocTemplate, Spacer, T
 
 from app.metiers import profil
 from app.services.pdf_devis import (
-    BORDURE, DOUX, DROITE, ENCRE, FOND, LARGEUR, MARGE, PETIT, SECTION, TITRE, assurance, montant, nombre, p, texte,
+    BORDURE, DOUX, DROITE, ENCRE, FOND, LARGEUR, MARGE, PETIT, SECTION, TITRE, assurance, denomination, montant, nombre, p,
+    texte,
 )
 
 __all__ = ["generer", "montant"]
@@ -62,7 +63,7 @@ def generer(facture, logo: bytes | None) -> bytes:
         image.hAlign = "LEFT"
         bloc_emetteur += [image, Spacer(1, 3 * mm)]
     coordonnees = [
-        f"<font size=11><b>{texte(e.get('nom'))}</b></font>",
+        f"<font size=11><b>{texte(denomination(e.get('nom'), e.get('forme_juridique')))}</b></font>",
         texte(e.get("adresse")),
         texte(" ".join(x for x in [e.get("code_postal"), e.get("ville")] if x)),
         texte(e.get("telephone")),
@@ -87,7 +88,9 @@ def generer(facture, logo: bytes | None) -> bytes:
         client.append(p(f"SIREN / SIRET : {texte(facture.client_siren)}"))
     if facture.client_email:
         client.append(p(texte(facture.client_email)))
-    chantier = [p(f"<b>{metier.lieu}</b>", PETIT), p(texte(facture.client_adresse) or "—")]
+    # La facture doit porter l'adresse du client ; dans le bâtiment, c'est en général aussi celle du chantier
+    lieu = "Adresse du client et du chantier" if metier.dechets else "Adresse du client"
+    chantier = [p(f"<b>{lieu}</b>", PETIT), p(texte(facture.client_adresse) or "—")]
     bloc_client = Table([[client, chantier]], colWidths=[LARGEUR / 2, LARGEUR / 2])
     bloc_client.setStyle(TableStyle([
         ("BOX", (0, 0), (-1, -1), 0.6, BORDURE), ("LINEAFTER", (0, 0), (0, 0), 0.6, BORDURE),

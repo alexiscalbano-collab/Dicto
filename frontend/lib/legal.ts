@@ -8,7 +8,8 @@
 export const DATE_MISE_A_JOUR = "17 décembre 2026";
 
 export const EDITEUR = {
-  nom: "Alexis Calbano",
+  nom: "Alexis Calbano EI", // « EI » obligatoire juste avant ou après le nom d'un entrepreneur individuel
+  personne: "Alexis Calbano",
   statut: "Entrepreneur individuel (micro-entreprise)",
   siret: "[SIRET à compléter]",
   adresse: "[Adresse à compléter]",

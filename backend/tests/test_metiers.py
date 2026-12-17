@@ -133,3 +133,35 @@ def test_la_dictee_recoit_le_vocabulaire_du_metier(client, monkeypatch):
     token = inscrire_metier(client, "juridique")
     r = client.post("/devis/transcrire", files={"audio": ("d", b"\x1aE\xdf\xa3", "audio/webm")}, headers=auth(token))
     assert r.status_code == 200 and "convention d'honoraires" in recu["v"]
+
+
+def test_entrepreneur_individuel_porte_la_mention_ei(client):
+    from tests.test_pdf_envoi import pret
+
+    token = inscrire_metier(client, "batiment")
+    d = pret(client, token)  # PROFIL : forme « EI »
+    t = pdf_devis(client, token, d)
+    assert "Plomberie Martin EI" in t
+    f = client.post(f"/factures/depuis-devis/{d['id']}", json={}, headers=auth(token)).json()
+    tf = " ".join(texte_pdf(client.get(f"/factures/{f['id']}/pdf", headers=auth(token)).content).split())
+    assert "Plomberie Martin EI" in tf and "Adresse du client et du chantier" in tf
+
+
+def test_pas_de_double_mention_ei():
+    from app.services.pdf_devis import denomination
+
+    assert denomination("Jean Dupont EI", "EI") == "Jean Dupont EI"
+    assert denomination("EI Jean Dupont", "EI (micro-entreprise)") == "EI Jean Dupont"
+    assert denomination("Jean Dupont", "EI (micro-entreprise)") == "Jean Dupont EI"
+    assert denomination("Cabinet Durand", "SAS") == "Cabinet Durand"
+
+
+def test_formulaire_de_retractation_avec_des_particuliers(client):
+    from tests.test_pdf_envoi import pret
+
+    token = inscrire_metier(client, "batiment")
+    t = pdf_devis(client, token, pret(client, token))
+    assert "Formulaire de rétractation" in t and "aucun paiement ne peut lui être demandé avant 7 jours" in t
+    # et pas pour un cabinet qui ne travaille qu'avec des entreprises
+    token2 = inscrire_metier(client, "comptabilite", email="pro@exemple.fr")
+    assert "Formulaire de rétractation" not in pdf_devis(client, token2, devis_comptable(client, token2))

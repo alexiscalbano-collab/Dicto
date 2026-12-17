@@ -60,7 +60,7 @@ PROFILS: dict[str, Profil] = {
         ),
         dictee_exemple="Salle de bain chez M. Martin à Balma : dépose de la baignoire, douche à l'italienne avec receveur 120 par 90 et paroi vitrée. Début en mars.",
         unites=("u", "m²", "ml", "h", "forfait"),
-        conditions_paiement="Acompte de 30 % à la signature, solde à la fin des travaux. Paiement par virement ou chèque.",
+        conditions_paiement="Acompte de 30 % à la commande, solde à la fin des travaux. Paiement par virement ou chèque.",
     ),
     "comptabilite": Profil(
         libelle="Expertise comptable, gestion, paie",
@@ -120,7 +120,7 @@ PROFILS: dict[str, Profil] = {
         ),
         dictee_exemple="Pour M. Leroy : rédaction des statuts d'une SAS, formalités d'immatriculation et deux heures de consultation.",
         unites=("h", "forfait", "u"),
-        conditions_paiement="Provision de 30 % à la signature, solde à réception de la facture. Paiement par virement.",
+        conditions_paiement="Provision de 30 % à la commande, solde à réception de la facture. Paiement par virement.",
     ),
     "autre": Profil(
         libelle="Autre activité (services, conseil, commerce…)",

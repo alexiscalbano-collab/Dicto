@@ -67,9 +67,10 @@ export default function Conditions() {
         <li>Les prix des abonnements sont affichés avant la souscription, hors taxes. {EDITEUR.tva}.</li>
         <li>L&apos;abonnement est payable d&apos;avance, chaque mois ou chaque année selon la formule choisie.</li>
         <li>
-          En cas de retard de paiement : pénalités au taux de trois fois le taux d&apos;intérêt légal et indemnité forfaitaire
-          pour frais de recouvrement de 40 € (articles L. 441-10 et D. 441-5 du Code de commerce). Après une relance restée
-          sans effet, l&apos;accès peut être suspendu ; les données restent exportables.
+          En cas de retard de paiement : pénalités au taux appliqué par la Banque centrale européenne à son opération de
+          refinancement la plus récente, majoré de 10 points, et indemnité forfaitaire pour frais de recouvrement de 40 €
+          (articles L. 441-10 et D. 441-5 du Code de commerce). Après une relance restée sans effet, l&apos;accès peut être
+          suspendu ; les données restent exportables.
         </li>
         <li>Tant qu&apos;aucun abonnement payant n&apos;est proposé, le service est fourni gratuitement, en phase de test.</li>
       </ul>
@@ -77,8 +78,11 @@ export default function Conditions() {
       <h2>7. Durée et résiliation</h2>
       <p>
         L&apos;abonnement se renouvelle automatiquement à chaque échéance. Le client peut le résilier à tout moment : la
-        résiliation prend effet à la fin de la période déjà payée. Il peut aussi supprimer son compte : ses données sont alors
-        effacées comme indiqué dans la <a href="/confidentialite">politique de confidentialité</a>.
+        résiliation prend effet à la fin de la période déjà payée. Après la fin de l&apos;abonnement, le compte reste ouvert
+        pour exporter les données (devis, factures, documents) ; l&apos;éditeur peut le supprimer 12 mois plus tard, après
+        en avoir prévenu le client par e-mail un mois avant. Le client peut aussi supprimer son compte lui-même : ses données
+        sont alors effacées comme indiqué dans la <a href="/confidentialite">politique de confidentialité</a>. Les factures
+        émises restent à sa charge de conservation (10 ans) : il les exporte avant la suppression.
       </p>
 
       <h2>8. Disponibilité</h2>
@@ -95,16 +99,31 @@ export default function Conditions() {
         Ces limites ne s&apos;appliquent pas en cas de faute lourde ou intentionnelle.
       </p>
 
-      <h2>10. Modification des conditions</h2>
+      <h2>10. Propriété intellectuelle</h2>
+      <p>
+        L&apos;éditeur reste propriétaire du logiciel Dicto. Le client reçoit un droit d&apos;utilisation personnel et non
+        transférable, pour ses besoins professionnels, pendant la durée de son abonnement. Il reste propriétaire de ses
+        documents et de ses devis, et autorise l&apos;éditeur à les traiter uniquement pour lui fournir le service.
+      </p>
+
+      <h2>11. Force majeure</h2>
+      <p>
+        Aucune des parties n&apos;est responsable d&apos;un manquement causé par un événement de force majeure au sens de
+        l&apos;article 1218 du Code civil (par exemple une panne générale d&apos;un hébergeur ou d&apos;un réseau). Si
+        l&apos;empêchement dure plus de 30 jours, chacune peut résilier sans frais.
+      </p>
+
+      <h2>12. Modification des conditions</h2>
       <p>
         L&apos;éditeur peut faire évoluer ces conditions. Le client est prévenu au moins 30 jours avant toute modification
         importante ; s&apos;il la refuse, il peut résilier sans frais avant son entrée en vigueur.
       </p>
 
-      <h2>11. Droit applicable et litiges</h2>
+      <h2>13. Droit applicable et litiges</h2>
       <p>
         Ces conditions sont soumises au droit français. En cas de désaccord, les parties cherchent d&apos;abord une solution
-        amiable. À défaut, le litige est porté devant les tribunaux compétents de {EDITEUR.ville_tribunal}.
+        amiable pendant 30 jours. À défaut, le litige est porté devant le tribunal compétent selon les règles du Code de
+        procédure civile.
       </p>
 
       <h2>Contact</h2>

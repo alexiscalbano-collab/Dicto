@@ -26,7 +26,7 @@ export default function MentionsLegales() {
           Téléphone : <Info v={EDITEUR.telephone} />
         </li>
         <li>{EDITEUR.tva}</li>
-        <li>Directeur de la publication : {EDITEUR.nom}</li>
+        <li>Directeur de la publication : {EDITEUR.personne}</li>
       </ul>
 
       <h2>Hébergeur</h2>

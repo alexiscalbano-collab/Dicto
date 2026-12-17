@@ -55,6 +55,27 @@ def p(contenu: str, style=STYLE) -> Paragraph:
     return Paragraph(contenu, style)
 
 
+def denomination(nom: str | None, forme: str | None) -> str:
+    """Un entrepreneur individuel doit faire suivre (ou précéder) son nom de « EI » sur ses devis et factures."""
+    nom = (nom or "").strip()
+    deja = " ei" in f" {nom.lower()} " or nom.lower().startswith("ei ") or "entrepreneur individuel" in nom.lower()
+    return f"{nom} EI" if (forme or "").upper().startswith("EI") and not deja else nom
+
+
+FORMULAIRE_RETRACTATION = (
+    "<b>Formulaire de rétractation</b> (à compléter et renvoyer uniquement si vous souhaitez vous rétracter du contrat)<br/>"
+    "À l'attention de {entreprise} :<br/>"
+    "Je/Nous (*) vous notifie/notifions (*) par la présente ma/notre (*) rétractation du contrat portant sur la vente du "
+    "bien (*) / pour la prestation de services (*) ci-dessous :<br/>"
+    "Commandé le (*) / reçu le (*) : ............................<br/>"
+    "Nom du (des) consommateur(s) : ............................<br/>"
+    "Adresse du (des) consommateur(s) : ............................<br/>"
+    "Signature du (des) consommateur(s) (uniquement en cas de notification sur papier) :<br/><br/>"
+    "Date : ................<br/>"
+    "(*) Rayez la mention inutile."
+)
+
+
 def assurance(metier, nom, coordonnees, contrat, zone) -> str:
     """Phrase sur l'assurance professionnelle (vide si aucun assureur n'est renseigné)."""
     if not (nom or "").strip():
@@ -126,7 +147,7 @@ def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, 
         image.hAlign = "LEFT"
         bloc_entreprise += [image, Spacer(1, 3 * mm)]
     coordonnees = [
-        f"<font size=11><b>{texte(entreprise.nom)}</b></font>",
+        f"<font size=11><b>{texte(denomination(entreprise.nom, entreprise.forme_juridique))}</b></font>",
         texte(entreprise.adresse),
         texte(" ".join(x for x in [entreprise.code_postal, entreprise.ville] if x)),
         texte(entreprise.telephone),
@@ -221,8 +242,10 @@ def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, 
         mediateur += f" ({texte(entreprise.mediateur_site)})." if entreprise.mediateur_site else "."
         mentions.append(p(mediateur, PETIT))
     if particuliers:
-        mentions.append(p("Si ce devis est signé hors de l'établissement de l'entreprise (au domicile du client par exemple), "
-                          "le client dispose d'un délai de rétractation de 14 jours à compter de la signature.", PETIT))
+        mentions.append(p("Client consommateur, devis signé hors de l'établissement de l'entreprise (à son domicile par exemple) : "
+                          "il dispose d'un délai de rétractation de 14 jours à compter de la signature (articles L. 221-18 et "
+                          "suivants du Code de la consommation), avec le formulaire ci-dessous, et aucun paiement ne peut "
+                          "lui être demandé avant 7 jours (article L. 221-10).", PETIT))
     if mentions:
         conditions += [p("Mentions légales", SECTION), *mentions]
     elements += conditions + [Spacer(1, 4 * mm)]
@@ -232,7 +255,7 @@ def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, 
         [[
             [p("<b>Bon pour accord du client</b>"),
              p(f"Mention manuscrite « {metier.mention_accord} », date et signature :", PETIT)],
-            [p(f"<b>Pour {texte(entreprise.nom)}</b>"), p("Date et signature :", PETIT)],
+            [p(f"<b>Pour {texte(denomination(entreprise.nom, entreprise.forme_juridique))}</b>"), p("Date et signature :", PETIT)],
         ]],
         colWidths=[LARGEUR / 2, LARGEUR / 2], rowHeights=[30 * mm],
     )
@@ -241,6 +264,20 @@ def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, 
         ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 6), ("LEFTPADDING", (0, 0), (-1, -1), 8),
     ]))
     elements.append(KeepTogether(case))
+    if particuliers:
+        adresse_entreprise = ", ".join(x for x in [
+            entreprise.adresse, " ".join(y for y in [entreprise.code_postal, entreprise.ville] if y), entreprise.email_contact,
+        ] if x)
+        nom_complet = denomination(entreprise.nom, entreprise.forme_juridique)
+        formulaire = Table(
+            [[p(FORMULAIRE_RETRACTATION.format(entreprise=texte(f"{nom_complet}, {adresse_entreprise}")), PETIT)]],
+            colWidths=[LARGEUR],
+        )
+        formulaire.setStyle(TableStyle([
+            ("BOX", (0, 0), (-1, -1), 0.6, BORDURE), ("LINEABOVE", (0, 0), (-1, 0), 0.6, BORDURE, None, (2, 2)),
+            ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6), ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ]))
+        elements += [Spacer(1, 5 * mm), p("- - - - - - - - - - - -  à découper  - - - - - - - - - - - -", PETIT), KeepTogether(formulaire)]
 
     doc.build(elements, onFirstPage=decor, onLaterPages=decor)
     return tampon.getvalue()

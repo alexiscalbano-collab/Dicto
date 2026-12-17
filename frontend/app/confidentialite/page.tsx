@@ -51,11 +51,22 @@ export default function Confidentialite() {
         </li>
       </ul>
 
+      <p>
+        Les données du compte (e-mail, mot de passe ou connexion Google) sont nécessaires : sans elles, Dicto ne peut pas
+        fonctionner. Les autres informations sont facultatives, mais certaines sont exigées par la loi sur vos devis (SIRET,
+        assurance…).
+      </p>
+
       <h2>L&apos;intelligence artificielle</h2>
       <p>
         La recherche dans vos documents se fait sur notre serveur. Pour la transcription de la dictée et la rédaction du
         brouillon, les extraits nécessaires sont envoyés à notre prestataire d&apos;IA (voir ci-dessous), par une API dont les
-        conditions interdisent d&apos;utiliser vos données pour entraîner ses modèles.
+        conditions interdisent d&apos;utiliser vos données pour entraîner ses modèles. Le prestataire peut les garder au plus
+        30 jours pour détecter les abus, sauf si l&apos;option « sans conservation » est activée.
+      </p>
+      <p>
+        L&apos;IA propose un brouillon : aucune décision n&apos;est prise automatiquement à votre place. Vous relisez, modifiez
+        et validez chaque devis.
       </p>
 
       <h2>Qui reçoit vos données ?</h2>
@@ -98,7 +109,8 @@ export default function Confidentialite() {
       <p>
         Vous pouvez accéder à vos données, les corriger, les effacer, les récupérer dans un format lisible (bouton
         « Télécharger mes données » dans Sécurité), vous opposer à un traitement ou en demander la limitation. Écrivez à{" "}
-        <Info v={EDITEUR.email} /> : réponse sous un mois. En cas de désaccord, vous pouvez saisir la CNIL (
+        <Info v={EDITEUR.email} /> : réponse sous un mois. Vous pouvez aussi définir des directives sur le sort de vos données
+        après votre décès. En cas de désaccord, vous pouvez saisir la CNIL (
         <a href="https://www.cnil.fr/fr/plaintes">www.cnil.fr</a>).
       </p>
     </PageLegale>

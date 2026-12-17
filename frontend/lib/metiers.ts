@@ -31,7 +31,7 @@ export const METIERS: Record<Metier, ProfilMetier> = {
     assurance: "Assurance décennale",
     assuranceAide: "Obligatoire sur les devis et factures du bâtiment : l'assureur et la zone couverte.",
     tvaDefaut: 10,
-    conditionsPaiement: "Acompte de 30 % à la signature, solde à la fin des travaux. Paiement par virement ou chèque.",
+    conditionsPaiement: "Acompte de 30 % à la commande, solde à la fin des travaux. Paiement par virement ou chèque.",
     batiment: true,
   },
   comptabilite: {
@@ -61,7 +61,7 @@ export const METIERS: Record<Metier, ProfilMetier> = {
     assurance: "Assurance professionnelle",
     assuranceAide: "Responsabilité civile professionnelle. Si votre profession l'impose (avocat…), indiquez-la : elle sera imprimée.",
     tvaDefaut: 20,
-    conditionsPaiement: "Provision de 30 % à la signature, solde à réception de la facture. Paiement par virement.",
+    conditionsPaiement: "Provision de 30 % à la commande, solde à réception de la facture. Paiement par virement.",
     batiment: false,
   },
   autre: {
