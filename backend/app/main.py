@@ -1,13 +1,18 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app import models  # noqa: F401  (enregistre les tables)
 from app.config import settings, verifier_production
-from app.db import engine
+from app.db import engine, get_db
 from app.migrations import mettre_a_jour_schema
 from app.routers import assistant, auth, compte, devis, documents, entreprise, mes_devis, sso
+from app.services import alertes
 
 
 @asynccontextmanager
@@ -42,6 +47,19 @@ app.include_router(documents.router)
 app.include_router(assistant.router)
 
 
+@app.exception_handler(Exception)
+async def erreur_inattendue(request: Request, exc: Exception):
+    """Erreur non prévue : réponse sobre pour l'utilisateur, alerte e-mail pour l'éditeur."""
+    route = getattr(request.scope.get("route"), "path", "inconnue")  # /devis/{devis_id}, jamais l'identifiant
+    await run_in_threadpool(alertes.signaler, request.method, route, exc)
+    return JSONResponse({"detail": "Erreur inattendue. Réessayez dans un instant."}, status_code=500)
+
+
 @app.get("/health")
-def health():
+def health(db: Session = Depends(get_db)):
+    """Pour la surveillance (UptimeRobot…) : 200 si l'API et la base répondent, sinon 503."""
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception:
+        return JSONResponse({"status": "base indisponible"}, status_code=503)
     return {"status": "ok"}

@@ -340,8 +340,15 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 - `PRODUCTION=true` : l'API refuse de démarrer avec un secret par défaut, sans https ou sans PostgreSQL, et ne publie pas sa documentation (`/docs`).
 - IA : `preparer-env.sh` propose Mistral (France, recommandé) ou Groq (gratuit) ; la recherche dans les documents reste sur le serveur.
-- Sauvegardes : `deploiement/sauvegarder.sh` (base + documents, 14 jours), à lancer chaque nuit par `cron`.
+- Sauvegardes : `deploiement/sauvegarder.sh` (base + documents, 14 jours), à lancer chaque nuit par `cron`. Garder aussi une copie hors du serveur (téléchargée régulièrement, ou OVH Object Storage) : si le serveur disparaît, ses sauvegardes aussi.
+- Test des sauvegardes : `deploiement/tester-restauration.sh` charge la dernière dans une base jetable et compte ce qu'elle contient. Une fois par mois par `cron`.
 - Mise à jour : `git pull && docker compose -f docker-compose.prod.yml up -d --build`.
+
+### Surveillance
+
+- **Panne** : `GET /api/health` répond 200 si l'API et la base fonctionnent, 503 sinon. Le déclarer dans un service gratuit comme UptimeRobot (vérification toutes les 5 minutes, alerte par e-mail).
+- **Erreurs** : avec `ALERTE_EMAIL` dans le `.env`, chaque erreur 500 envoie un e-mail (route, type d'erreur, endroit du code), au plus un toutes les 10 minutes pour la même erreur. Aucune donnée de l'utilisateur dans le message.
+- **Journaux** : `docker compose -f docker-compose.prod.yml logs --since 1h backend` ; 30 Mo au plus par conteneur, les plus anciens sont effacés.
 
 ## Roadmap
 

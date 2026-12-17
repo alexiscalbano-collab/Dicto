@@ -6,10 +6,19 @@
 # Lancement : docker compose -f docker-compose.prod.yml up -d --build
 # Tout se règle dans le fichier .env du serveur (modèle : deploiement/env.production.exemple).
 
+# Journaux de chaque conteneur : 3 fichiers de 10 Mo au plus, les plus anciens sont effacés
+x-journaux: &journaux
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 services:
   db:
     image: pgvector/pgvector:pg17
     restart: unless-stopped
+    <<: *journaux
     environment:
       POSTGRES_USER: dicto
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
@@ -25,6 +34,7 @@ services:
   backend:
     build: ./backend
     restart: unless-stopped
+    <<: *journaux
     env_file: .env
     environment:
       PRODUCTION: "true"
@@ -42,12 +52,14 @@ services:
   frontend:
     build: ./frontend
     restart: unless-stopped
+    <<: *journaux
     depends_on:
       - backend
 
   caddy:
     image: caddy:2
     restart: unless-stopped
+    <<: *journaux
     ports:
       - "80:80"
       - "443:443"

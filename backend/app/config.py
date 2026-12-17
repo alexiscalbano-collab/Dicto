@@ -63,6 +63,9 @@ class Settings(BaseSettings):
     groq_modele: str = "openai/gpt-oss-120b"
     groq_transcription_modele: str = "whisper-large-v3-turbo"
 
+    # Adresse qui reçoit une alerte quand l'API plante (erreur 500). Vide = pas d'alerte.
+    alerte_email: str = ""
+
     # Version des conditions générales et de la politique de confidentialité acceptées à l'inscription.
     # À changer (date du jour) à chaque modification de ces textes : elle est enregistrée avec le compte.
     conditions_version: str = "2026-12-17"

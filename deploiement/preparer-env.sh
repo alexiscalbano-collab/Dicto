@@ -26,6 +26,7 @@ if [ -n "${SMTP_UTILISATEUR}" ]; then
   read -r -p "Adresse d'expédition validée chez Brevo : " EXPEDITEUR
   SMTP_EXPEDITEUR="Dicto <${EXPEDITEUR}>"
 fi
+read -r -p "Votre e-mail pour les alertes en cas de panne (vide = aucune) : " ALERTE_EMAIL
 
 # Échappe les caractères spéciaux pour sed (& | \)
 esc() { printf '%s' "$1" | sed 's/[&|\\]/\\&/g'; }
@@ -35,6 +36,7 @@ MISTRAL_API_KEY="$(esc "${MISTRAL_API_KEY}")"
 SMTP_UTILISATEUR="$(esc "${SMTP_UTILISATEUR}")"
 SMTP_MOT_DE_PASSE="$(esc "${SMTP_MOT_DE_PASSE}")"
 SMTP_EXPEDITEUR="$(esc "${SMTP_EXPEDITEUR}")"
+ALERTE_EMAIL="$(esc "${ALERTE_EMAIL}")"
 
 umask 077
 sed \
@@ -49,6 +51,7 @@ sed \
   -e "s|^SMTP_UTILISATEUR=.*|SMTP_UTILISATEUR=${SMTP_UTILISATEUR}|" \
   -e "s|^SMTP_MOT_DE_PASSE=.*|SMTP_MOT_DE_PASSE=${SMTP_MOT_DE_PASSE}|" \
   -e "s|^SMTP_EXPEDITEUR=.*|SMTP_EXPEDITEUR=${SMTP_EXPEDITEUR}|" \
+  -e "s|^ALERTE_EMAIL=.*|ALERTE_EMAIL=${ALERTE_EMAIL}|" \
   deploiement/env.production.exemple > .env
 
 echo "Fichier .env créé (lisible par vous seul)."
