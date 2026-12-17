@@ -3,9 +3,9 @@
 Moteurs (TRANSCRIPTION_MOTEUR dans .env) :
 - "whisper_cpp" (par défaut) : whisper.cpp en local, gratuit, la voix ne sort pas du serveur.
   Installation : `brew install whisper-cpp ffmpeg` puis `scripts/telecharger_modele_whisper.sh`.
-- "groq" : whisper-large-v3-turbo chez Groq (gratuit, sans entraînement, clé GROQ_API_KEY).
+- "mistral" : Voxtral chez Mistral AI (France, données dans l'UE, clé MISTRAL_API_KEY).
+- "groq" : whisper-large-v3-turbo chez Groq (États-Unis, gratuit, sans entraînement, clé GROQ_API_KEY).
   L'audio part chez Groq ; activer « Zero Data Retention » dans console.groq.com.
-- "openai" : API Whisper d'OpenAI (payant, clé OPENAI_API_KEY).
 
 L'audio reçu est converti par ffmpeg en WAV 16 kHz mono (le format attendu par Whisper),
 dans un dossier temporaire effacé juste après. Ni l'audio ni le texte ne sont journalisés.
@@ -65,9 +65,9 @@ def etat() -> Etat:
         if not settings.groq_api_key:
             return Etat(False, moteur, "Clé GROQ_API_KEY manquante dans le .env.")
         return Etat(True, moteur)
-    if moteur == "openai":
-        if not settings.openai_api_key:
-            return Etat(False, moteur, "Clé OPENAI_API_KEY manquante dans le .env.")
+    if moteur == "mistral":
+        if not settings.mistral_api_key:
+            return Etat(False, moteur, "Clé MISTRAL_API_KEY manquante dans le .env.")
         return Etat(True, moteur)
     if moteur != "whisper_cpp":
         return Etat(False, moteur, f"Moteur de transcription inconnu : {moteur}")
@@ -108,36 +108,21 @@ def _whisper_cpp(audio: bytes, extension: str) -> str:
     return " ".join(ligne.strip() for ligne in sortie.splitlines() if ligne.strip())
 
 
-def _openai(audio: bytes, extension: str) -> str:
-    from openai import OpenAI
-
-    client = OpenAI(api_key=settings.openai_api_key)
-    res = client.audio.transcriptions.create(
-        model="whisper-1", file=(f"dictee{extension}", audio), language="fr", prompt=VOCABULAIRE
-    )
-    return res.text.strip()
-
-
 # Transport HTTP remplaçable dans les tests (httpx.MockTransport)
 _transport: httpx.BaseTransport | None = None
 
 
-def _groq(audio: bytes, extension: str) -> str:
+def _api(url: str, cle: str, nom_cle: str, audio: bytes, extension: str, donnees: dict) -> str:
     try:
         with httpx.Client(transport=_transport, timeout=DELAI_MAX_S) as client:
-            r = client.post(
-                "https://api.groq.com/openai/v1/audio/transcriptions",
-                headers={"Authorization": f"Bearer {settings.groq_api_key}"},
-                files={"file": (f"dictee{extension}", audio)},
-                data={"model": settings.groq_transcription_modele, "language": "fr", "prompt": VOCABULAIRE,
-                      "response_format": "json", "temperature": "0"},
-            )
+            r = client.post(url, headers={"Authorization": f"Bearer {cle}"},
+                            files={"file": (f"dictee{extension}", audio)}, data=donnees)
     except httpx.HTTPError:
         raise TranscriptionImpossible("Service de dictée injoignable. Réessayez.")
     if r.status_code in (401, 403):
-        raise TranscriptionIndisponible("Clé GROQ_API_KEY refusée.")
+        raise TranscriptionIndisponible(f"Clé {nom_cle} refusée.")
     if r.status_code == 429:
-        raise TranscriptionImpossible("Trop de dictées en ce moment (limite gratuite). Réessayez dans une minute.")
+        raise TranscriptionImpossible("Trop de dictées en ce moment. Réessayez dans une minute.")
     if r.status_code != 200:
         raise TranscriptionImpossible("Enregistrement illisible. Réessayez.")
     try:
@@ -146,11 +131,26 @@ def _groq(audio: bytes, extension: str) -> str:
         raise TranscriptionImpossible("La transcription a échoué. Réessayez.")
 
 
+def _groq(audio: bytes, extension: str) -> str:
+    return _api(
+        "https://api.groq.com/openai/v1/audio/transcriptions", settings.groq_api_key, "GROQ_API_KEY", audio, extension,
+        {"model": settings.groq_transcription_modele, "language": "fr", "prompt": VOCABULAIRE,
+         "response_format": "json", "temperature": "0"},
+    )
+
+
+def _mistral(audio: bytes, extension: str) -> str:
+    return _api(
+        "https://api.mistral.ai/v1/audio/transcriptions", settings.mistral_api_key, "MISTRAL_API_KEY", audio, extension,
+        {"model": settings.mistral_transcription_modele, "language": "fr"},
+    )
+
+
 def transcrire(audio: bytes, extension: str) -> str:
     e = etat()
     if not e.disponible:
         raise TranscriptionIndisponible(e.message)
-    moteurs = {"whisper_cpp": _whisper_cpp, "groq": _groq, "openai": _openai}
+    moteurs = {"whisper_cpp": _whisper_cpp, "mistral": _mistral, "groq": _groq}
     texte = moteurs[e.moteur](audio, extension)
     if not texte:
         raise TranscriptionImpossible("Aucune parole détectée. Parlez plus près du micro et réessayez.")

@@ -2,9 +2,10 @@
 
 Trois moteurs (LLM_FOURNISSEUR dans .env) :
 - "ollama" (par défaut) : modèle local (qwen2.5:7b), gratuit, rien ne sort du serveur.
-- "groq" : API Groq, offre gratuite. Leurs conditions interdisent l'entraînement sur les données ;
+- "mistral" : API Mistral AI, société française, données traitées dans l'UE. Pas d'entraînement
+  avec l'offre payante (Scale) ; avec l'offre gratuite, désactiver le partage dans Admin → Privacy.
+- "groq" : API Groq (États-Unis), offre gratuite. Leurs conditions interdisent l'entraînement ;
   activer en plus « Zero Data Retention » dans console.groq.com → Settings → Data Controls.
-- "claude" : API Anthropic. Les données envoyées par l'API ne servent pas à entraîner les modèles.
 
 Le modèle ne fait que RÉDIGER. Les prix sont vérifiés et les totaux calculés par le code (services/devis.py).
 """
@@ -16,7 +17,8 @@ from app.config import settings
 
 DELAI_S = 240  # un petit modèle local sur un portable peut être lent
 GROQ_URL = "https://api.groq.com/openai/v1"
-MOTEURS = ("ollama", "groq", "claude")
+MISTRAL_URL = "https://api.mistral.ai/v1"
+MOTEURS = ("ollama", "mistral", "groq")
 
 # Transport HTTP remplaçable dans les tests (httpx.MockTransport)
 _transport: httpx.BaseTransport | None = None
@@ -33,9 +35,9 @@ class ReponseInvalide(Exception):
 def etat() -> tuple[bool, str, str | None]:
     """(disponible, moteur, message si indisponible)"""
     moteur = settings.llm_fournisseur
-    if moteur == "claude":
-        if not settings.anthropic_api_key:
-            return False, moteur, "Clé ANTHROPIC_API_KEY manquante dans le .env."
+    if moteur == "mistral":
+        if not settings.mistral_api_key:
+            return False, moteur, "Clé MISTRAL_API_KEY manquante dans le .env."
         return True, moteur, None
     if moteur == "groq":
         if not settings.groq_api_key:
@@ -77,40 +79,6 @@ def _ollama(systeme: str, message: str, schema: dict | None) -> str:
     return r.json()["message"]["content"]
 
 
-def _claude(systeme: str, message: str, schema: dict | None) -> str:
-    if not settings.anthropic_api_key:
-        raise LLMIndisponible("Clé ANTHROPIC_API_KEY manquante dans le .env.")
-    corps: dict = {
-        "model": settings.claude_modele,
-        "max_tokens": 4000,
-        "temperature": 0,
-        "system": systeme,
-        "messages": [{"role": "user", "content": message}],
-    }
-    if schema:
-        # Un « outil » obligatoire force une réponse qui suit exactement le schéma
-        corps["tools"] = [{"name": "reponse", "description": "Réponse structurée", "input_schema": schema}]
-        corps["tool_choice"] = {"type": "tool", "name": "reponse"}
-    entetes = {"x-api-key": settings.anthropic_api_key, "anthropic-version": "2023-06-01"}
-    try:
-        with httpx.Client(transport=_transport, timeout=DELAI_S) as client:
-            r = client.post("https://api.anthropic.com/v1/messages", json=corps, headers=entetes)
-    except httpx.TimeoutException:
-        raise LLMIndisponible("L'API Claude a mis trop de temps à répondre.")
-    except httpx.HTTPError:
-        raise LLMIndisponible("API Claude injoignable (connexion internet ?).")
-    if r.status_code in (401, 403):
-        raise LLMIndisponible("Clé ANTHROPIC_API_KEY refusée.")
-    if r.status_code != 200:
-        raise LLMIndisponible(f"L'API Claude a répondu une erreur ({r.status_code}).")
-    for bloc in r.json().get("content", []):
-        if schema and bloc.get("type") == "tool_use":
-            return json.dumps(bloc.get("input"))
-        if not schema and bloc.get("type") == "text":
-            return bloc["text"]
-    raise ReponseInvalide("Réponse vide.")
-
-
 def schema_strict(schema: dict) -> dict:
     """Le mode strict des API compatibles OpenAI veut, pour chaque objet, toutes les propriétés
     obligatoires et aucune propriété en plus."""
@@ -126,35 +94,27 @@ def schema_strict(schema: dict) -> dict:
     return resultat
 
 
-def _groq(systeme: str, message: str, schema: dict | None) -> str:
-    if not settings.groq_api_key:
-        raise LLMIndisponible("Clé GROQ_API_KEY manquante dans le .env.")
-    corps: dict = {
-        "model": settings.groq_modele,
-        "temperature": 0,
-        "max_completion_tokens": 4000,
-        "messages": [{"role": "system", "content": systeme}, {"role": "user", "content": message}],
-    }
-    if settings.groq_modele.startswith("openai/gpt-oss"):
-        corps["reasoning_effort"] = "low"  # moins de « réflexion » : plus rapide, moins de jetons consommés
+def _api_compatible_openai(url: str, cle: str, nom_cle: str, corps: dict, schema: dict | None) -> str:
+    """Groq et Mistral suivent le format de l'API OpenAI (chat/completions + json_schema strict)."""
+    if not cle:
+        raise LLMIndisponible(f"Clé {nom_cle} manquante dans le .env.")
     if schema:
         corps["response_format"] = {
             "type": "json_schema",
             "json_schema": {"name": "reponse", "strict": True, "schema": schema_strict(schema)},
         }
-    entetes = {"Authorization": f"Bearer {settings.groq_api_key}"}
     try:
         with httpx.Client(transport=_transport, timeout=DELAI_S) as client:
-            r = client.post(f"{GROQ_URL}/chat/completions", json=corps, headers=entetes)
+            r = client.post(f"{url}/chat/completions", json=corps, headers={"Authorization": f"Bearer {cle}"})
     except httpx.TimeoutException:
         raise LLMIndisponible("L'IA a mis trop de temps à répondre. Réessayez.")
     except httpx.HTTPError:
         raise LLMIndisponible("Service d'IA injoignable. Réessayez dans un instant.")
     if r.status_code in (401, 403):
-        raise LLMIndisponible("Clé GROQ_API_KEY refusée.")
+        raise LLMIndisponible(f"Clé {nom_cle} refusée.")
     if r.status_code == 429:
-        raise LLMIndisponible("Trop de demandes en ce moment (limite gratuite). Réessayez dans une minute.")
-    if r.status_code == 400:
+        raise LLMIndisponible("Trop de demandes en ce moment. Réessayez dans une minute.")
+    if r.status_code in (400, 422):
         raise ReponseInvalide("Réponse refusée par le service d'IA.")
     if r.status_code != 200:
         raise LLMIndisponible(f"Le service d'IA a répondu une erreur ({r.status_code}).")
@@ -164,14 +124,35 @@ def _groq(systeme: str, message: str, schema: dict | None) -> str:
         raise ReponseInvalide("Réponse vide.")
 
 
+def _messages(systeme: str, message: str) -> list[dict]:
+    return [{"role": "system", "content": systeme}, {"role": "user", "content": message}]
+
+
+def _groq(systeme: str, message: str, schema: dict | None) -> str:
+    corps: dict = {
+        "model": settings.groq_modele,
+        "temperature": 0,
+        "max_completion_tokens": 4000,
+        "messages": _messages(systeme, message),
+    }
+    if settings.groq_modele.startswith("openai/gpt-oss"):
+        corps["reasoning_effort"] = "low"  # moins de « réflexion » : plus rapide, moins de jetons consommés
+    return _api_compatible_openai(GROQ_URL, settings.groq_api_key, "GROQ_API_KEY", corps, schema)
+
+
+def _mistral(systeme: str, message: str, schema: dict | None) -> str:
+    corps = {"model": settings.mistral_modele, "temperature": 0, "max_tokens": 4000, "messages": _messages(systeme, message)}
+    return _api_compatible_openai(MISTRAL_URL, settings.mistral_api_key, "MISTRAL_API_KEY", corps, schema)
+
+
 def appeler(systeme: str, message: str, schema: dict | None = None) -> str:
     moteur = settings.llm_fournisseur
     if moteur == "ollama":
         return _ollama(systeme, message, schema)
+    if moteur == "mistral":
+        return _mistral(systeme, message, schema)
     if moteur == "groq":
         return _groq(systeme, message, schema)
-    if moteur == "claude":
-        return _claude(systeme, message, schema)
     raise LLMIndisponible(f"Moteur inconnu : {moteur} ({', '.join(MOTEURS)}).")
 
 

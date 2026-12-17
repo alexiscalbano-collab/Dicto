@@ -110,3 +110,34 @@ def test_format_refuse_et_vide_et_trop_lourd(client, faux_whisper, monkeypatch):
 
 def test_connexion_requise(client):
     assert client.post("/devis/transcrire", files={"audio": ("d", b"x", "audio/webm")}).status_code == 401
+
+
+def test_mistral(client, monkeypatch):
+    import httpx
+
+    recues = []
+
+    def gerer(requete: httpx.Request) -> httpx.Response:
+        recues.append(requete)
+        return httpx.Response(200, json={"model": "voxtral-mini-latest", "text": "  Douche à l'italienne.  ", "language": "fr"})
+
+    monkeypatch.setattr(settings, "transcription_moteur", "mistral")
+    monkeypatch.setattr(settings, "mistral_api_key", "cle-test")
+    monkeypatch.setattr(transcription, "_transport", httpx.MockTransport(gerer))
+    token = inscrire(client)
+    assert client.get("/devis/transcription/etat", headers=auth(token)).json()["disponible"] is True
+    r = envoyer(client, token, b"\x1aE\xdf\xa3audio")
+    assert r.status_code == 200, r.text
+    assert r.json()["transcription"] == "Douche à l'italienne."
+    requete = recues[0]
+    assert requete.url.host == "api.mistral.ai" and requete.url.path == "/v1/audio/transcriptions"
+    assert requete.headers["authorization"] == "Bearer cle-test"
+    assert b'name="model"' in requete.content and b"voxtral-mini-latest" in requete.content
+
+
+def test_mistral_sans_cle(client, monkeypatch):
+    monkeypatch.setattr(settings, "transcription_moteur", "mistral")
+    monkeypatch.setattr(settings, "mistral_api_key", "")
+    token = inscrire(client)
+    etat = client.get("/devis/transcription/etat", headers=auth(token)).json()
+    assert etat["disponible"] is False and "MISTRAL_API_KEY" in etat["message"]

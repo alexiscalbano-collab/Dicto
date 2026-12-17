@@ -22,7 +22,7 @@ Dicto permet aux artisans (plombiers, électriciens, carreleurs…) de créer un
 | API | FastAPI, SQLAlchemy 2, Pydantic |
 | Base de données | SQLite (dev) → PostgreSQL |
 | Recherche (RAG) | Embeddings locaux model2vec + recherche par mots-clés |
-| IA | Rédaction : Ollama en local, Groq (en ligne) ou Claude ; dictée : whisper.cpp en local ou Groq ; embeddings : model2vec, toujours en local |
+| IA | Rédaction : Ollama en local, Mistral ou Groq en ligne ; dictée : whisper.cpp en local, Mistral (Voxtral) ou Groq ; embeddings : model2vec, toujours en local |
 | Sécurité | Argon2, JWT en cookie httpOnly, TOTP / code e-mail, Fernet |
 
 ## Structure
@@ -170,7 +170,7 @@ Le modèle (~1,6 Go) va dans `backend/modeles/` (ignoré par git). Sur une machi
 - Un vocabulaire du métier est donné à Whisper (receveur, faïence, mitigeur…) pour mieux écrire les termes techniques.
 - `GET /devis/transcription/etat` dit si le moteur est prêt, et sinon quoi installer ; la page Dictée l'affiche.
 - Le micro n'est accessible qu'en https ou sur `localhost`.
-- Option payante : `TRANSCRIPTION_MOTEUR=openai` avec `OPENAI_API_KEY`.
+- En ligne : `TRANSCRIPTION_MOTEUR=mistral` (Voxtral, données dans l'UE) ou `groq`.
 
 ## Rédaction du devis
 
@@ -185,13 +185,14 @@ Le modèle (~1,6 Go) va dans `backend/modeles/` (ignoré par git). Sur une machi
    - une suggestion n'est gardée que si un **ancien devis** de l'artisan la contient (la moitié de ses mots-clés au moins) ;
    - le total ne compte que les prix vérifiés, le reste est chiffré à part ; TVA ramenée à 5,5 / 10 / 20 %.
 
-Deux moteurs, au choix dans le `.env` (`LLM_FOURNISSEUR`) :
+Trois moteurs, au choix dans le `.env` (`LLM_FOURNISSEUR`) :
 
-| | `ollama` (par défaut) | `claude` |
-| --- | --- | --- |
-| Coût | gratuit | ~1 à 2 centimes par devis |
-| Données | restent sur le serveur | envoyées à l'API Anthropic, non utilisées pour l'entraînement |
-| Qualité | correcte (`qwen2.5:7b`) | meilleure |
+| | `ollama` (par défaut) | `mistral` | `groq` |
+| --- | --- | --- | --- |
+| Coût | gratuit | quelques centimes par devis (offre Scale) | gratuit (~25 devis par jour) |
+| Données | restent sur le serveur | Mistral AI, France, traitées dans l'UE | Groq, États-Unis |
+| Entraînement | non | jamais avec l'offre Scale ; offre gratuite : décocher le partage dans Admin → Privacy | non ; activer « Zero Data Retention » |
+| Qualité | correcte (`qwen2.5:7b`) | meilleure | meilleure |
 
 ```bash
 brew install ollama
@@ -216,11 +217,11 @@ Un document envoyé est indexé tout de suite. S'il n'a pas pu l'être (modèle 
 
 - Isolation par entreprise : tout objet chargé par id passe par `security.verifier_appartenance()`
 - Transcription de la dictée et recherche dans les documents faites en local : les documents ne sont envoyés à aucun service d'IA pour être indexés
-- Rédaction du devis en local par défaut (Ollama) ; avec Groq ou Claude, uniquement via l'API (pas d'entraînement sur les données clients)
-- En ligne avec Groq (offre gratuite, phase de test) : dictée et devis passent par Groq (États-Unis), sans entraînement ; activer « Zero Data Retention » dans console.groq.com → Settings → Data Controls
+- Rédaction du devis en local par défaut (Ollama) ; en ligne, uniquement via des API sans entraînement sur les données clients
+- En production, Mistral (France) est recommandé : dictée et devis restent dans l'UE. Avec Groq (États-Unis), le dire dans la politique de confidentialité et activer « Zero Data Retention »
 - Export et suppression du compte à tout moment
 
-Avant la mise en ligne : hébergement France/UE chiffré, sauvegardes chiffrées, DPA signés avec les fournisseurs, CGU et politique de confidentialité.
+Pages légales (mentions, CGV, confidentialité, contrat de sous-traitance) : voir « Pages légales ».
 
 ## Assistant
 
@@ -327,7 +328,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 - `PRODUCTION=true` : l'API refuse de démarrer avec un secret par défaut, sans https ou sans PostgreSQL, et ne publie pas sa documentation (`/docs`).
-- IA : `LLM_FOURNISSEUR=groq` et `TRANSCRIPTION_MOTEUR=groq` (gratuit, ~25 devis par jour) ; la recherche dans les documents reste sur le serveur.
+- IA : `preparer-env.sh` propose Mistral (France, recommandé) ou Groq (gratuit) ; la recherche dans les documents reste sur le serveur.
 - Sauvegardes : `deploiement/sauvegarder.sh` (base + documents, 14 jours), à lancer chaque nuit par `cron`.
 - Mise à jour : `git pull && docker compose -f docker-compose.prod.yml up -d --build`.
 
@@ -338,7 +339,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 - [x] Envoi des documents et extraction du texte
 - [x] Recherche dans les documents (découpage, embeddings locaux, recherche hybride)
 - [x] Dictée et transcription (whisper.cpp en local)
-- [x] Génération du devis (Ollama ou Claude, prix vérifiés par le code)
+- [x] Génération du devis (Ollama, Mistral ou Groq, prix vérifiés par le code)
 - [x] Devis enregistrés, modifiables, avec totaux recalculés
 - [x] PDF conforme et envoi par e-mail
 - [x] Assistant sur les documents (réponses sourcées, montants vérifiés)

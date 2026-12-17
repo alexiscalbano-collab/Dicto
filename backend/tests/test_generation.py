@@ -1,4 +1,4 @@
-"""Rédaction du devis : faux Ollama / faux Claude (httpx.MockTransport) + vérifications faites par le code."""
+"""Rédaction du devis : faux Ollama / faux Mistral (httpx.MockTransport) + vérifications faites par le code."""
 import json
 import re
 
@@ -208,41 +208,39 @@ def test_modele_ollama_absent(client, faux_ollama, monkeypatch):
     assert etat["disponible"] is False and "ollama pull mistral:7b" in etat["message"]
 
 
-def test_claude(client, monkeypatch):
+def test_mistral(client, monkeypatch):
     envoye = {}
 
     def gerer(requete: httpx.Request) -> httpx.Response:
+        assert requete.url.host == "api.mistral.ai" and requete.url.path == "/v1/chat/completions"
+        assert requete.headers["authorization"] == "Bearer cle-test"
         corps = json.loads(requete.content)
         envoye.update(corps)
-        entree = reponse_modele(corps["messages"][0]["content"])
-        return httpx.Response(200, json={
-            "id": "msg_1", "type": "message", "role": "assistant", "model": corps["model"],
-            "content": [{"type": "tool_use", "id": "t1", "name": "reponse", "input": entree}],
-            "stop_reason": "tool_use", "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1},
-        })
+        entree = reponse_modele(corps["messages"][1]["content"])
+        return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": json.dumps(entree)}}]})
 
-    monkeypatch.setattr(settings, "llm_fournisseur", "claude")
-    monkeypatch.setattr(settings, "anthropic_api_key", "sk-test")
+    monkeypatch.setattr(settings, "llm_fournisseur", "mistral")
+    monkeypatch.setattr(settings, "mistral_api_key", "cle-test")
     monkeypatch.setattr(llm, "_transport", httpx.MockTransport(gerer))
     token = preparer(client)
     d = generer(client, token).json()
-    assert d["moteur"] == "claude" and d["total_ht"] == 989.0
-    assert envoye["tool_choice"] == {"type": "tool", "name": "reponse"} and envoye["temperature"] == 0
-    assert envoye["model"] == settings.claude_modele
+    assert d["moteur"] == "mistral" and d["total_ht"] == 989.0
+    assert envoye["response_format"]["type"] == "json_schema" and envoye["response_format"]["json_schema"]["strict"] is True
+    assert envoye["temperature"] == 0 and envoye["model"] == settings.mistral_modele
 
 
-def test_claude_cle_refusee(client, monkeypatch):
-    monkeypatch.setattr(settings, "llm_fournisseur", "claude")
-    monkeypatch.setattr(settings, "anthropic_api_key", "sk-mauvaise")
+def test_mistral_cle_refusee(client, monkeypatch):
+    monkeypatch.setattr(settings, "llm_fournisseur", "mistral")
+    monkeypatch.setattr(settings, "mistral_api_key", "mauvaise")
     monkeypatch.setattr(llm, "_transport", httpx.MockTransport(lambda r: httpx.Response(401, json={})))
     token = inscrire(client)
     r = generer(client, token)
     assert r.status_code == 503 and "refusée" in r.json()["detail"]
 
 
-def test_claude_sans_cle(client, monkeypatch):
-    monkeypatch.setattr(settings, "llm_fournisseur", "claude")
-    monkeypatch.setattr(settings, "anthropic_api_key", "")
+def test_mistral_sans_cle(client, monkeypatch):
+    monkeypatch.setattr(settings, "llm_fournisseur", "mistral")
+    monkeypatch.setattr(settings, "mistral_api_key", "")
     token = inscrire(client)
     assert generer(client, token).status_code == 503
 

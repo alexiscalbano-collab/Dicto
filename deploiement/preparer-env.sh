@@ -11,7 +11,13 @@ if [ -f .env ]; then
 fi
 
 read -r -p "Adresse du site (ex. dicto.duckdns.org) : " DOMAINE
-read -r -s -p "Clé API Groq (gsk_..., invisible pendant la saisie) : " GROQ_API_KEY; echo
+read -r -p "Service d'IA : mistral (France, recommandé) ou groq [mistral] : " IA
+IA="${IA:-mistral}"
+if [ "${IA}" != "mistral" ] && [ "${IA}" != "groq" ]; then echo "Choix inconnu : ${IA}"; exit 1; fi
+read -r -s -p "Clé API ${IA} (invisible pendant la saisie) : " CLE_IA; echo
+MISTRAL_API_KEY=""
+GROQ_API_KEY=""
+if [ "${IA}" = "mistral" ]; then MISTRAL_API_KEY="${CLE_IA}"; else GROQ_API_KEY="${CLE_IA}"; fi
 read -r -p "Brevo, identifiant SMTP « Login » (vide = plus tard) : " SMTP_UTILISATEUR
 SMTP_MOT_DE_PASSE=""
 SMTP_EXPEDITEUR=""
@@ -25,6 +31,7 @@ fi
 esc() { printf '%s' "$1" | sed 's/[&|\\]/\\&/g'; }
 DOMAINE="$(esc "${DOMAINE}")"
 GROQ_API_KEY="$(esc "${GROQ_API_KEY}")"
+MISTRAL_API_KEY="$(esc "${MISTRAL_API_KEY}")"
 SMTP_UTILISATEUR="$(esc "${SMTP_UTILISATEUR}")"
 SMTP_MOT_DE_PASSE="$(esc "${SMTP_MOT_DE_PASSE}")"
 SMTP_EXPEDITEUR="$(esc "${SMTP_EXPEDITEUR}")"
@@ -35,6 +42,9 @@ sed \
   -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" \
   -e "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|" \
   -e "s|^DATA_ENCRYPTION_KEY=.*|DATA_ENCRYPTION_KEY=$(openssl rand -base64 32 | tr '+/' '-_')|" \
+  -e "s|^LLM_FOURNISSEUR=.*|LLM_FOURNISSEUR=${IA}|" \
+  -e "s|^TRANSCRIPTION_MOTEUR=.*|TRANSCRIPTION_MOTEUR=${IA}|" \
+  -e "s|^MISTRAL_API_KEY=.*|MISTRAL_API_KEY=${MISTRAL_API_KEY}|" \
   -e "s|^GROQ_API_KEY=.*|GROQ_API_KEY=${GROQ_API_KEY}|" \
   -e "s|^SMTP_UTILISATEUR=.*|SMTP_UTILISATEUR=${SMTP_UTILISATEUR}|" \
   -e "s|^SMTP_MOT_DE_PASSE=.*|SMTP_MOT_DE_PASSE=${SMTP_MOT_DE_PASSE}|" \

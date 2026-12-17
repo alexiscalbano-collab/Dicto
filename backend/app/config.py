@@ -32,7 +32,8 @@ class Settings(BaseSettings):
     embeddings_modele: str = "minishlab/potion-multilingual-128M"
 
     # Transcription de la dictée
-    # "whisper_cpp" : whisper.cpp en local (gratuit, rien ne sort) ; "groq" : API gratuite ; "openai" : API payante
+    # "whisper_cpp" : whisper.cpp en local (gratuit, rien ne sort) ; "mistral" : API française (UE) ;
+    # "groq" : API gratuite (États-Unis)
     transcription_moteur: str = "whisper_cpp"
     whisper_binaire: str = "whisper-cli"
     whisper_modele: str = "modeles/ggml-large-v3-turbo.bin"  # relatif au dossier backend
@@ -43,14 +44,14 @@ class Settings(BaseSettings):
     data_encryption_key: str = ""
 
     # Rédaction du devis
-    # "ollama" : modèle local, gratuit, rien ne sort ; "groq" : API gratuite (sans entraînement) ;
-    # "claude" : API Anthropic (payant, meilleure qualité)
+    # "ollama" : modèle local, gratuit, rien ne sort ; "mistral" : API française, données dans l'UE ;
+    # "groq" : API gratuite (États-Unis, sans entraînement)
     llm_fournisseur: str = "ollama"
     ollama_url: str = "http://localhost:11434"
     ollama_modele: str = "qwen2.5:7b"
-    claude_modele: str = "claude-sonnet-5-5"
-    anthropic_api_key: str = ""
-    openai_api_key: str = ""
+    mistral_api_key: str = ""
+    mistral_modele: str = "mistral-medium-latest"
+    mistral_transcription_modele: str = "voxtral-mini-latest"
     # Connexion avec Google / Microsoft (SSO). Vide = bouton masqué. Voir README, « Connexion Google et Microsoft ».
     google_client_id: str = ""
     google_client_secret: str = ""
