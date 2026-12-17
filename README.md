@@ -327,13 +327,14 @@ Sans `SMTP_HOST` dans le `.env`, l'e-mail s'affiche dans le terminal de l'API, a
 
 - **Tests** : `cd backend && python -m pytest -q` (SQLite en mémoire) ; sur PostgreSQL avec `TEST_DATABASE_URL`.
 - **Front** : `cd frontend && npm run lint && npm run typecheck`.
-- **CI** : GitHub Actions lance tout ça à chaque push et à chaque pull request (tests sur SQLite et PostgreSQL, lint, types, build).
+- **Parcours dans le navigateur** : `cd frontend && npm run build && npm run e2e` (Playwright : inscription, mot de passe oublié, pages légales, devis → facture). L'API et le front sont lancés tout seuls, sur une base jetable.
+- **CI** : GitHub Actions lance tout ça à chaque push et à chaque pull request (tests sur SQLite et PostgreSQL, lint, types, build, parcours).
 - **Dépendances Python figées** : on modifie `requirements.in`, puis `uv pip compile requirements.in --universal --python-version 3.12 -o requirements.txt`.
 - **Base de données** : migrations Alembic (`backend/migrations/`), appliquées automatiquement au démarrage de l'API. Après une modification de `app/models.py` : `cd backend && alembic revision --autogenerate -m "description"`, puis relire le fichier créé.
 
 ## Mise en ligne
 
-Un seul serveur (Oracle Cloud « Always Free », Ubuntu, région Paris ou Marseille), quatre conteneurs
+Un seul serveur (VPS OVH, Ubuntu, hébergé en France), quatre conteneurs
 (`docker-compose.prod.yml`) :
 
 | Conteneur | Rôle |
