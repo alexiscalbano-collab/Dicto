@@ -106,10 +106,21 @@ function Fiche({ id }: { id: string }) {
             <dt>Total HT</dt>
             <dd className="tabular-nums">{euros.format(facture.total_ht)}</dd>
           </div>
-          <div className="flex justify-between">
-            <dt>{facture.franchise_tva ? "TVA non applicable" : `TVA ${ecrireNombre(facture.taux_tva)} %`}</dt>
-            <dd className="tabular-nums">{euros.format(facture.total_tva)}</dd>
-          </div>
+          {facture.franchise_tva || facture.detail_tva.length === 1 ? (
+            <div className="flex justify-between">
+              <dt>{facture.franchise_tva ? "TVA non applicable" : `TVA ${ecrireNombre(facture.detail_tva[0].taux)} %`}</dt>
+              <dd className="tabular-nums">{euros.format(facture.total_tva)}</dd>
+            </div>
+          ) : (
+            facture.detail_tva.map((d) => (
+              <div key={d.taux} className="flex justify-between">
+                <dt>
+                  TVA {ecrireNombre(d.taux)} % sur {euros.format(d.base_ht)}
+                </dt>
+                <dd className="tabular-nums">{euros.format(d.tva)}</dd>
+              </div>
+            ))
+          )}
           <div className="flex justify-between text-base font-bold">
             <dt>Total TTC</dt>
             <dd className="tabular-nums">{euros.format(facture.total_ttc)}</dd>

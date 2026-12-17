@@ -76,6 +76,57 @@ FORMULAIRE_RETRACTATION = (
 )
 
 
+def tableau_lignes(lignes: list[tuple]) -> Table:
+    """lignes : [(libellé, quantité, unité, prix unitaire HT en centimes, total HT en centimes, taux de TVA)].
+    Une colonne TVA n'apparaît que si les lignes n'ont pas toutes le même taux."""
+    plusieurs = len({l[5] for l in lignes}) > 1
+    entetes = [p("<b>Désignation</b>"), p("<b>Qté</b>", DROITE), p("<b>Unité</b>"), p("<b>Prix unit. HT</b>", DROITE)]
+    entetes += [p("<b>TVA</b>", DROITE)] if plusieurs else []
+    entetes += [p("<b>Total HT</b>", DROITE)]
+    contenu = [entetes]
+    for libelle, quantite, unite, pu, total, taux in lignes:
+        rang = [p(texte(libelle)), p(nombre(quantite), DROITE), p(texte(unite)), p(montant(pu / 100), DROITE)]
+        rang += [p(f"{nombre(taux)} %", DROITE)] if plusieurs else []
+        rang += [p(montant(total / 100), DROITE)]
+        contenu.append(rang)
+    largeurs = [0.42, 0.08, 0.10, 0.15, 0.10, 0.15] if plusieurs else [0.48, 0.09, 0.11, 0.16, 0.16]
+    tableau = Table(contenu, colWidths=[LARGEUR * x for x in largeurs], repeatRows=1)
+    tableau.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), FOND), ("LINEBELOW", (0, 0), (-1, 0), 0.8, ENCRE),
+        ("LINEBELOW", (0, 1), (-1, -1), 0.3, BORDURE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]))
+    return tableau
+
+
+def bloc_totaux(total_ht: float, detail: list, total_ttc: float, franchise: bool, mention_exoneration: str | None,
+                libelle_ttc: str = "Total TTC", lignes_en_plus: list | None = None) -> list:
+    """Totaux avec la TVA détaillée par taux. detail : [(taux, base HT, TVA)] en euros."""
+    lignes_totaux = [[p("Total HT"), p(montant(total_ht), DROITE)]]
+    if franchise:
+        lignes_totaux.append([p("TVA"), p("non applicable", DROITE)])
+    elif len(detail) == 1:
+        taux, _, tva = detail[0]
+        lignes_totaux.append([p(f"TVA {nombre(taux)} %"), p(montant(tva), DROITE)])
+    else:
+        for taux, base, tva in detail:
+            lignes_totaux.append([p(f"TVA {nombre(taux)} % sur {montant(base)}"), p(montant(tva), DROITE)])
+    lignes_totaux.append([p(f"<b>{libelle_ttc}</b>"), p(f"<b>{montant(total_ttc)}</b>", DROITE)])
+    lignes_totaux += lignes_en_plus or []
+    tableau = Table(lignes_totaux, colWidths=[LARGEUR * 0.30, LARGEUR * 0.18], hAlign="RIGHT")
+    indice_ttc = len(lignes_totaux) - 1 - len(lignes_en_plus or [])
+    tableau.setStyle(TableStyle([
+        ("LINEABOVE", (0, indice_ttc), (-1, indice_ttc), 0.8, ENCRE), ("BACKGROUND", (0, indice_ttc), (-1, indice_ttc), FOND),
+        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    bloc = [tableau]
+    if franchise:
+        bloc += [Spacer(1, 1.5 * mm), p("TVA non applicable, art. 293 B du CGI", DROITE)]
+    elif mention_exoneration and any(taux == 0 for taux, _, _ in detail):
+        bloc += [Spacer(1, 1.5 * mm), p(texte(mention_exoneration), DROITE)]
+    return bloc
+
+
 def assurance(metier, nom, coordonnees, contrat, zone) -> str:
     """Phrase sur l'assurance professionnelle (vide si aucun assureur n'est renseigné)."""
     if not (nom or "").strip():
@@ -90,9 +141,11 @@ def assurance(metier, nom, coordonnees, contrat, zone) -> str:
     return phrase + "."
 
 
-def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, apercu: list[str] | None = None) -> bytes:
+def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, taux_ligne,
+            apercu: list[str] | None = None) -> bytes:
     """devis : modèle Devis ; totaux : schéma Totaux ; valeur(entreprise, champ) donne la valeur ou le défaut ;
-    total_ligne(ligne) en centimes (le même calcul que l'API) ; apercu : problèmes à afficher en filigrane."""
+    total_ligne(ligne) en centimes et taux_ligne(devis, ligne) (les mêmes calculs que l'API) ;
+    apercu : problèmes à afficher en filigrane."""
     tampon = io.BytesIO()
     date_devis = (devis.updated_at or devis.created_at or datetime.now(timezone.utc)).date()
     validite = int(valeur(entreprise, "validite_jours") or 30)
@@ -185,38 +238,14 @@ def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, 
     elements.append(Spacer(1, 3 * mm))
 
     # ---------- Lignes ----------
-    entetes = [p("<b>Désignation</b>"), p("<b>Qté</b>", DROITE), p("<b>Unité</b>"), p("<b>Prix unit. HT</b>", DROITE), p("<b>Total HT</b>", DROITE)]
-    lignes = [entetes]
-    for l in devis.lignes:
-        lignes.append([
-            p(texte(l.libelle)), p(nombre(l.quantite), DROITE), p(texte(l.unite)),
-            p(montant(l.prix_unitaire_centimes / 100), DROITE), p(montant(total_ligne(l) / 100), DROITE),
-        ])
-    tableau = Table(lignes, colWidths=[LARGEUR * 0.48, LARGEUR * 0.09, LARGEUR * 0.11, LARGEUR * 0.16, LARGEUR * 0.16], repeatRows=1)
-    style = [
-        ("BACKGROUND", (0, 0), (-1, 0), FOND), ("LINEBELOW", (0, 0), (-1, 0), 0.8, ENCRE),
-        ("LINEBELOW", (0, 1), (-1, -1), 0.3, BORDURE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-    ]
-    tableau.setStyle(TableStyle(style))
-    elements += [tableau, Spacer(1, 3 * mm)]
+    elements += [tableau_lignes([
+        (l.libelle, l.quantite, l.unite, l.prix_unitaire_centimes, total_ligne(l), taux_ligne(devis, l)) for l in devis.lignes
+    ]), Spacer(1, 3 * mm)]
 
     # ---------- Totaux ----------
-    lignes_totaux = [[p("Total HT"), p(montant(totaux.total_ht), DROITE)]]
-    if franchise:
-        lignes_totaux.append([p("TVA"), p("non applicable", DROITE)])
-    else:
-        lignes_totaux.append([p(f"TVA {nombre(devis.taux_tva)} %"), p(montant(totaux.total_tva), DROITE)])
-    lignes_totaux.append([p("<b>Total TTC</b>"), p(f"<b>{montant(totaux.total_ttc)}</b>", DROITE)])
-    bloc_totaux = Table(lignes_totaux, colWidths=[LARGEUR * 0.24, LARGEUR * 0.18], hAlign="RIGHT")
-    bloc_totaux.setStyle(TableStyle([
-        ("LINEABOVE", (0, -1), (-1, -1), 0.8, ENCRE), ("BACKGROUND", (0, -1), (-1, -1), FOND),
-        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-    ]))
-    bloc = [bloc_totaux]
-    if franchise:
-        bloc += [Spacer(1, 1.5 * mm), p("TVA non applicable, art. 293 B du CGI", DROITE)]
-    elements += [KeepTogether(bloc), Spacer(1, 3 * mm)]
+    detail = [(t.taux, t.base_ht, t.tva) for t in totaux.detail_tva]
+    elements += [KeepTogether(bloc_totaux(totaux.total_ht, detail, totaux.total_ttc, franchise, devis.mention_exoneration)),
+                 Spacer(1, 3 * mm)]
 
     # ---------- Conditions et mentions ----------
     conditions = [

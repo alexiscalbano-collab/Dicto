@@ -197,7 +197,9 @@ class Devis(Base):
     envoye_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     envoye_a: Mapped[str | None] = mapped_column(String(254), nullable=True)
     dictee: Mapped[str] = mapped_column(Text, default="")  # ce que le professionnel a dit, pour mémoire
-    taux_tva: Mapped[float] = mapped_column(Float, default=10.0)  # 5.5 | 10 | 20
+    taux_tva: Mapped[float] = mapped_column(Float, default=10.0)  # taux par défaut des lignes : 0 | 2.1 | 5.5 | 10 | 20
+    # Obligatoire dès qu'une ligne est à 0 % sans franchise : « Exonération de TVA, article 261-4-4° du CGI »…
+    mention_exoneration: Mapped[str | None] = mapped_column(String(200), nullable=True)
     suggestions: Mapped[list] = mapped_column(JSON, default=list)  # [{"libelle", "raison"}]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, onupdate=maintenant)
@@ -226,6 +228,7 @@ class LigneDevis(Base):
     quantite: Mapped[float] = mapped_column(Float, default=1.0)
     unite: Mapped[str] = mapped_column(String(12), default="u")
     prix_unitaire_centimes: Mapped[int] = mapped_column(Integer, default=0)  # HT
+    taux_tva: Mapped[float | None] = mapped_column(Float, nullable=True)  # vide = taux du devis
     statut: Mapped[str] = mapped_column(String(12), default="valide")
     remarque: Mapped[str | None] = mapped_column(String(300), nullable=True)
     source_document_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -264,8 +267,10 @@ class Facture(Base):
     client_adresse: Mapped[str] = mapped_column(String(200), default="")
     client_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
     client_siren: Mapped[str | None] = mapped_column(String(14), nullable=True)  # client professionnel
-    taux_tva: Mapped[float] = mapped_column(Float)  # 0 en franchise
-    lignes: Mapped[list] = mapped_column(JSON)  # [{"libelle", "quantite", "unite", "prix_unitaire_centimes", "total_centimes"}]
+    taux_tva: Mapped[float] = mapped_column(Float)  # taux par défaut du devis (0 en franchise)
+    mention_exoneration: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # [{"libelle", "quantite", "unite", "prix_unitaire_centimes", "total_centimes", "taux_tva"}]
+    lignes: Mapped[list] = mapped_column(JSON)
     total_ht_centimes: Mapped[int] = mapped_column(Integer)
     total_tva_centimes: Mapped[int] = mapped_column(Integer)
     total_ttc_centimes: Mapped[int] = mapped_column(Integer)

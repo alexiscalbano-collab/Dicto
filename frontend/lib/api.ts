@@ -201,9 +201,11 @@ export type Facture = ResumeFacture & {
   client_siren: string | null;
   taux_tva: number;
   franchise_tva: boolean;
-  lignes: { libelle: string; quantite: number; unite: string; prix_unitaire: number; total_ht: number }[];
+  mention_exoneration: string;
+  lignes: { libelle: string; quantite: number; unite: string; prix_unitaire: number; total_ht: number; taux_tva: number }[];
   total_ht: number;
   total_tva: number;
+  detail_tva: DetailTva[];
   envoye_le: string | null;
   envoye_a: string | null;
 };
@@ -317,8 +319,11 @@ export const dicteeApi = {
 export type StatutLigne = LigneDevis["statut"] | "valide";
 export type StatutDevis = "brouillon" | "envoye" | "accepte" | "refuse";
 
+export type DetailTva = { taux: number; base_ht: number; tva: number };
 export type LigneEnregistree = Omit<LigneDevis, "statut" | "source"> & {
   id: string;
+  taux_tva: number | null; // vide = taux du devis
+  taux_applique: number;
   statut: StatutLigne;
   source: { document_id: string | null; nom: string; extrait: string } | null;
 };
@@ -344,6 +349,8 @@ export type DevisEnregistre = ResumeDevis & {
   delai: string;
   dictee: string;
   taux_tva: number;
+  mention_exoneration: string;
+  detail_tva: DetailTva[];
   franchise_tva: boolean;
   envoye_le: string | null;
   envoye_a: string | null;
@@ -360,11 +367,13 @@ export type DevisAEnregistrer = {
   client_email?: string | null;
   delai?: string;
   taux_tva: number;
+  mention_exoneration?: string;
   lignes: {
     libelle: string;
     quantite: number;
     unite: string;
     prix_unitaire: number;
+    taux_tva?: number | null;
     statut: StatutLigne;
     remarque: string | null;
     source: { document_id: string | null; nom: string; extrait: string } | null;

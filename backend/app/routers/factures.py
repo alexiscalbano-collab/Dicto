@@ -16,7 +16,9 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import Devis, Entreprise, Facture, Utilisateur
 from app.routers.entreprise import valeur
-from app.routers.mes_devis import COMPTES_DANS_LE_TOTAL, envois, problemes, taux_applique, total_ligne, totaux
+from app.routers.mes_devis import (
+    COMPTES_DANS_LE_TOTAL, DetailTva, detail_tva, envois, problemes, taux_applique, taux_ligne, total_ligne, totaux,
+)
 from app.security import utilisateur_courant, verifier_appartenance
 from app.services import email, pdf_facture, stockage
 
@@ -61,6 +63,7 @@ class LigneFacture(BaseModel):
     unite: str
     prix_unitaire: float
     total_ht: float
+    taux_tva: float
 
 
 class FactureResume(BaseModel):
@@ -83,10 +86,12 @@ class FactureDetail(FactureResume):
     client_email: str | None
     client_siren: str | None
     taux_tva: float
+    mention_exoneration: str
     franchise_tva: bool
     lignes: list[LigneFacture]
     total_ht: float
     total_tva: float
+    detail_tva: list[DetailTva]
     envoye_le: datetime | None
     envoye_a: str | None
 
@@ -107,17 +112,27 @@ def resume(f: Facture) -> FactureResume:
     )
 
 
+def taux_de(f: Facture, ligne: dict) -> float:
+    """Taux d'une ligne figée (les factures d'avant la TVA par ligne n'en ont pas : taux de la facture)."""
+    return ligne.get("taux_tva", f.taux_tva)
+
+
+def detail_de(f: Facture) -> list[DetailTva]:
+    return detail_tva([(taux_de(f, l), l["total_centimes"]) for l in f.lignes], f.taux_tva)[0]
+
+
 def detail(f: Facture) -> FactureDetail:
     return FactureDetail(
         **resume(f).model_dump(), devis_id=str(f.devis_id) if f.devis_id else None, devis_numero=f.devis_numero,
         date_execution=f.date_execution, adresse=f.client_adresse, client_email=f.client_email,
-        client_siren=f.client_siren, taux_tva=f.taux_tva, franchise_tva=bool(f.emetteur.get("franchise_tva")),
+        client_siren=f.client_siren, taux_tva=f.taux_tva, mention_exoneration=f.mention_exoneration or "",
+        franchise_tva=bool(f.emetteur.get("franchise_tva")),
         lignes=[
-            LigneFacture(libelle=l["libelle"], quantite=l["quantite"], unite=l["unite"],
+            LigneFacture(libelle=l["libelle"], quantite=l["quantite"], unite=l["unite"], taux_tva=taux_de(f, l),
                          prix_unitaire=l["prix_unitaire_centimes"] / 100, total_ht=l["total_centimes"] / 100)
             for l in f.lignes
         ],
-        total_ht=f.total_ht_centimes / 100, total_tva=f.total_tva_centimes / 100,
+        total_ht=f.total_ht_centimes / 100, total_tva=f.total_tva_centimes / 100, detail_tva=detail_de(f),
         envoye_le=f.envoye_le, envoye_a=f.envoye_a,
     )
 
@@ -142,7 +157,7 @@ def _figer(d: Devis, data: Emission, aujourd_hui: date) -> dict:
     e: Entreprise = d.entreprise
     t = totaux(d)
     lignes = [
-        {"libelle": l.libelle, "quantite": l.quantite, "unite": l.unite,
+        {"libelle": l.libelle, "quantite": l.quantite, "unite": l.unite, "taux_tva": taux_ligne(d, l),
          "prix_unitaire_centimes": l.prix_unitaire_centimes, "total_centimes": total_ligne(l)}
         for l in d.lignes if l.statut in COMPTES_DANS_LE_TOTAL
     ]
@@ -156,6 +171,7 @@ def _figer(d: Devis, data: Emission, aujourd_hui: date) -> dict:
         date_execution=data.date_execution or aujourd_hui, date_echeance=aujourd_hui + timedelta(days=delai),
         titre=d.titre, client_nom=d.client_nom, client_adresse=d.client_adresse, client_email=d.client_email,
         client_siren=data.client_siren or None, taux_tva=taux_applique(d), lignes=lignes,
+        mention_exoneration=d.mention_exoneration,
         total_ht_centimes=round(t.total_ht * 100), total_tva_centimes=round(t.total_tva * 100),
         total_ttc_centimes=round(t.total_ttc * 100), emetteur=emetteur,
     )
@@ -233,7 +249,7 @@ def _pdf(f: Facture) -> bytes:
     logo = None
     if e.logo and stockage.chemin_absolu(e.logo).exists():
         logo = stockage.chemin_absolu(e.logo).read_bytes()
-    return pdf_facture.generer(f, logo)
+    return pdf_facture.generer(f, logo, [(t.taux, t.base_ht, t.tva) for t in detail_de(f)])
 
 
 @router.get("/{facture_id:uuid}/pdf")

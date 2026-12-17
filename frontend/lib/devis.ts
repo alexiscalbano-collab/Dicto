@@ -37,13 +37,32 @@ export function totalLigneCentimes(quantite: number, prix: number) {
   return Math.round(quantite * Math.round(prix * 100));
 }
 
-export function calculerTotaux(lignes: { quantite: number; prix: number; statut: StatutLigne }[], tauxTva: number) {
-  const ht = lignes.filter((l) => COMPTES_DANS_LE_TOTAL.includes(l.statut)).reduce((s, l) => s + totalLigneCentimes(l.quantite, l.prix), 0);
-  const tva = Math.round((ht * tauxTva) / 100);
+export const TAUX_TVA = [0, 2.1, 5.5, 10, 20];
+
+/** Totaux avec la TVA arrondie par taux, comme l'API. taux : celui de la ligne, ou à défaut tauxTva (0 en franchise). */
+export function calculerTotaux(
+  lignes: { quantite: number; prix: number; statut: StatutLigne; taux?: number | null }[],
+  tauxTva: number,
+  franchise = false,
+) {
+  const bases = new Map<number, number>();
+  let ht = 0;
+  for (const l of lignes.filter((x) => COMPTES_DANS_LE_TOTAL.includes(x.statut))) {
+    const montant = totalLigneCentimes(l.quantite, l.prix);
+    const taux = franchise ? 0 : (l.taux ?? tauxTva);
+    bases.set(taux, (bases.get(taux) ?? 0) + montant);
+    ht += montant;
+  }
+  if (bases.size === 0) bases.set(franchise ? 0 : tauxTva, 0);
+  const detail = [...bases.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([taux, base]) => ({ taux, base_ht: base / 100, tva: Math.round((base * taux) / 100) / 100 }));
+  const tva = detail.reduce((s, d) => s + Math.round(d.tva * 100), 0);
   return {
     ht: ht / 100,
     tva: tva / 100,
     ttc: (ht + tva) / 100,
+    detail,
     aVerifier: lignes.filter((l) => l.statut === "a_verifier").reduce((s, l) => s + totalLigneCentimes(l.quantite, l.prix), 0) / 100,
     aRevoir: lignes.filter((l) => !COMPTES_DANS_LE_TOTAL.includes(l.statut)).length,
   };

@@ -8,15 +8,14 @@ indemnité forfaitaire de 40 € (client professionnel), assurance professionnel
 import io
 from datetime import date
 
-from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.platypus import Image, KeepTogether, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.metiers import profil
 from app.services.pdf_devis import (
-    BORDURE, DOUX, DROITE, ENCRE, FOND, LARGEUR, MARGE, PETIT, SECTION, TITRE, assurance, denomination, montant, nombre, p,
-    texte,
+    BORDURE, DOUX, DROITE, LARGEUR, MARGE, PETIT, SECTION, TITRE, assurance, bloc_totaux, denomination, montant, p,
+    tableau_lignes, texte,
 )
 
 __all__ = ["generer", "montant"]
@@ -26,7 +25,8 @@ def _jour(d: date) -> str:
     return d.strftime("%d/%m/%Y")
 
 
-def generer(facture, logo: bytes | None) -> bytes:
+def generer(facture, logo: bytes | None, detail: list[tuple[float, float, float]]) -> bytes:
+    """detail : TVA par taux [(taux, base HT, TVA)] en euros, calculée par l'API."""
     tampon = io.BytesIO()
     e = facture.emetteur
     franchise = bool(e.get("franchise_tva"))
@@ -103,38 +103,19 @@ def generer(facture, logo: bytes | None) -> bytes:
     elements.append(Spacer(1, 3 * mm))
 
     # ---------- Lignes ----------
-    lignes = [[p("<b>Désignation</b>"), p("<b>Qté</b>", DROITE), p("<b>Unité</b>"), p("<b>Prix unit. HT</b>", DROITE), p("<b>Total HT</b>", DROITE)]]
-    for l in facture.lignes:
-        lignes.append([
-            p(texte(l["libelle"])), p(nombre(l["quantite"]), DROITE), p(texte(l["unite"])),
-            p(montant(l["prix_unitaire_centimes"] / 100), DROITE), p(montant(l["total_centimes"] / 100), DROITE),
-        ])
-    tableau = Table(lignes, colWidths=[LARGEUR * 0.48, LARGEUR * 0.09, LARGEUR * 0.11, LARGEUR * 0.16, LARGEUR * 0.16], repeatRows=1)
-    tableau.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), FOND), ("LINEBELOW", (0, 0), (-1, 0), 0.8, ENCRE),
-        ("LINEBELOW", (0, 1), (-1, -1), 0.3, BORDURE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-    ]))
-    elements += [tableau, Spacer(1, 3 * mm)]
+    elements += [tableau_lignes([
+        (l["libelle"], l["quantite"], l["unite"], l["prix_unitaire_centimes"], l["total_centimes"], l.get("taux_tva", facture.taux_tva))
+        for l in facture.lignes
+    ]), Spacer(1, 3 * mm)]
 
     # ---------- Totaux ----------
-    lignes_totaux = [[p("Total HT"), p(montant(facture.total_ht_centimes / 100), DROITE)]]
-    if franchise:
-        lignes_totaux.append([p("TVA"), p("non applicable", DROITE)])
-    else:
-        lignes_totaux.append([p(f"TVA {nombre(facture.taux_tva)} %"), p(montant(facture.total_tva_centimes / 100), DROITE)])
-    lignes_totaux.append([p("<b>Total TTC à payer</b>"), p(f"<b>{montant(facture.total_ttc_centimes / 100)}</b>", DROITE)])
-    bloc_totaux = Table(lignes_totaux, colWidths=[LARGEUR * 0.26, LARGEUR * 0.18], hAlign="RIGHT")
-    bloc_totaux.setStyle(TableStyle([
-        ("LINEABOVE", (0, -1), (-1, -1), 0.8, ENCRE), ("BACKGROUND", (0, -1), (-1, -1), FOND),
-        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-    ]))
-    bloc = [bloc_totaux]
-    if franchise:
-        bloc += [Spacer(1, 1.5 * mm), p("TVA non applicable, art. 293 B du CGI", DROITE)]
+    en_plus = []
     if facture.statut == "payee" and facture.date_paiement:
-        bloc += [Spacer(1, 1.5 * mm), p(f"<b>Payée le {_jour(facture.date_paiement)}</b>", DROITE)]
-    elements += [KeepTogether(bloc), Spacer(1, 4 * mm)]
+        en_plus.append([p(""), p(f"<b>Payée le {_jour(facture.date_paiement)}</b>", DROITE)])
+    elements += [KeepTogether(bloc_totaux(
+        facture.total_ht_centimes / 100, detail, facture.total_ttc_centimes / 100, franchise, facture.mention_exoneration,
+        libelle_ttc="Total TTC à payer", lignes_en_plus=en_plus,
+    )), Spacer(1, 4 * mm)]
 
     # ---------- Paiement et mentions ----------
     texte_assurance = assurance(

@@ -27,6 +27,7 @@ router = APIRouter(prefix="/devis", tags=["Devis enregistrés"])
 StatutLigne = Literal["ok", "valide", "a_verifier", "a_completer"]
 StatutDevis = Literal["brouillon", "envoye", "accepte", "refuse"]
 COMPTES_DANS_LE_TOTAL = ("ok", "valide")
+TauxTva = Literal[0.0, 2.1, 5.5, 10.0, 20.0]
 
 
 # ---------- Schémas ----------
@@ -45,6 +46,7 @@ class LigneEntree(BaseModel):
     statut: StatutLigne = "valide"
     remarque: str | None = Field(default=None, max_length=300)
     source: SourceEntree | None = None
+    taux_tva: TauxTva | None = None  # vide = taux du devis
 
 
 class Suggestion(BaseModel):
@@ -58,7 +60,8 @@ class DevisEntree(BaseModel):
     adresse: str = Field(default="", max_length=200)
     client_email: EmailStr | None = None
     delai: str = Field(default="", max_length=200)
-    taux_tva: Literal[5.5, 10.0, 20.0] = 10.0
+    taux_tva: TauxTva = 10.0
+    mention_exoneration: str = Field(default="", max_length=200)
     lignes: list[LigneEntree] = Field(default_factory=list, max_length=100)
     suggestions: list[Suggestion] = Field(default_factory=list, max_length=10)
 
@@ -84,14 +87,23 @@ class LigneSortie(BaseModel):
     unite: str
     prix_unitaire: float
     total_ht: float
+    taux_tva: float | None  # taux choisi pour cette ligne ; vide = taux du devis
+    taux_applique: float  # taux réellement appliqué (0 en franchise)
     statut: StatutLigne
     remarque: str | None
     source: SourceSortie | None
 
 
+class DetailTva(BaseModel):
+    taux: float
+    base_ht: float
+    tva: float
+
+
 class Totaux(BaseModel):
     total_ht: float
     total_tva: float
+    detail_tva: list[DetailTva]  # un élément par taux (au moins un)
     total_ttc: float
     total_a_verifier: float
     a_revoir: int
@@ -113,6 +125,7 @@ class DevisDetail(DevisResume):
     delai: str
     dictee: str
     taux_tva: float
+    mention_exoneration: str
     franchise_tva: bool  # entreprise non assujettie : TVA à 0, mention de l'art. 293 B du CGI
     envoye_le: datetime | None
     envoye_a: str | None
@@ -132,15 +145,39 @@ def total_ligne(l: LigneDevis) -> int:
 
 
 def taux_applique(d: Devis) -> float:
+    """Taux par défaut du devis (0 en franchise)."""
     return 0.0 if d.entreprise and d.entreprise.franchise_tva else d.taux_tva
 
 
+def taux_ligne(d: Devis, l: LigneDevis) -> float:
+    if d.entreprise and d.entreprise.franchise_tva:
+        return 0.0
+    return d.taux_tva if l.taux_tva is None else l.taux_tva
+
+
+def detail_tva(montants: list[tuple[float, int]], taux_defaut: float) -> tuple[list[DetailTva], int]:
+    """[(taux, total HT de la ligne en centimes)] → TVA par taux (arrondie par taux), et TVA totale en centimes."""
+    bases: dict[float, int] = {}
+    for taux, ht in montants:
+        bases[taux] = bases.get(taux, 0) + ht
+    if not bases:
+        bases[taux_defaut] = 0
+    detail, total = [], 0
+    for taux in sorted(bases):
+        tva = int((Decimal(bases[taux]) * Decimal(str(taux)) / 100).quantize(Decimal("1"), ROUND_HALF_UP))
+        detail.append(DetailTva(taux=taux, base_ht=bases[taux] / 100, tva=tva / 100))
+        total += tva
+    return detail, total
+
+
 def totaux(d: Devis) -> Totaux:
-    ht = sum(total_ligne(l) for l in d.lignes if l.statut in COMPTES_DANS_LE_TOTAL)
-    tva = int((Decimal(ht) * Decimal(str(taux_applique(d))) / 100).quantize(Decimal("1"), ROUND_HALF_UP))
+    comptees = [l for l in d.lignes if l.statut in COMPTES_DANS_LE_TOTAL]
+    ht = sum(total_ligne(l) for l in comptees)
+    detail, tva = detail_tva([(taux_ligne(d, l), total_ligne(l)) for l in comptees], taux_applique(d))
     return Totaux(
         total_ht=ht / 100,
         total_tva=tva / 100,
+        detail_tva=detail,
         total_ttc=(ht + tva) / 100,
         total_a_verifier=sum(total_ligne(l) for l in d.lignes if l.statut == "a_verifier") / 100,
         a_revoir=sum(1 for l in d.lignes if l.statut not in COMPTES_DANS_LE_TOTAL),
@@ -159,7 +196,7 @@ def detail(d: Devis) -> DevisDetail:
         LigneSortie(
             id=str(l.id), libelle=l.libelle, quantite=l.quantite, unite=l.unite,
             prix_unitaire=l.prix_unitaire_centimes / 100, total_ht=total_ligne(l) / 100,
-            statut=l.statut, remarque=l.remarque,
+            taux_tva=l.taux_tva, taux_applique=taux_ligne(d, l), statut=l.statut, remarque=l.remarque,
             source=SourceSortie(
                 document_id=str(l.source_document_id) if l.source_document_id else None,
                 nom=l.source_nom or "", extrait=l.source_extrait or "",
@@ -169,7 +206,8 @@ def detail(d: Devis) -> DevisDetail:
     ]
     return DevisDetail(
         **resume(d).model_dump(), adresse=d.client_adresse, client_email=d.client_email, delai=d.delai or "",
-        dictee=d.dictee, taux_tva=d.taux_tva, franchise_tva=bool(d.entreprise.franchise_tva),
+        dictee=d.dictee, taux_tva=d.taux_tva, mention_exoneration=d.mention_exoneration or "",
+        franchise_tva=bool(d.entreprise.franchise_tva),
         envoye_le=d.envoye_le, envoye_a=d.envoye_a, a_completer_avant_envoi=problemes(d),
         lignes=lignes, suggestions=[Suggestion(**s) for s in (d.suggestions or [])],
     )
@@ -185,6 +223,10 @@ def problemes(d: Devis) -> list[str]:
     revoir = sum(1 for l in d.lignes if l.statut not in COMPTES_DANS_LE_TOTAL)
     if revoir:
         liste.append(f"{revoir} ligne{'s' if revoir > 1 else ''} à revoir (prix à valider ou à saisir)")
+    if not d.entreprise.franchise_tva and not (d.mention_exoneration or "").strip() and any(
+        taux_ligne(d, l) == 0 for l in d.lignes if l.statut in COMPTES_DANS_LE_TOTAL
+    ):
+        liste.append("Mention d'exonération de TVA (ligne à 0 %)")
     manquants = champs_manquants(d.entreprise)
     if manquants:
         liste.append("Mon entreprise : " + ", ".join(manquants))
@@ -212,6 +254,7 @@ def _appliquer(d: Devis, data: DevisEntree, db: Session, user: Utilisateur) -> N
     d.client_email = str(data.client_email) if data.client_email else None
     d.delai = data.delai.strip() or None
     d.taux_tva = float(data.taux_tva)
+    d.mention_exoneration = data.mention_exoneration.strip() or None
     d.suggestions = [s.model_dump() for s in data.suggestions if s.libelle.strip()]
     d.lignes.clear()
     db.flush()
@@ -232,6 +275,7 @@ def _appliquer(d: Devis, data: DevisEntree, db: Session, user: Utilisateur) -> N
                 quantite=round(l.quantite, 3),
                 unite=l.unite.strip() or "u",
                 prix_unitaire_centimes=prix,
+                taux_tva=None if l.taux_tva is None or float(l.taux_tva) == float(data.taux_tva) else float(l.taux_tva),
                 statut=statut_ligne,
                 remarque=None if statut_ligne in COMPTES_DANS_LE_TOTAL else l.remarque,
                 source_document_id=document_id,
@@ -326,7 +370,7 @@ def _pdf(d: Devis, apercu: list[str] | None = None) -> bytes:
     logo = None
     if e.logo and stockage.chemin_absolu(e.logo).exists():
         logo = stockage.chemin_absolu(e.logo).read_bytes()
-    return pdf_devis.generer(d, e, totaux(d), logo, valeur, total_ligne, apercu=apercu)
+    return pdf_devis.generer(d, e, totaux(d), logo, valeur, total_ligne, taux_ligne, apercu=apercu)
 
 
 def _nom_fichier(d: Devis) -> str:

@@ -21,6 +21,7 @@ TABLES_APRES_0001 = {"identites_externes", "factures", "invitations"}
 COLONNES_APRES_0001 = {
     ("utilisateurs", "conditions_acceptees_le"), ("utilisateurs", "conditions_version"),
     ("entreprises", "delai_paiement_jours"), ("entreprises", "metier"), ("entreprises", "clients_particuliers"),
+    ("devis", "mention_exoneration"), ("lignes_devis", "taux_tva"),
 }
 
 

@@ -12,6 +12,7 @@ import { devisApi, facturesApi, type DevisEnregistre, type ResumeFacture, type L
 import {
   BADGES_LIGNE,
   COMPTES_DANS_LE_TOTAL,
+  TAUX_TVA,
   STATUTS_DEVIS,
   calculerTotaux,
   ecrireNombre,
@@ -21,10 +22,12 @@ import {
 } from "@/lib/devis";
 import { metier, type ProfilMetier } from "@/lib/metiers";
 
-const TAUX_TVA = (batiment: boolean) => [
-  { valeur: 5.5, label: batiment ? "5,5 % (rénovation énergétique)" : "5,5 % (taux réduit)" },
-  { valeur: 10, label: batiment ? "10 % (travaux, logement de plus de 2 ans)" : "10 % (taux intermédiaire)" },
+const OPTIONS_TVA = (batiment: boolean) => [
   { valeur: 20, label: "20 % (taux normal)" },
+  { valeur: 10, label: batiment ? "10 % (travaux, logement de plus de 2 ans)" : "10 % (taux intermédiaire)" },
+  { valeur: 5.5, label: batiment ? "5,5 % (rénovation énergétique)" : "5,5 % (taux réduit)" },
+  { valeur: 2.1, label: "2,1 % (taux particulier)" },
+  { valeur: 0, label: "0 % (exonération)" },
 ];
 
 /** Ligne en cours de saisie : quantité et prix gardés en texte pour pouvoir taper « 42, » sans être corrigé. */
@@ -34,6 +37,7 @@ type LigneEdition = {
   quantite: string;
   unite: string;
   prix: string;
+  taux: number | null; // vide = taux du devis
   statut: StatutLigne;
   remarque: string | null;
   source: LigneEnregistree["source"];
@@ -46,6 +50,7 @@ type Edition = {
   client_email: string;
   delai: string;
   taux_tva: number;
+  mention_exoneration: string;
   statut: StatutDevis;
   lignes: LigneEdition[];
   suggestions: { libelle: string; raison: string }[];
@@ -62,6 +67,7 @@ function versEdition(d: DevisEnregistre): Edition {
     client_email: d.client_email ?? "",
     delai: d.delai,
     taux_tva: d.taux_tva,
+    mention_exoneration: d.mention_exoneration,
     statut: d.statut,
     suggestions: d.suggestions,
     lignes: d.lignes.map((l) => ({
@@ -70,6 +76,7 @@ function versEdition(d: DevisEnregistre): Edition {
       quantite: ecrireNombre(l.quantite),
       unite: l.unite,
       prix: ecrireNombre(l.prix_unitaire),
+      taux: l.taux_tva,
       statut: l.statut,
       remarque: l.remarque,
       source: l.source,
@@ -129,8 +136,9 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
     () =>
       edition
         ? calculerTotaux(
-            edition.lignes.map((l) => ({ quantite: lireNombre(l.quantite), prix: lireNombre(l.prix), statut: l.statut })),
-            devis?.franchise_tva ? 0 : edition.taux_tva,
+            edition.lignes.map((l) => ({ quantite: lireNombre(l.quantite), prix: lireNombre(l.prix), statut: l.statut, taux: l.taux })),
+            edition.taux_tva,
+            Boolean(devis?.franchise_tva),
           )
         : null,
     [edition, devis?.franchise_tva],
@@ -157,7 +165,7 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
   function ajouterLigne(libelle = "") {
     const cle = nouvelleCle();
     changer({
-      lignes: [...edition!.lignes, { cle, libelle, quantite: "1", unite: "u", prix: "0", statut: "a_completer", remarque: null, source: null }],
+      lignes: [...edition!.lignes, { cle, libelle, quantite: "1", unite: "u", prix: "0", taux: null, statut: "a_completer", remarque: null, source: null }],
       suggestions: edition!.suggestions.filter((s) => s.libelle !== libelle),
     });
     setTimeout(() => document.getElementById(`libelle-${cle}`)?.focus(), 50);
@@ -181,7 +189,16 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
       if (!l.libelle.trim()) return setErreur(`Ligne ${i + 1} : la désignation est vide.`);
       if (!(quantite > 0)) return setErreur(`Ligne ${i + 1} : quantité invalide (« ${l.quantite} »).`);
       if (!(prix >= 0)) return setErreur(`Ligne ${i + 1} : prix invalide (« ${l.prix} »).`);
-      lignes.push({ libelle: l.libelle.trim(), quantite, unite: l.unite.trim() || "u", prix_unitaire: prix, statut: l.statut, remarque: l.remarque, source: l.source });
+      lignes.push({
+        libelle: l.libelle.trim(),
+        quantite,
+        unite: l.unite.trim() || "u",
+        prix_unitaire: prix,
+        taux_tva: l.taux,
+        statut: l.statut,
+        remarque: l.remarque,
+        source: l.source,
+      });
     }
     setEnregistrement(true);
     try {
@@ -269,6 +286,8 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
               premier={i === 0}
               dernier={i === edition.lignes.length - 1}
               changer={(champs) => changerLigne(l.cle, champs)}
+              tauxDevis={edition.taux_tva}
+              franchise={devis.franchise_tva}
               supprimer={() => changer({ lignes: edition.lignes.filter((x) => x.cle !== l.cle) })}
               deplacer={(sens) => deplacer(i, sens)}
             />
@@ -313,7 +332,7 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
         ) : (
         <>
         <label htmlFor="tva" className="text-sm font-semibold">
-          TVA
+          TVA des lignes (sauf taux choisi sur une ligne)
         </label>
         <select
           id="tva"
@@ -321,7 +340,7 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
           onChange={(e) => changer({ taux_tva: Number(e.target.value) })}
           className="min-h-12 rounded-xl border border-slate-300 bg-white px-3"
         >
-          {TAUX_TVA(profil.batiment).map((t) => (
+          {OPTIONS_TVA(profil.batiment).map((t) => (
             <option key={t.valeur} value={t.valeur}>
               {t.label}
             </option>
@@ -334,15 +353,37 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
             <dt className="text-texte-doux">Total HT</dt>
             <dd className="font-semibold tabular-nums">{euros.format(totaux.ht)}</dd>
           </div>
-          <div className="flex justify-between">
-            <dt className="text-texte-doux">{devis.franchise_tva ? "TVA" : `TVA ${ecrireNombre(edition.taux_tva)} %`}</dt>
-            <dd className="tabular-nums">{euros.format(totaux.tva)}</dd>
-          </div>
+          {devis.franchise_tva || totaux.detail.length === 1 ? (
+            <div className="flex justify-between">
+              <dt className="text-texte-doux">{devis.franchise_tva ? "TVA" : `TVA ${ecrireNombre(totaux.detail[0].taux)} %`}</dt>
+              <dd className="tabular-nums">{euros.format(totaux.tva)}</dd>
+            </div>
+          ) : (
+            totaux.detail.map((d) => (
+              <div key={d.taux} className="flex justify-between">
+                <dt className="text-texte-doux">
+                  TVA {ecrireNombre(d.taux)} % sur {euros.format(d.base_ht)}
+                </dt>
+                <dd className="tabular-nums">{euros.format(d.tva)}</dd>
+              </div>
+            ))
+          )}
           <div className="mt-1 flex justify-between border-t border-bordure pt-2.5 text-base">
             <dt className="font-semibold">Total TTC</dt>
             <dd className="font-bold tabular-nums">{euros.format(totaux.ttc)}</dd>
           </div>
         </dl>
+        {!devis.franchise_tva && totaux.detail.some((d) => d.taux === 0) && (
+          <Champ
+            label="Mention d'exonération de TVA"
+            id="mention_exoneration"
+            value={edition.mention_exoneration}
+            onChange={(e) => changer({ mention_exoneration: e.target.value })}
+            maxLength={200}
+            placeholder="Ex. : Exonération de TVA, article 261-4-4° du CGI"
+            aide="Obligatoire quand une ligne est à 0 % : l'article de loi qui justifie l'exonération."
+          />
+        )}
         {totaux.aVerifier > 0 && (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
             + {euros.format(totaux.aVerifier)} HT de lignes à vérifier, <strong>non comptées</strong>.
@@ -396,6 +437,8 @@ function LigneEditable({
   changer,
   supprimer,
   deplacer,
+  tauxDevis,
+  franchise,
 }: {
   ligne: LigneEdition;
   numero: number;
@@ -404,6 +447,8 @@ function LigneEditable({
   changer: (champs: Partial<LigneEdition>) => void;
   supprimer: () => void;
   deplacer: (sens: -1 | 1) => void;
+  tauxDevis: number;
+  franchise: boolean;
 }) {
   const [sourceOuverte, setSourceOuverte] = useState(false);
   const quantite = lireNombre(l.quantite);
@@ -484,6 +529,24 @@ function LigneEditable({
           />
         </label>
       </div>
+
+      {!franchise && (
+        <label className="flex items-center gap-2 text-xs font-semibold text-texte-doux">
+          TVA
+          <select
+            value={l.taux === null ? "" : String(l.taux)}
+            onChange={(e) => changer({ taux: e.target.value === "" ? null : Number(e.target.value) })}
+            className="min-h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm font-normal text-encre"
+          >
+            <option value="">Comme le devis ({ecrireNombre(tauxDevis)} %)</option>
+            {TAUX_TVA.filter((t) => t !== tauxDevis).map((t) => (
+              <option key={t} value={t}>
+                {ecrireNombre(t)} %
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="text-texte-doux">{l.remarque}</span>
