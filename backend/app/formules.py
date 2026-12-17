@@ -1,0 +1,31 @@
+"""Les formules d'abonnement de Dicto. Prix hors taxes, en euros par mois.
+
+Les limites sont celles de la grille commerciale : elles seront appliquées avec le paiement (Stripe).
+`None` = illimité. Une formule offerte par l'administrateur ne se paie pas et n'expire pas.
+"""
+from dataclasses import dataclass
+from typing import Literal
+
+CodeFormule = Literal["decouverte", "solo", "pro", "equipe"]
+
+
+@dataclass(frozen=True)
+class Formule:
+    nom: str
+    prix_mensuel: float
+    prix_annuel_par_mois: float
+    devis_par_mois: int | None
+    dictees_par_mois: int | None
+    documents: int | None
+    pages_ocr_par_mois: int
+    utilisateurs: int
+    acceptation_en_ligne: bool
+    relances: bool
+
+
+FORMULES: dict[str, Formule] = {
+    "decouverte": Formule("Découverte", 0, 0, 3, 10, 10, 0, 1, False, False),
+    "solo": Formule("Solo", 15, 12, None, 60, 100, 30, 1, True, False),
+    "pro": Formule("Pro", 25, 20, None, 200, 500, 200, 2, True, True),
+    "equipe": Formule("Équipe", 45, 36, None, 600, None, 1000, 5, True, True),
+}

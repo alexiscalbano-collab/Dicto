@@ -2,6 +2,7 @@ import uuid
 from datetime import date, datetime, timezone
 
 from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import false as sa_false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -45,6 +46,11 @@ class Entreprise(Base):
     metier: Mapped[str | None] = mapped_column(String(20), nullable=True)  # batiment | comptabilite | juridique | autre (app/metiers.py)
     clients_particuliers: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # médiateur et rétractation
     relances_auto: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # relancer factures et devis sans réponse
+    # Abonnement (app/formules.py) : choisi par l'entreprise (Stripe, plus tard) ou offert par l'administrateur
+    formule: Mapped[str] = mapped_column(String(20), default="decouverte", server_default="decouverte")
+    formule_offerte: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())  # gratuit à vie
+    suspendue_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    suspension_motif: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
     utilisateurs: Mapped[list["Utilisateur"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
     documents: Mapped[list["Document"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
@@ -320,3 +326,17 @@ class Invitation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
 
     entreprise: Mapped[Entreprise] = relationship()
+
+
+class JournalAdmin(Base):
+    """Trace de chaque action de l'administrateur de Dicto (qui, quoi, sur qui, quand). Jamais modifiée."""
+
+    __tablename__ = "journal_admin"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    admin_email: Mapped[str] = mapped_column(String(320))  # gardé même si le compte disparaît
+    action: Mapped[str] = mapped_column(String(40))
+    entreprise_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True, index=True)  # sans clé étrangère : la trace survit
+    detail: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)

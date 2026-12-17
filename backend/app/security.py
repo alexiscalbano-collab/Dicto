@@ -112,13 +112,34 @@ def contexte_courant(
     session = db.get(SessionAppareil, uuid.UUID(data["sid"]))
     if session is None or session.revoquee or str(session.utilisateur_id) != data["sub"]:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session déconnectée")
+    user = session.utilisateur
+    if user.entreprise.suspendue_le and not est_admin(user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Ce compte est suspendu. Écrivez au support de Dicto.")
     session.derniere_activite = datetime.now(timezone.utc)
     db.commit()
-    return session.utilisateur, session
+    return user, session
 
 
 def utilisateur_courant(ctx: tuple[Utilisateur, SessionAppareil] = Depends(contexte_courant)) -> Utilisateur:
     return ctx[0]
+
+
+def emails_admin() -> set[str]:
+    return {e.strip().lower() for e in settings.admin_emails.split(",") if e.strip()}
+
+
+def est_admin(user: Utilisateur) -> bool:
+    """Administrateur de Dicto : son adresse est dans ADMIN_EMAILS (fichier .env du serveur)."""
+    return user.email.lower() in emails_admin()
+
+
+def exiger_admin(user: Utilisateur = Depends(utilisateur_courant)) -> Utilisateur:
+    """L'espace d'administration exige en plus la double authentification : c'est le compte le plus sensible."""
+    if not est_admin(user):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")  # ne pas révéler que l'espace existe
+    if not user.totp_actif:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Activez la double authentification pour accéder à l'administration.")
+    return user
 
 
 def exiger_patron(user: Utilisateur = Depends(utilisateur_courant)) -> Utilisateur:

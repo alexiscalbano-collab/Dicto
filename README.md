@@ -373,6 +373,20 @@ Sans `SMTP_HOST` dans le `.env`, l'e-mail s'affiche dans le terminal de l'API, a
 - Preuve gardée : nom saisi, date, adresse IP, navigateur (signature électronique simple). Le PDF porte la
   mention « Accepté en ligne le … par … ». L'entreprise est prévenue par e-mail ; un devis accepté ne se modifie plus.
 
+## Administration
+
+Réservée aux adresses de `ADMIN_EMAILS` (fichier `.env`, jamais dans le code), avec la double authentification
+obligatoire. Page `/admin` (lien dans « Mon compte et sécurité ») :
+
+- statistiques : entreprises, actives sur 30 jours, devis, factures, revenu mensuel estimé ;
+- comptes : formule (Découverte, Solo, Pro, Équipe, offerte ou non), suspension, déconnexion d'une personne,
+  retrait de la double authentification après vérification d'identité ;
+- journal de toutes ces actions.
+
+L'administration montre des chiffres, jamais le contenu des clients (devis, factures, documents, dictées).
+Au démarrage, l'entreprise de chaque administrateur reçoit la formule Équipe offerte à vie. Grille des formules :
+`backend/app/formules.py` (les limites seront appliquées avec le paiement).
+
 ## Équipe
 
 Le patron invite ses employés depuis « Mon équipe » (`/equipe`) : un e-mail avec un lien valable 7 jours, où

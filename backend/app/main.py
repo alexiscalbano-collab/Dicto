@@ -12,7 +12,7 @@ from app import models  # noqa: F401  (enregistre les tables)
 from app.config import settings, verifier_production
 from app.db import SessionLocal, engine, get_db
 from app.migrations import mettre_a_jour_schema
-from app.routers import acceptation, assistant, auth, compte, devis, documents, entreprise, equipe, factures, mes_devis, sso
+from app.routers import acceptation, admin, assistant, auth, compte, devis, documents, entreprise, equipe, factures, mes_devis, sso
 from app.services import alertes, relances
 
 
@@ -23,6 +23,8 @@ async def lifespan(app: FastAPI):
         raise RuntimeError("Configuration de production incomplète :\n- " + "\n- ".join(erreurs))
     # Applique les migrations Alembic en attente (dossier migrations/)
     mettre_a_jour_schema(engine)
+    with SessionLocal() as db:
+        admin.offrir_aux_admins(db)
     tache = asyncio.create_task(relances.boucle(SessionLocal)) if settings.relances_actives else None
     yield
     if tache:
@@ -52,6 +54,7 @@ app.include_router(acceptation.router)
 app.include_router(factures.router)
 app.include_router(documents.router)
 app.include_router(assistant.router)
+app.include_router(admin.router)
 
 
 @app.exception_handler(Exception)

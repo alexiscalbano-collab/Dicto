@@ -160,6 +160,9 @@ def moi(user: Utilisateur = Depends(security.utilisateur_courant)):
         metier=user.entreprise.metier or "batiment",
         a_mot_de_passe=user.mot_de_passe is not None,
         comptes_lies=[CompteLie(fournisseur=i.fournisseur, email=i.email) for i in user.identites],
+        admin=security.est_admin(user),
+        formule=user.entreprise.formule or "decouverte",
+        formule_offerte=bool(user.entreprise.formule_offerte),
     )
 
 

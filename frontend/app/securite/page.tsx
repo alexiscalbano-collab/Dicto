@@ -13,6 +13,7 @@ import {
   adresseSSO,
   authApi,
   MESSAGES_SSO,
+  NOMS_FORMULE,
   type Activation2FA,
   type FournisseurSSO,
   type Moi,
@@ -33,7 +34,23 @@ export default function Securite() {
             </header>
             <p className="text-sm text-texte-doux">
               Connecté en tant que <strong className="text-encre">{moi.email}</strong> ({moi.role}) · {moi.entreprise}
+              <span className="block">
+                Formule {NOMS_FORMULE[moi.formule]}
+                {moi.formule_offerte ? " (offerte)" : ""}
+              </span>
             </p>
+
+            {moi.admin && (
+              <Link href="/admin" className="flex items-center justify-between gap-3 rounded-2xl border border-primaire bg-white p-4">
+                <span>
+                  <span className="block font-semibold">Administration de Dicto</span>
+                  <span className="block text-sm text-texte-doux">Comptes clients, formules, statistiques.</span>
+                </span>
+                <span aria-hidden="true" className="text-xl text-texte-doux">
+                  ›
+                </span>
+              </Link>
+            )}
 
             {moi.role === "patron" && (
               <Link href="/equipe" className="flex items-center justify-between gap-3 rounded-2xl border border-bordure bg-white p-4">

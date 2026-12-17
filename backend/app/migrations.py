@@ -17,12 +17,13 @@ VERSION_INITIALE = "0001"
 # Ce qui a été ajouté par les migrations après 0001. La reprise d'une base d'avant Alembic doit
 # s'arrêter au schéma de 0001 : les migrations suivantes ajoutent ensuite le reste.
 # À compléter quand une migration crée une table ou ajoute une colonne.
-TABLES_APRES_0001 = {"identites_externes", "factures", "invitations"}
+TABLES_APRES_0001 = {"identites_externes", "factures", "invitations", "journal_admin"}
 COLONNES_APRES_0001 = {
     ("utilisateurs", "conditions_acceptees_le"), ("utilisateurs", "conditions_version"),
     ("entreprises", "delai_paiement_jours"), ("entreprises", "metier"), ("entreprises", "clients_particuliers"),
     ("devis", "mention_exoneration"), ("lignes_devis", "taux_tva"),
-    ("entreprises", "relances_auto"), ("devis", "relance_le"), ("factures", "relances"), ("factures", "relance_le"),
+    ("entreprises", "relances_auto"),
+    *(("entreprises", c) for c in ("formule", "formule_offerte", "suspendue_le", "suspension_motif")), ("devis", "relance_le"), ("factures", "relances"), ("factures", "relance_le"),
     *(("devis", c) for c in ("lien_empreinte", "lien_expire_le", "signe_le", "signe_par", "signe_ip", "signe_appareil",
                              "refuse_le", "refus_motif")),
 }

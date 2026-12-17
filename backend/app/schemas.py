@@ -66,6 +66,9 @@ class Moi(BaseModel):
     metier: Metier = "batiment"  # adapte les textes de l'application (app/metiers.py)
     a_mot_de_passe: bool = True  # False : compte créé avec Google / Microsoft, sans mot de passe
     comptes_lies: list["CompteLie"] = []
+    admin: bool = False  # administrateur de Dicto
+    formule: str = "decouverte"
+    formule_offerte: bool = False
 
 
 class CompteLie(BaseModel):
