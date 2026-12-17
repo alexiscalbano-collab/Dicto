@@ -93,7 +93,19 @@ def test_acces_offert_a_vie_au_demarrage(client, admin_token):
         offrir_aux_admins(db)
         offrir_aux_admins(db)  # deux démarrages : une seule trace
         e = db.query(Entreprise).one()
-        assert e.formule == "equipe" and e.formule_offerte is True
+        assert e.formule == "entreprise" and e.formule_offerte is True
         assert db.query(JournalAdmin).count() == 1
     moi = client.get("/auth/moi", headers=auth(admin_token)).json()
-    assert moi["formule"] == "equipe" and moi["formule_offerte"] is True
+    assert moi["formule"] == "entreprise" and moi["formule_offerte"] is True
+
+
+def test_formule_entreprise_utilisateurs_illimites(client, admin_token):
+    from app.formules import FORMULES
+
+    assert FORMULES["entreprise"].utilisateurs is None
+    token = activer_2fa(client, admin_token)
+    inscrire(client, email="client@exemple.fr")
+    eid = client.get("/admin/entreprises", params={"q": "client@"}, headers=auth(token)).json()[0]["id"]
+    d = client.put(f"/admin/entreprises/{eid}/formule", json={"formule": "entreprise"}, headers=auth(token)).json()
+    assert d["formule"] == "entreprise"
+    assert client.get("/admin/statistiques", headers=auth(token)).json()["revenu_mensuel_estime"] == 89

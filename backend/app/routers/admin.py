@@ -16,13 +16,13 @@ from sqlalchemy.orm import Session
 
 from app import security
 from app.db import get_db
-from app.formules import FORMULES
+from app.formules import FORMULES, LA_PLUS_COMPLETE
 from app.models import Devis, Document, Entreprise, Facture, JournalAdmin, SessionAppareil, Utilisateur
 from app.routers.auth import _ip
 
 router = APIRouter(prefix="/admin", tags=["Administration"])
 
-CodeFormule = Literal["decouverte", "solo", "pro", "equipe"]
+CodeFormule = Literal["decouverte", "solo", "pro", "equipe", "entreprise"]
 
 
 # ---------- Schémas ----------
@@ -270,14 +270,15 @@ def journal(admin: Utilisateur = Depends(security.exiger_admin), db: Session = D
 
 
 def offrir_aux_admins(db: Session) -> None:
-    """Au démarrage : l'entreprise de chaque administrateur a la formule la plus complète, offerte à vie."""
+    """Au démarrage : l'entreprise de chaque administrateur a la formule la plus complète (Entreprise,
+    utilisateurs illimités), offerte à vie."""
     emails = security.emails_admin()
     if not emails:
         return
     for u in db.scalars(select(Utilisateur).where(func.lower(Utilisateur.email).in_(emails))).all():
         e = u.entreprise
-        if e.formule != "equipe" or not e.formule_offerte or e.suspendue_le:
-            e.formule, e.formule_offerte, e.suspendue_le, e.suspension_motif = "equipe", True, None, None
+        if e.formule != LA_PLUS_COMPLETE or not e.formule_offerte or e.suspendue_le:
+            e.formule, e.formule_offerte, e.suspendue_le, e.suspension_motif = LA_PLUS_COMPLETE, True, None, None
             db.add(JournalAdmin(admin_email=u.email, action="formule", entreprise_id=e.id,
-                                detail="Accès administrateur : Équipe offerte à vie"))
+                                detail=f"Accès administrateur : {FORMULES[LA_PLUS_COMPLETE].nom} offerte à vie"))
     db.commit()

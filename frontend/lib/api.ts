@@ -532,12 +532,13 @@ export const assistantApi = {
 
 // ---------- Formules et administration ----------
 
-export type CodeFormule = "decouverte" | "solo" | "pro" | "equipe";
+export type CodeFormule = "decouverte" | "solo" | "pro" | "equipe" | "entreprise";
 export const NOMS_FORMULE: Record<CodeFormule, string> = {
   decouverte: "Découverte",
   solo: "Solo",
   pro: "Pro",
   equipe: "Équipe",
+  entreprise: "Entreprise",
 };
 
 export type StatistiquesAdmin = {

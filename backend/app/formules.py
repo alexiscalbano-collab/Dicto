@@ -6,7 +6,7 @@ Les limites sont celles de la grille commerciale : elles seront appliquées avec
 from dataclasses import dataclass
 from typing import Literal
 
-CodeFormule = Literal["decouverte", "solo", "pro", "equipe"]
+CodeFormule = Literal["decouverte", "solo", "pro", "equipe", "entreprise"]
 
 
 @dataclass(frozen=True)
@@ -18,7 +18,7 @@ class Formule:
     dictees_par_mois: int | None
     documents: int | None
     pages_ocr_par_mois: int
-    utilisateurs: int
+    utilisateurs: int | None
     acceptation_en_ligne: bool
     relances: bool
 
@@ -28,4 +28,6 @@ FORMULES: dict[str, Formule] = {
     "solo": Formule("Solo", 15, 12, None, 60, 100, 30, 1, True, False),
     "pro": Formule("Pro", 25, 20, None, 200, 500, 200, 2, True, True),
     "equipe": Formule("Équipe", 45, 36, None, 600, None, 1000, 5, True, True),
+    "entreprise": Formule("Entreprise", 89, 71, None, 2000, None, 3000, None, True, True),  # utilisateurs illimités
 }
+LA_PLUS_COMPLETE = "entreprise"  # offerte à vie aux administrateurs

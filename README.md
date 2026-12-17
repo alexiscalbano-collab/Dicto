@@ -379,12 +379,13 @@ Réservée aux adresses de `ADMIN_EMAILS` (fichier `.env`, jamais dans le code),
 obligatoire. Page `/admin` (lien dans « Mon compte et sécurité ») :
 
 - statistiques : entreprises, actives sur 30 jours, devis, factures, revenu mensuel estimé ;
-- comptes : formule (Découverte, Solo, Pro, Équipe, offerte ou non), suspension, déconnexion d'une personne,
+- comptes : formule (Découverte, Solo, Pro, Équipe, Entreprise, offerte ou non), suspension, déconnexion d'une personne,
   retrait de la double authentification après vérification d'identité ;
 - journal de toutes ces actions.
 
 L'administration montre des chiffres, jamais le contenu des clients (devis, factures, documents, dictées).
-Au démarrage, l'entreprise de chaque administrateur reçoit la formule Équipe offerte à vie. Grille des formules :
+Au démarrage, l'entreprise de chaque administrateur reçoit la formule Entreprise (utilisateurs illimités)
+offerte à vie. Grille des formules :
 `backend/app/formules.py` (les limites seront appliquées avec le paiement).
 
 ## Équipe
