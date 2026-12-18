@@ -51,6 +51,7 @@ class Entreprise(Base):
     formule_offerte: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())  # gratuit à vie
     suspendue_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     suspension_motif: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    demarrage_masque: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())  # démarrage guidé fermé
 
     utilisateurs: Mapped[list["Utilisateur"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
     documents: Mapped[list["Document"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")

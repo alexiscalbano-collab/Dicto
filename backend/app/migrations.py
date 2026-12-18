@@ -23,7 +23,7 @@ COLONNES_APRES_0001 = {
     ("entreprises", "delai_paiement_jours"), ("entreprises", "metier"), ("entreprises", "clients_particuliers"),
     ("devis", "mention_exoneration"), ("lignes_devis", "taux_tva"),
     ("entreprises", "relances_auto"),
-    *(("entreprises", c) for c in ("formule", "formule_offerte", "suspendue_le", "suspension_motif")), ("devis", "relance_le"), ("factures", "relances"), ("factures", "relance_le"),
+    *(("entreprises", c) for c in ("formule", "formule_offerte", "suspendue_le", "suspension_motif", "demarrage_masque")), ("devis", "relance_le"), ("factures", "relances"), ("factures", "relance_le"),
     *(("devis", c) for c in ("lien_empreinte", "lien_expire_le", "signe_le", "signe_par", "signe_ip", "signe_appareil",
                              "refuse_le", "refus_motif")),
 }

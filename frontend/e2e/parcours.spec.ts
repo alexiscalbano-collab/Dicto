@@ -100,6 +100,23 @@ test("mot de passe oublié, du lien reçu jusqu'à la connexion", async ({ page,
   await expect(page.getByText("Que voulez-vous faire ?")).toBeVisible();
 });
 
+test("démarrage guidé : documents d'exemple en un clic", async ({ page }) => {
+  await inscrire(page);
+  await aller(page, "/");
+  const carte = page.getByRole("region", { name: "Bien démarrer" });
+  await expect(carte).toBeVisible();
+  await expect(carte.getByText("0 étape sur 3")).toBeVisible();
+  await carte.getByRole("button", { name: "Charger des documents d'exemple" }).click();
+  await expect(carte.getByText("1 étape sur 3")).toBeVisible();
+  await aller(page, "/documents");
+  await expect(page.getByText("Exemple – Tarifs plomberie et salle de bain.csv")).toBeVisible();
+  await page.getByRole("button", { name: "Retirer les exemples" }).click();
+  await expect(page.getByRole("button", { name: "Charger des documents d'exemple" })).toBeVisible();
+  await aller(page, "/");
+  await page.getByRole("button", { name: "Masquer le démarrage guidé" }).click();
+  await expect(carte).toHaveCount(0);
+});
+
 test("pages légales accessibles sans compte", async ({ page }) => {
   for (const [chemin, titre] of [
     ["/mentions-legales", "Mentions légales"],

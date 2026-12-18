@@ -69,6 +69,11 @@ def ajouter(
     nom = (fichier.filename or "document").strip()[:255]
     # On lit au plus la taille max + 1 octet : un fichier énorme n'est jamais chargé en entier
     contenu = fichier.file.read(settings.taille_max_document_mo * 1024 * 1024 + 1)
+    return _sortie(enregistrer(db, user, nom, contenu, categorie))
+
+
+def enregistrer(db: Session, user: Utilisateur, nom: str, contenu: bytes, categorie: str) -> Document:
+    """Vérifie, extrait le texte, indexe et enregistre un document (envoi ou documents d'exemple)."""
     try:
         ext = extraction.verifier(nom, contenu)
     except extraction.FichierRefuse as e:
@@ -119,7 +124,7 @@ def ajouter(
     except Exception:
         stockage.supprimer(doc.chemin)  # pas de fichier orphelin si la base refuse
         raise
-    return _sortie(doc)
+    return doc
 
 
 @router.get("", response_model=list[DocumentOut])

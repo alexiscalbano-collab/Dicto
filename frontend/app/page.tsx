@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { BarreNavigation } from "@/components/BarreNavigation";
+import { Demarrage } from "@/components/Demarrage";
 import { ListeDevis } from "@/components/ListeDevis";
 import { Protege } from "@/components/Protege";
 import { Logo } from "@/components/ui";
@@ -46,6 +47,8 @@ export default function Accueil() {
               <p className="text-sm text-texte-doux">Bonjour, {moi.entreprise}</p>
               <h1 className="text-2xl font-bold">Que voulez-vous faire ?</h1>
             </div>
+
+            <Demarrage moi={moi} />
 
             <section className="flex flex-col gap-4 rounded-2xl border border-bordure bg-white p-5">
               <div>

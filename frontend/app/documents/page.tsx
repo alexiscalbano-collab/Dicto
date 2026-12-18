@@ -6,7 +6,7 @@ import { BarreNavigation } from "@/components/BarreNavigation";
 import { PassageSurligne } from "@/components/PassageSurligne";
 import { Protege } from "@/components/Protege";
 import { Bouton, Erreur, Liste } from "@/components/ui";
-import { documentsApi, type Categorie, type DocumentArtisan, type DocumentDetail, type ResultatRecherche } from "@/lib/api";
+import { demarrageApi, documentsApi, type Categorie, type DocumentArtisan, type DocumentDetail, type ResultatRecherche } from "@/lib/api";
 
 const CATEGORIES: { valeur: Categorie; titre: string; exemple: string }[] = [
   { valeur: "tarifs", titre: "Tarifs et catalogues", exemple: "catalogue fournisseur, grille de prix, taux horaire" },
@@ -94,6 +94,56 @@ function APreparer({ nombre, apres }: { nombre: number; apres: () => Promise<voi
 }
 
 /** Champ pour vérifier ce que l'IA retrouve dans les documents. */
+const PREFIXE_EXEMPLE = "Exemple – ";
+
+/** Documents d'exemple : les charger quand on n'a rien, les retirer quand on a ajouté les siens. */
+function Exemples({ docs, apres }: { docs: DocumentArtisan[]; apres: () => Promise<void> }) {
+  const [chargement, setChargement] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const nbExemples = docs.filter((d) => d.nom.startsWith(PREFIXE_EXEMPLE)).length;
+  if (docs.length > 0 && nbExemples === 0) return null;
+
+  async function agir(action: () => Promise<unknown>) {
+    setErreur(null);
+    setChargement(true);
+    try {
+      await action();
+      await apres();
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Erreur");
+    } finally {
+      setChargement(false);
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-2 rounded-2xl border border-bordure bg-white p-4">
+      {nbExemples === 0 ? (
+        <>
+          <p className="text-sm">
+            Pas vos documents sous la main ? Chargez des tarifs, un ancien devis et des conditions d&apos;exemple pour votre métier,
+            et essayez Dicto tout de suite.
+          </p>
+          <Bouton variante="secondaire" chargement={chargement} onClick={() => agir(demarrageApi.chargerExemples)}>
+            Charger des documents d&apos;exemple
+          </Bouton>
+        </>
+      ) : (
+        <>
+          <p className="text-sm">
+            {nbExemples} document{nbExemples > 1 ? "s" : ""} d&apos;exemple (prix fictifs). Quand vous avez ajouté les vôtres,
+            retirez-les pour que Dicto n&apos;utilise que vos vrais prix.
+          </p>
+          <Bouton variante="secondaire" chargement={chargement} onClick={() => agir(demarrageApi.retirerExemples)}>
+            Retirer les exemples
+          </Bouton>
+        </>
+      )}
+      <Erreur message={erreur} />
+    </section>
+  );
+}
+
 function TesterRecherche() {
   const [resultats, setResultats] = useState<ResultatRecherche[] | null>(null);
   const [question, setQuestion] = useState("");
@@ -321,6 +371,7 @@ function PageDocuments() {
         )}
       </section>
 
+      {docs && <Exemples docs={docs} apres={charger} />}
       {docs && <APreparer nombre={docs.filter((d) => d.a_preparer).length} apres={charger} />}
       {docs && docs.some((d) => d.nb_morceaux > 0) && <TesterRecherche />}
 
