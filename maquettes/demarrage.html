@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dicto – Bien démarrer</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+.ecran{width:390px;box-sizing:border-box;background:#F8FAFC;font-family:Inter,sans-serif;color:#0F172A;display:flex;flex-direction:column}
+.entete{background:#fff;border-bottom:1px solid #E2E8F0;padding:48px 20px 14px;display:flex;align-items:center;gap:4px}
+.retour{width:44px;height:44px;margin-left:-12px;display:flex;align-items:center;justify-content:center;color:#0F172A}
+.titre{font-size:16px;font-weight:600}
+.contenu{flex:1;display:flex;flex-direction:column;gap:16px;padding:20px}
+.carte{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.carte h2{margin:0;font-size:15px;font-weight:600}
+.doux{color:#475569;font-size:14px;margin:0;line-height:1.45}
+.petit{font-size:13px;color:#475569}
+.btn{min-height:52px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font:600 15px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 16px}
+.btn2{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font:600 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 14px}
+.danger{border-color:#FCA5A5;color:#B91C1C}
+.pastille{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.gris{background:#F1F5F9;color:#334155}.bleu{background:#DBEAFE;color:#1E40AF}.vert{background:#DCFCE7;color:#166534}.orange{background:#FEF3C7;color:#92400E}.rouge{background:#FEE2E2;color:#991B1B}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.ligne>span:last-child{white-space:nowrap}
+.sep{height:1px;background:#E2E8F0}
+.champ{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.champ input,.champ select{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#0F172A}
+.case{display:flex;gap:12px;align-items:flex-start;font-size:14px;min-height:44px}
+.case input{width:20px;height:20px;margin:2px 0 0}
+.nav{background:#fff;border-top:1px solid #E2E8F0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 18px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#64748B;text-decoration:none;min-height:44px;justify-content:center}
+.nav a.actif{color:#1D4ED8;font-weight:600}
+</style>
+</head>
+<body>
+<div class="ecran" style="min-height:844px;">
+<header style="display:flex;align-items:center;justify-content:space-between;padding:52px 20px 12px;background:#fff;border-bottom:1px solid #E2E8F0">
+<div style="display:flex;align-items:center;gap:10px"><span style="width:32px;height:32px;border-radius:8px;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">D</span><span style="font-weight:700;font-size:18px">Dicto</span></div>
+<a href="securite.html" aria-label="Mon compte et sécurité" style="width:44px;height:44px;box-sizing:border-box;border-radius:22px;border:1px solid #E2E8F0;background:#F8FAFC;color:#0F172A;font-size:14px;font-weight:600;text-decoration:none;display:flex;align-items:center;justify-content:center">PM</a>
+</header>
+<div class="contenu">
+<div><p class="doux">Bonjour, Plomberie Martin</p><h1 style="margin:0;font-size:24px">Que voulez-vous faire ?</h1></div>
+<section class="carte" style="border-color:#1D4ED8;gap:14px" aria-labelledby="dem">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+<div><h2 id="dem" style="font-size:17px">Bien démarrer</h2><p class="petit" style="margin:2px 0 0">1 étape sur 3</p></div>
+<button type="button" style="min-height:44px;border:0;background:none;color:#475569;text-decoration:underline;font:14px Inter,sans-serif">Masquer</button>
+</div>
+<div style="display:flex;gap:6px" aria-hidden="true"><span style="height:6px;flex:1;border-radius:3px;background:#1D4ED8"></span><span style="height:6px;flex:1;border-radius:3px;background:#E2E8F0"></span><span style="height:6px;flex:1;border-radius:3px;background:#E2E8F0"></span></div>
+<ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px">
+<li style="display:flex;align-items:center;gap:12px"><span style="width:32px;height:32px;border-radius:16px;background:#DCFCE7;color:#166534;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600;font-size:15px">Votre entreprise</span><span class="petit" style="display:block">Les mentions de vos devis sont complètes.</span></span></li>
+<li style="display:flex;align-items:center;gap:12px"><span style="width:32px;height:32px;border-radius:16px;background:#EFF6FF;color:#1D4ED8;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">2</span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600;font-size:15px">Vos documents de prix</span><span class="petit" style="display:block">Votre catalogue ou vos tarifs : c'est là que Dicto trouve vos prix.</span></span><a href="documents.html" class="btn2" style="min-height:44px;font-size:13px">Ajouter</a></li>
+<li style="display:flex;align-items:center;gap:12px"><span style="width:32px;height:32px;border-radius:16px;background:#EFF6FF;color:#1D4ED8;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">3</span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600;font-size:15px">Votre premier devis</span><span class="petit" style="display:block">Parlez : Dicto prépare le devis avec vos prix.</span></span><a href="dictee.html" class="btn2" style="min-height:44px;font-size:13px">Dicter</a></li>
+</ol>
+<div style="background:#F8FAFC;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px">
+<p class="doux" style="color:#0F172A">Pas vos documents sous la main ? Essayez Dicto avec des tarifs d'exemple.</p>
+<button type="button" class="btn2">Charger des documents d'exemple</button>
+</div>
+</section>
+<section class="carte"><h2 style="font-size:17px">Créer un devis</h2><p class="doux">Décrivez le chantier à l'oral. Le devis est prêt en moins d'une minute.</p>
+<a href="dictee.html" class="btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg> Dicter un nouveau devis</a></section>
+</div>
+<nav class="nav" aria-label="Navigation"><a href="accueil.html" class="actif" aria-current="page">Accueil</a><a href="devis.html" class="">Devis</a><a href="documents.html" class="">Documents</a><a href="securite.html" class="">Compte</a></nav>
+</div>
+</body>
+</html>

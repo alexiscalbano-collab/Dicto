@@ -12,7 +12,7 @@ a{color:#1D4ED8}a:hover{color:#1E3A8A}
 <style>html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}</style>
 </head>
 <body>
-<div style="width: 390px; height: 1040px; box-sizing: border-box; background: #F8FAFC; font-family: Inter, sans-serif; color: #0F172A; display: flex; flex-direction: column">
+<div style="width: 390px; min-height: 1300px; box-sizing: border-box; background: #F8FAFC; font-family: Inter, sans-serif; color: #0F172A; display: flex; flex-direction: column">
 <header style="background: #FFFFFF; border-bottom: 1px solid #E2E8F0; padding: 48px 20px 12px; display: flex; align-items: center; gap: 4px">
 <a href="accueil.html" aria-label="Retour" style="width: 44px; height: 44px; margin-left: -12px; display: flex; align-items: center; justify-content: center; color: #0F172A">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
@@ -31,6 +31,23 @@ a{color:#1D4ED8}a:hover{color:#1E3A8A}
 </span>
 </section>
 <section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #475569">Mon entreprise · formule Pro</h2>
+<div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden">
+<a href="entreprise.html" style="text-decoration: none; color: #0F172A; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #E2E8F0">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">Mon entreprise</span><span style="font-size: 13px; color: #475569">Mentions, TVA, relances automatiques, logo</span></span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</a>
+<a href="equipe.html" style="text-decoration: none; color: #0F172A; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #E2E8F0">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">Mon équipe</span><span style="font-size: 13px; color: #475569">Inviter des employés, retirer un accès</span></span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</a>
+<a href="admin.html" style="text-decoration: none; color: #0F172A; display: flex; align-items: center; gap: 12px; padding: 14px 16px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">Administration de Dicto</span><span style="font-size: 13px; color: #475569">Visible seulement pour l'administrateur</span></span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</a>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 8px">
 <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #475569">Connexion</h2>
 <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden">
 <a href="#" style="text-decoration: none; color: #0F172A; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #E2E8F0">
@@ -38,7 +55,7 @@ a{color:#1D4ED8}a:hover{color:#1E3A8A}
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
 </a>
 <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #E2E8F0">
-<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span id="l2fa" style="font-weight: 600; font-size: 15px">Double authentification</span><span style="font-size: 13px; color: #475569">Code par SMS à chaque nouvel appareil</span></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span id="l2fa" style="font-weight: 600; font-size: 15px">Double authentification</span><span style="font-size: 13px; color: #475569">Code par appli ou par e-mail</span></span>
 <button type="button" role="switch" aria-checked="true" aria-labelledby="l2fa" style="width: 52px; height: 32px; flex-shrink: 0; border-radius: 16px; border: 0; background: #1D4ED8; padding: 3px; display: flex; justify-content: flex-end"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF"></span></button>
 </div>
 <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px">
@@ -57,15 +74,6 @@ a{color:#1D4ED8}a:hover{color:#1E3A8A}
 <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">PC · Chrome</span><span style="font-size: 13px; color: #475569">Toulouse · il y a 2 jours</span></span>
 <a href="#" style="font-size: 14px; font-weight: 600; min-height: 44px; display: flex; align-items: center">Déconnecter</a>
 </div>
-</div>
-</section>
-<section style="display: flex; flex-direction: column; gap: 8px">
-<h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #475569">Équipe et accès</h2>
-<div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden">
-<a href="#" style="text-decoration: none; color: #0F172A; display: flex; align-items: center; gap: 12px; padding: 14px 16px">
-<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">Membres et droits</span><span style="font-size: 13px; color: #475569">2 membres · Patron, Employé</span></span>
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
-</a>
 </div>
 </section>
 <section style="display: flex; flex-direction: column; gap: 8px">
