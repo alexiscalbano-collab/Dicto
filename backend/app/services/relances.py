@@ -44,7 +44,7 @@ def _euros(centimes: int) -> str:
 # ---------- Factures ----------
 
 def facture_a_relancer(db: Session, f: Facture, maintenant: datetime) -> bool:
-    from app.routers.factures import a_payer, avoir_de
+    from app.services.factures import a_payer, avoir_de
 
     return (
         f.type in ("facture", "acompte") and f.statut != "payee"
@@ -57,7 +57,7 @@ def facture_a_relancer(db: Session, f: Facture, maintenant: datetime) -> bool:
 
 
 def texte_relance_facture(f: Facture, rang: int) -> tuple[str, str]:
-    from app.routers.factures import a_payer
+    from app.services.factures import a_payer
 
     nom = " ".join(f.entreprise.nom.split())
     quoi = "facture d'acompte" if f.type == "acompte" else "facture"
@@ -77,7 +77,7 @@ def texte_relance_facture(f: Facture, rang: int) -> tuple[str, str]:
 
 def relancer_facture(db: Session, f: Facture, maintenant: datetime) -> bool:
     """Envoie la relance suivante. Renvoie False si une autre relance vient d'être faite ou si l'envoi échoue."""
-    from app.routers.factures import _pdf, nom_fichier
+    from app.services.factures import nom_fichier, pdf_de_facture
 
     rang = (f.relances or 0) + 1
     avant = f.relance_le
@@ -92,7 +92,7 @@ def relancer_facture(db: Session, f: Facture, maintenant: datetime) -> bool:
     sujet, texte = texte_relance_facture(f, rang)
     try:
         email.envoyer(f.envoye_a or f.client_email, sujet, texte,
-                      pieces_jointes=[(nom_fichier(f), _pdf(f, db), "application/pdf")], repondre_a=_repondre_a(f.entreprise))
+                      pieces_jointes=[(nom_fichier(f), pdf_de_facture(f, db), "application/pdf")], repondre_a=_repondre_a(f.entreprise))
     except Exception:
         f.relances, f.relance_le = rang - 1, avant
         db.commit()
@@ -108,15 +108,15 @@ def devis_a_relancer(d: Devis, maintenant: datetime) -> bool:
     if _utc(d.envoye_le) > maintenant - ECART:
         return False
     # Encore valable ? (le lien suit la validité ; sans lien, on compte depuis l'envoi)
-    from app.routers.entreprise import valeur
+    from app.services.entreprise import valeur
 
     fin = _utc(d.lien_expire_le) if d.lien_expire_le else _utc(d.envoye_le) + timedelta(days=int(valeur(d.entreprise, "validite_jours") or 30))
     return fin > maintenant + timedelta(days=1)
 
 
 def relancer_devis(db: Session, d: Devis, maintenant: datetime) -> bool:
-    from app.routers.acceptation import creer_lien
-    from app.routers.entreprise import valeur
+    from app.services.acceptation import creer_lien
+    from app.services.entreprise import valeur
 
     pris = db.execute(
         update(Devis).where(Devis.id == d.id, Devis.relance_le.is_(None))

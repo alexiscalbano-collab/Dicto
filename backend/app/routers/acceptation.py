@@ -6,26 +6,33 @@
   passe le devis en « accepté » et prévient l'entreprise par e-mail. Un devis accepté ne se modifie plus.
 """
 import hmac
-import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app import security
-from app.config import settings
 from app.db import get_db
 from app.metiers import profil
 from app.models import Devis, Utilisateur
-from app.routers.auth import _appareil, _ip
-from app.routers.entreprise import valeur
-from app.routers.mes_devis import (
-    COMPTES_DANS_LE_TOTAL, DetailTva, _charger, _nom_fichier, _pdf, detail, problemes, taux_ligne, total_ligne, totaux,
-)
 from app.security import utilisateur_courant
 from app.services import email as email_service
+from app.services.acceptation import LienAcceptation, creer_lien
+from app.services.connexion import appareil, ip
+from app.services.devis_enregistres import (
+    COMPTES_DANS_LE_TOTAL,
+    DetailTva,
+    charger,
+    nom_fichier_pdf,
+    pdf_du_devis,
+    problemes,
+    taux_ligne,
+    total_ligne,
+    totaux,
+)
+from app.services.entreprise import valeur
 from app.services.pdf_devis import denomination
 
 router = APIRouter(tags=["Acceptation en ligne"])
@@ -75,25 +82,12 @@ class DevisPublic(BaseModel):
     signe_par: str | None
 
 
-class LienAcceptation(BaseModel):
-    url: str
-    expire_le: datetime
-
-
 def _utc(dt: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def creer_lien(d: Devis) -> LienAcceptation:
-    """Nouveau lien (l'ancien ne marche plus). À appeler avant db.commit()."""
-    secret = secrets.token_urlsafe(32)
-    d.lien_empreinte = security.empreinte("acceptation", d.id, secret)
-    d.lien_expire_le = datetime.now(timezone.utc) + timedelta(days=int(valeur(d.entreprise, "validite_jours") or 30))
-    return LienAcceptation(url=f"{settings.frontend_url}/accepter#jeton={d.id}.{secret}", expire_le=d.lien_expire_le)
-
-
 def _lire(db: Session, jeton: str, request: Request) -> Devis:
-    cle = f"acceptation-ip:{_ip(request)}"
+    cle = f"acceptation-ip:{ip(request)}"
     security.limiteur.verifier(cle)
     try:
         id_devis, secret = jeton.split(".", 1)
@@ -148,7 +142,7 @@ def _prevenir(d: Devis, sujet: str, texte: str) -> None:
 @router.post("/devis/{devis_id:uuid}/lien", response_model=LienAcceptation)
 def lien(devis_id: uuid.UUID, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
     """Lien d'acceptation à copier (SMS, messagerie). Il remplace le précédent."""
-    d = _charger(db, devis_id, user)
+    d = charger(db, devis_id, user)
     if d.signe_le:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ce devis est déjà accepté.")
     manque = problemes(d)
@@ -172,8 +166,8 @@ def consulter(data: JetonDevis, request: Request, db: Session = Depends(get_db))
 def pdf(data: JetonDevis, request: Request, db: Session = Depends(get_db)):
     d = _lire(db, data.jeton, request)
     return Response(
-        _pdf(d), media_type="application/pdf",
-        headers={"Content-Disposition": f'inline; filename="{_nom_fichier(d)}"', "Cache-Control": "private, no-store"},
+        pdf_du_devis(d), media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{nom_fichier_pdf(d)}"', "Cache-Control": "private, no-store"},
     )
 
 
@@ -186,7 +180,7 @@ def accepter(data: Accord, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Cochez la case pour accepter le devis.")
     maintenant = datetime.now(timezone.utc)
     d.signe_le, d.signe_par = maintenant, " ".join(data.nom.split())
-    d.signe_ip, d.signe_appareil = _ip(request)[:64], (_appareil(request) or "")[:300]
+    d.signe_ip, d.signe_appareil = ip(request)[:64], (appareil(request) or "")[:300]
     d.refuse_le, d.refus_motif, d.statut, d.updated_at = None, None, "accepte", maintenant
     db.commit()
     _prevenir(d, f"Devis {d.numero} accepté par {d.signe_par}",

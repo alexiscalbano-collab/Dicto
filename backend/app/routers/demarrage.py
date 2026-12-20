@@ -7,10 +7,10 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import Devis, Document, Utilisateur
-from app.routers.documents import enregistrer
-from app.routers.entreprise import champs_manquants, valeur
 from app.security import utilisateur_courant
 from app.services import exemples, stockage
+from app.services.documents import enregistrer
+from app.services.entreprise import champs_manquants, valeur
 
 router = APIRouter(prefix="/demarrage", tags=["Démarrage guidé"])
 

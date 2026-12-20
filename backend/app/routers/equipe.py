@@ -17,9 +17,9 @@ from app import security
 from app.config import settings
 from app.db import get_db
 from app.models import Invitation, SessionAppareil, Utilisateur
-from app.routers.auth import _connecte, _ip
 from app.schemas import ReponseConnexion
 from app.services import email as email_service
+from app.services.connexion import connecter, ip
 
 router = APIRouter(tags=["Équipe"])
 
@@ -165,7 +165,7 @@ def retirer(membre_id: uuid.UUID, user: Utilisateur = Depends(security.exiger_pa
 
 @router.post("/auth/invitation/infos", response_model=InfosInvitation)
 def infos(data: JetonInvitation, request: Request, db: Session = Depends(get_db)):
-    cle = f"invitation-ip:{_ip(request)}"
+    cle = f"invitation-ip:{ip(request)}"
     security.limiteur.verifier(cle)
     try:
         inv = _lire(db, data.jeton)
@@ -178,7 +178,7 @@ def infos(data: JetonInvitation, request: Request, db: Session = Depends(get_db)
 @router.post("/auth/invitation", response_model=ReponseConnexion, status_code=status.HTTP_201_CREATED)
 def accepter(data: Acceptation, request: Request, response: Response, db: Session = Depends(get_db)):
     """Crée le compte de l'employé (même entreprise, rôle « employe ») et ouvre sa session."""
-    cle = f"invitation-ip:{_ip(request)}"
+    cle = f"invitation-ip:{ip(request)}"
     security.limiteur.verifier(cle)
     try:
         inv = _lire(db, data.jeton)
@@ -200,4 +200,4 @@ def accepter(data: Acceptation, request: Request, response: Response, db: Sessio
     inv.utilisee = True
     db.add(user)
     db.commit()
-    return _connecte(response, request, db, user)
+    return connecter(response, request, db, user)

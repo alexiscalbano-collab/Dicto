@@ -3,8 +3,6 @@
 Chaque document appartient à une entreprise : toute lecture par id passe par
 security.verifier_appartenance() (404 si le document est à une autre entreprise).
 """
-import hashlib
-import logging
 import uuid
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile, status
@@ -16,14 +14,23 @@ from app import security
 from app.config import settings
 from app.db import get_db
 from app.models import Document, Utilisateur
-from app.schemas import BilanIndexation, Categorie, DocumentDetail, DocumentOut, ModificationDocument, ResultatRecherche
+from app.schemas import (
+    BilanIndexation,
+    Categorie,
+    DocumentDetail,
+    DocumentOut,
+    ModificationDocument,
+    ResultatRecherche,
+)
 from app.services import extraction, rag, stockage
+from app.services.documents import (
+    enregistrer,
+)
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
-log = logging.getLogger("dicto.documents")
+
 
 APERCU_MAX = 3000
-TEXTE_MIN = 20  # en dessous, on considère qu'aucun texte n'a été trouvé
 
 
 def _sortie(d: Document) -> DocumentOut:
@@ -48,16 +55,6 @@ def _document(db: Session, document_id: uuid.UUID, user: Utilisateur) -> Documen
     return d
 
 
-def _indexer_sans_bloquer(db: Session, doc: Document) -> None:
-    """Indexe pour la recherche ; si ça échoue (modèle pas encore téléchargé, hors ligne...),
-    le document est gardé et pourra être indexé plus tard via /documents/reindexer."""
-    try:
-        rag.indexer(db, doc)
-    except Exception:
-        log.exception("Indexation impossible pour le document %s", doc.id)
-        doc.nb_morceaux, doc.version_index = 0, None
-
-
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 def ajouter(
     fichier: UploadFile,
@@ -70,61 +67,6 @@ def ajouter(
     # On lit au plus la taille max + 1 octet : un fichier énorme n'est jamais chargé en entier
     contenu = fichier.file.read(settings.taille_max_document_mo * 1024 * 1024 + 1)
     return _sortie(enregistrer(db, user, nom, contenu, categorie))
-
-
-def enregistrer(db: Session, user: Utilisateur, nom: str, contenu: bytes, categorie: str) -> Document:
-    """Vérifie, extrait le texte, indexe et enregistre un document (envoi ou documents d'exemple)."""
-    try:
-        ext = extraction.verifier(nom, contenu)
-    except extraction.FichierRefuse as e:
-        raise HTTPException(e.code, str(e))
-
-    empreinte = hashlib.sha256(contenu).hexdigest()
-    doublon = db.scalar(select(Document).where(Document.entreprise_id == user.entreprise_id, Document.empreinte == empreinte))
-    if doublon:
-        raise HTTPException(status.HTTP_409_CONFLICT, f"Ce fichier est déjà dans vos documents (« {doublon.nom} »).")
-
-    doc = Document(
-        id=uuid.uuid4(),
-        entreprise_id=user.entreprise_id,
-        ajoute_par_id=user.id,
-        nom=nom,
-        categorie=categorie,
-        extension=ext,
-        taille=len(contenu),
-        empreinte=empreinte,
-    )
-    doc.chemin = stockage.chemin_relatif(user.entreprise_id, doc.id, ext)
-
-    try:
-        texte = extraction.extraire_texte(ext, contenu)
-        if len(texte) < TEXTE_MIN:
-            doc.statut, doc.message = "vide", (
-                "Aucun texte lisible trouvé. Pour un scan ou une photo, essayez une image plus nette et bien droite."
-                if extraction.ocr_disponible() else "Aucun texte trouvé : la lecture des scans et des photos n'est pas installée sur ce serveur."
-            )
-            texte = texte or None
-        else:
-            doc.statut = "pret"
-    except extraction.ErreurExtraction as e:
-        texte, doc.statut, doc.message = None, "erreur", str(e)
-    except Exception:
-        # Lecture inattendue (librairie absente, fichier exotique...) : le document est gardé,
-        # marqué illisible, et l'erreur complète va dans les logs (sans le contenu du fichier).
-        log.exception("Extraction impossible pour un fichier %s", ext)
-        texte, doc.statut, doc.message = None, "erreur", "Lecture impossible pour le moment. Réessayez plus tard ou envoyez-le dans un autre format."
-
-    doc.texte = texte
-    doc.nb_caracteres = len(texte or "")
-    stockage.enregistrer(doc.chemin, contenu)
-    db.add(doc)
-    _indexer_sans_bloquer(db, doc)
-    try:
-        db.commit()
-    except Exception:
-        stockage.supprimer(doc.chemin)  # pas de fichier orphelin si la base refuse
-        raise
-    return doc
 
 
 @router.get("", response_model=list[DocumentOut])
@@ -207,3 +149,4 @@ def supprimer(document_id: uuid.UUID, user: Utilisateur = Depends(security.utili
     db.commit()
     stockage.supprimer(chemin)
     return {"supprime": True}
+

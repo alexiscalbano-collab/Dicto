@@ -16,9 +16,16 @@ from sqlalchemy.orm import Session
 
 from app import security
 from app.db import get_db
-from app.formules import FORMULES, LA_PLUS_COMPLETE
-from app.models import Devis, Document, Entreprise, Facture, JournalAdmin, SessionAppareil, Utilisateur
-from app.routers.auth import _ip
+from app.formules import FORMULES
+from app.models import (
+    Devis,
+    Document,
+    Entreprise,
+    Facture,
+    JournalAdmin,
+    Utilisateur,
+)
+from app.services.connexion import ip
 
 router = APIRouter(prefix="/admin", tags=["Administration"])
 
@@ -97,7 +104,7 @@ class LigneJournal(BaseModel):
 
 def _tracer(db: Session, admin: Utilisateur, request: Request, action: str, e: Entreprise | None = None, detail: str = "") -> None:
     db.add(JournalAdmin(admin_email=admin.email, action=action, entreprise_id=e.id if e else None,
-                        detail=detail[:500] or None, ip=_ip(request)[:45]))
+                        detail=detail[:500] or None, ip=ip(request)[:45]))
 
 
 def _compter(db: Session, modele, entreprise_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
@@ -267,19 +274,3 @@ def journal(admin: Utilisateur = Depends(security.exiger_admin), db: Session = D
                            .where(Entreprise.id.in_({l.entreprise_id for l in lignes if l.entreprise_id}))).all())
     return [LigneJournal(created_at=l.created_at, admin_email=l.admin_email, action=l.action, entreprise_id=l.entreprise_id,
                          entreprise=noms.get(l.entreprise_id), detail=l.detail) for l in lignes]
-
-
-def offrir_aux_admins(db: Session) -> None:
-    """Au démarrage : l'entreprise de chaque administrateur a la formule la plus complète (Entreprise,
-    utilisateurs illimités), offerte à vie."""
-    emails = security.emails_admin()
-    if not emails:
-        return
-    for u in db.scalars(select(Utilisateur).where(func.lower(Utilisateur.email).in_(emails),
-                                                  Utilisateur.email_verifie_le.is_not(None))).all():
-        e = u.entreprise
-        if e.formule != LA_PLUS_COMPLETE or not e.formule_offerte or e.suspendue_le:
-            e.formule, e.formule_offerte, e.suspendue_le, e.suspension_motif = LA_PLUS_COMPLETE, True, None, None
-            db.add(JournalAdmin(admin_email=u.email, action="formule", entreprise_id=e.id,
-                                detail=f"Accès administrateur : {FORMULES[LA_PLUS_COMPLETE].nom} offerte à vie"))
-    db.commit()

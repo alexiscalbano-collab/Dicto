@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import LigneDevis, Utilisateur
-from app.routers.mes_devis import DevisDetail, _charger, centimes, detail
+from app.services.devis_enregistres import DevisDetail, centimes, charger, detail
 from app.security import utilisateur_courant
 from app.services import prix_fournisseurs as pf
 
@@ -131,7 +131,7 @@ def regler(data: Reglages, user: Utilisateur = Depends(utilisateur_courant), db:
 def comparer(devis_id: uuid.UUID, data: DemandeComparaison, user: Utilisateur = Depends(utilisateur_courant),
              db: Session = Depends(get_db)):
     """Offres des tarifs importés, et d'internet si demandé (dans la limite du quota de la formule)."""
-    d = _charger(db, devis_id, user)
+    d = charger(db, devis_id, user)
     return pf.comparer(db, user.entreprise, list(d.lignes), data.internet)
 
 
@@ -139,7 +139,7 @@ def comparer(devis_id: uuid.UUID, data: DemandeComparaison, user: Utilisateur = 
 def reprendre(devis_id: uuid.UUID, ligne_id: uuid.UUID, data: Reprise, user: Utilisateur = Depends(utilisateur_courant),
               db: Session = Depends(get_db)):
     """Prix de vente = prix d'achat × coefficient de l'entreprise. La ligne devient « validée » par le professionnel."""
-    d = _charger(db, devis_id, user)
+    d = charger(db, devis_id, user)
     if d.signe_le:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ce devis a été accepté en ligne par le client : il ne se modifie plus.")
     ligne = db.get(LigneDevis, ligne_id)

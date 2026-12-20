@@ -8,77 +8,24 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.metiers import Metier, profil
+from app.metiers import Metier
 from app.models import Entreprise, Utilisateur
 from app.security import utilisateur_courant
 from app.services import stockage
+from app.services.entreprise import (
+    champs_manquants,
+    siret_valide,
+    valeur,
+)
 
 router = APIRouter(prefix="/entreprise", tags=["Entreprise"])
 
+
 LOGO_MAX_OCTETS = 2 * 1024 * 1024
+
+
 LOGO_COTE_MAX = 800  # pixels
 
-# Valeurs proposées tant que rien n'a été saisi
-PAR_DEFAUT = {
-    "assurance_zone": "France métropolitaine",
-    "validite_jours": 30,
-    "delai_paiement_jours": 30,
-    "metier": "batiment",
-    "clients_particuliers": True,
-    "relances_auto": False,
-    "devis_gratuit": True,
-    "franchise_tva": False,
-    "gestion_dechets": "Les déchets du chantier sont triés et évacués par nos soins vers une déchetterie professionnelle agréée ; leur coût est compris dans le prix.",
-}
-
-# Ce qui doit être rempli pour sortir un devis conforme (le reste dépend du métier : voir obligatoires())
-OBLIGATOIRES = {
-    "nom": "nom de l'entreprise",
-    "forme_juridique": "forme juridique",
-    "adresse": "adresse",
-    "code_postal": "code postal",
-    "ville": "ville",
-    "siret": "SIRET",
-}
-
-
-def obligatoires(e: Entreprise) -> dict[str, str]:
-    champs = dict(OBLIGATOIRES)
-    p = profil(valeur(e, "metier"))
-    if p.assurance_obligatoire:
-        champs["assurance_nom"] = "assureur décennale" if p.zone_assurance else "assureur"
-    if p.zone_assurance:
-        champs["assurance_zone"] = "zone couverte par l'assurance"
-    if valeur(e, "clients_particuliers"):
-        champs["mediateur_nom"] = "médiateur de la consommation"
-    return champs
-
-
-def valeur(e: Entreprise, champ: str):
-    v = getattr(e, champ)
-    if v is None and champ == "conditions_paiement":
-        return profil(e.metier).conditions_paiement  # dépend du métier
-    return PAR_DEFAUT.get(champ) if v is None else v
-
-
-def champs_manquants(e: Entreprise) -> list[str]:
-    return [libelle for champ, libelle in obligatoires(e).items() if not str(valeur(e, champ) or "").strip()]
-
-
-def siret_valide(siret: str) -> bool:
-    """14 chiffres et clé de Luhn (La Poste a sa propre règle)."""
-    if not re.fullmatch(r"\d{14}", siret):
-        return False
-    if siret.startswith("356000000"):
-        return sum(int(c) for c in siret) % 5 == 0
-    total = 0
-    for i, c in enumerate(reversed(siret)):
-        n = int(c) * (2 if i % 2 else 1)
-        total += n - 9 if n > 9 else n
-    return total % 10 == 0
-
-
-# ---------- Schémas ----------
 
 class Profil(BaseModel):
     nom: str = Field(min_length=1, max_length=200)
@@ -160,8 +107,6 @@ class ChoixMetier(BaseModel):
     precision: str = Field(default="", max_length=80)
 
 
-# ---------- Routes ----------
-
 @router.put("/metier", response_model=ProfilSortie)
 def choisir_metier(data: ChoixMetier, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
     """Écran « Quel est votre métier ? » de la première connexion ; modifiable ensuite dans Mon entreprise."""
@@ -239,3 +184,4 @@ def supprimer_logo(user: Utilisateur = Depends(utilisateur_courant), db: Session
         e.logo = None
         db.commit()
     return sortie(e, user)
+

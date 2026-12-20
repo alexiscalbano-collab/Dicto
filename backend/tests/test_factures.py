@@ -1,7 +1,7 @@
 """Factures : émission depuis un devis prêt, numérotation continue, contenu figé, mentions, paiement, envoi."""
 from datetime import date, timedelta
 
-from app.routers import factures as routes_factures
+from app.services import factures as routes_factures
 from tests.test_auth import auth, inscrire
 from tests.test_mes_devis import creer
 from tests.test_pdf_envoi import PROFIL, boite, pret, texte_pdf  # noqa: F401 (fixture boite)

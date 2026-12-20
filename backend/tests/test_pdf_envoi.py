@@ -5,8 +5,8 @@ import pytest
 from PIL import Image
 from pypdf import PdfReader
 
-from app.routers import entreprise as routes_entreprise
-from app.routers import mes_devis
+from app.services import entreprise as routes_entreprise
+from app.services import devis_enregistres as mes_devis
 from app.services import email
 from tests.test_auth import auth, inscrire
 from tests.test_mes_devis import brouillon, creer

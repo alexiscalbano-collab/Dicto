@@ -8,8 +8,7 @@ from sqlalchemy.orm import Session
 from app import security
 from app.db import get_db
 from app.models import Utilisateur
-from app.routers import factures, mes_devis
-from app.services import stockage
+from app.services import devis_enregistres, factures, stockage
 
 router = APIRouter(prefix="/compte", tags=["Données personnelles"])
 
@@ -34,7 +33,7 @@ def _date(d: datetime | None) -> str | None:
 
 
 def _devis(d) -> dict:
-    sortie = mes_devis.detail(d).model_dump(mode="json")
+    sortie = devis_enregistres.detail(d).model_dump(mode="json")
     for cle in DATES_DEVIS:
         sortie[cle] = _date(getattr(d, cle, None))
     return sortie

@@ -20,9 +20,9 @@ from app import security
 from app.config import settings
 from app.db import get_db
 from app.models import Entreprise, IdentiteExterne, Utilisateur
-from app.routers.auth import _ip, identifie
 from app.schemas import InscriptionSSO, JetonSSO, ReponseConnexion
 from app.services import sso
+from app.services.connexion import identifie, ip
 
 router = APIRouter(prefix="/auth/sso", tags=["Sécurité"])
 
@@ -168,11 +168,11 @@ def retour(
 @router.post("/echanger", response_model=ReponseConnexion)
 def echanger(data: JetonSSO, request: Request, response: Response, db: Session = Depends(get_db)):
     """Échange le jeton du retour contre la session (ou l'étape 2FA, ou l'étape « nom de l'entreprise »)."""
-    security.limiteur.verifier(f"ip:{_ip(request)}")
+    security.limiteur.verifier(f"ip:{ip(request)}")
     try:
         donnees = security.lire_token(data.jeton)
     except HTTPException:
-        security.limiteur.echec(f"ip:{_ip(request)}")
+        security.limiteur.echec(f"ip:{ip(request)}")
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Lien de connexion expiré. Recommencez.")
     if donnees.get("etape") == ETAPE_INSCRIPTION:
         return ReponseConnexion(etape="inscription", email=donnees["email"])

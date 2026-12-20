@@ -87,7 +87,7 @@ def test_ne_se_bloque_pas_lui_meme(client, admin_token):
 
 
 def test_acces_offert_a_vie_au_demarrage(client, admin_token):
-    from app.routers.admin import offrir_aux_admins
+    from app.services.administration import offrir_aux_admins
 
     with TestSession() as db:
         offrir_aux_admins(db)

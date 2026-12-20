@@ -401,7 +401,7 @@ def chercher_internet(articles: list[str], fournisseurs: list[str], aujourd_hui:
         "store": False,  # rien n'est conservé chez Mistral
     }
     try:
-        with httpx.Client(transport=llm._transport, timeout=llm.DELAI_S) as client:
+        with llm.client_http() as client:
             r = client.post(f"{llm.MISTRAL_URL}/conversations", json=corps,
                             headers={"Authorization": f"Bearer {settings.mistral_api_key}"})
     except httpx.TimeoutException:

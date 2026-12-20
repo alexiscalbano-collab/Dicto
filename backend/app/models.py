@@ -193,7 +193,7 @@ class Devis(Base):
     """Devis enregistré : créé depuis le brouillon de l'IA, puis modifié par le professionnel.
 
     Les montants sont en centimes (entiers) : pas d'erreur d'arrondi des nombres à virgule.
-    Les totaux ne sont pas stockés, ils sont recalculés à partir des lignes (routers/mes_devis.py).
+    Les totaux ne sont pas stockés, ils sont recalculés à partir des lignes (services/devis_enregistres.py).
     """
 
     __tablename__ = "devis"

@@ -21,7 +21,12 @@ MISTRAL_URL = "https://api.mistral.ai/v1"
 MOTEURS = ("ollama", "mistral", "groq")
 
 # Transport HTTP remplaçable dans les tests (httpx.MockTransport)
-_transport: httpx.BaseTransport | None = None
+_transport: httpx.BaseTransport | None = None  # remplacé par les tests (httpx.MockTransport)
+
+
+def client_http(timeout: float | None = None) -> httpx.Client:
+    """Client HTTP vers les API d'IA (les tests y branchent leur faux serveur)."""
+    return httpx.Client(transport=_transport, timeout=DELAI_S if timeout is None else timeout)
 
 
 class LLMIndisponible(Exception):

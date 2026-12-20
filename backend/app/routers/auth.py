@@ -1,6 +1,14 @@
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -8,7 +16,6 @@ from sqlalchemy.orm import Session
 from app import security
 from app.db import get_db
 from app.models import Entreprise, SessionAppareil, Utilisateur
-from app.services import email as email_service
 from app.schemas import (
     Activation2FA,
     Code2FA,
@@ -25,53 +32,23 @@ from app.schemas import (
     SessionOut,
     TokenTemporaire,
 )
+from app.services import email as email_service
+from app.services.administration import offrir_aux_admins
+from app.services.connexion import (
+    apres_identification,
+    connecter,
+    demande_de_code,
+    demander_verification,
+    identifie,
+    ip,
+)
 
 router = APIRouter(prefix="/auth", tags=["Sécurité"])
 
 ERREUR_IDENTIFIANTS = "E-mail ou mot de passe incorrect"
 
 
-def _ip(request: Request) -> str:
-    return request.client.host if request.client else "inconnue"
-
-
-def _appareil(request: Request) -> str | None:
-    return request.headers.get("user-agent")
-
-
-def _connecte(response: Response, request: Request, db: Session, user: Utilisateur) -> ReponseConnexion:
-    """Ouvre la session, pose le cookie httpOnly et renvoie aussi le token (pour l'appli mobile / Swagger)."""
-    token = security.ouvrir_session(db, user, _appareil(request), _ip(request))
-    security.poser_cookie_session(response, token)
-    return ReponseConnexion(etape="complet", access_token=token)
-
-
 # ---------- Inscription / connexion ----------
-
-
-def demande_de_code(user_id: str, email: str) -> ReponseConnexion:
-    return ReponseConnexion(
-        etape="email",
-        token_temporaire=security.creer_token(user_id, security.ETAPE_EMAIL_A_VERIFIER, minutes=30),
-        email_masque=security.masquer_email(email),
-    )
-
-
-def demander_verification(user: Utilisateur, db: Session, taches: BackgroundTasks | None = None) -> ReponseConnexion:
-    """Envoie le code qui prouve l'adresse ; la session ne s'ouvrira qu'avec lui."""
-    try:
-        security.envoyer_code_email(db, user, security.BUT_INSCRIPTION, user.email, taches)
-    except HTTPException as e:
-        if e.status_code != status.HTTP_429_TOO_MANY_REQUESTS:
-            raise  # 429 : un code vient d'être envoyé, il reste valable
-    return demande_de_code(str(user.id), user.email)
-
-
-def identifie(user: Utilisateur, request: Request, response: Response, db: Session) -> ReponseConnexion:
-    """Mot de passe, Google ou Microsoft OK : d'abord la preuve de l'adresse si elle manque, puis la 2FA."""
-    if user.email_verifie_le is None:
-        return demander_verification(user, db)
-    return apres_identification(user, request, response, db)
 
 
 @router.post("/inscription", response_model=ReponseConnexion, status_code=201)
@@ -81,8 +58,8 @@ def inscription(data: Inscription, request: Request, taches: BackgroundTasks, db
     Réponse identique que l'adresse soit libre ou déjà inscrite (rien ne révèle qui a un compte), et l'e-mail
     part après la réponse. Un compte jamais confirmé avec la même adresse est remplacé : il ne bloque pas
     le vrai titulaire."""
-    security.limiteur_inscriptions.verifier(_ip(request))
-    security.limiteur_inscriptions.echec(_ip(request))  # chaque inscription compte, réussie ou non
+    security.limiteur_inscriptions.verifier(ip(request))
+    security.limiteur_inscriptions.echec(ip(request))  # chaque inscription compte, réussie ou non
     if not data.accepte_conditions:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, security.CONDITIONS_A_ACCEPTER)
     email = data.email.lower()
@@ -108,7 +85,7 @@ def verifier_email(data: Code2FA, request: Request, response: Response, db: Sess
     payload = security.lire_token(data.token_temporaire)
     if payload.get("etape") != security.ETAPE_EMAIL_A_VERIFIER:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Token non valide pour cette étape")
-    cles = (f"email-code:{payload['sub']}", f"ip:{_ip(request)}")
+    cles = (f"email-code:{payload['sub']}", f"ip:{ip(request)}")
     security.limiteur.verifier(*cles)
     user = db.get(Utilisateur, uuid.UUID(payload["sub"]))
     if user is None or security.verifier_code_email(db, user, security.BUT_INSCRIPTION, data.code) is None:
@@ -118,7 +95,6 @@ def verifier_email(data: Code2FA, request: Request, response: Response, db: Sess
     security.marquer_email_verifie(user)
     db.commit()
     if security.est_admin(user):
-        from app.routers.admin import offrir_aux_admins  # import ici : admin importe déjà ce module
         offrir_aux_admins(db)
     return apres_identification(user, request, response, db)
 
@@ -145,7 +121,7 @@ def connexion(
     - 2FA active → token temporaire (5 min) à échanger sur /auth/verification.
     """
     email = form.username.lower()
-    cles = (f"email:{email}", f"ip:{_ip(request)}")
+    cles = (f"email:{email}", f"ip:{ip(request)}")
     security.limiteur.verifier(*cles)
 
     user = db.scalar(select(Utilisateur).where(Utilisateur.email == email))
@@ -157,23 +133,6 @@ def connexion(
     return identifie(user, request, response, db)
 
 
-def apres_identification(user: Utilisateur, request: Request, response: Response, db: Session) -> ReponseConnexion:
-    """Identité prouvée (mot de passe, Google ou Microsoft) : session ouverte, ou code 2FA demandé d'abord."""
-    if user.totp_actif:
-        temp = security.creer_token(str(user.id), security.ETAPE_MDP_OK, minutes=10)
-        if user.methode_2fa == "email":
-            try:
-                security.envoyer_code_email(db, user, "connexion", user.email_2fa)
-            except HTTPException as e:
-                if e.status_code != status.HTTP_429_TOO_MANY_REQUESTS:
-                    raise  # 429 : un code vient déjà d'être envoyé, il reste valable
-            return ReponseConnexion(
-                etape="2fa", token_temporaire=temp, methode="email", email_masque=security.masquer_email(user.email_2fa)
-            )
-        return ReponseConnexion(etape="2fa", token_temporaire=temp, methode="app")
-    return _connecte(response, request, db, user)
-
-
 @router.post("/verification", response_model=ReponseConnexion)
 def verification_2fa(data: Code2FA, request: Request, response: Response, db: Session = Depends(get_db)):
     """Étape 2 : code à 6 chiffres (appli d'authentification ou e-mail) → token complet."""
@@ -182,14 +141,14 @@ def verification_2fa(data: Code2FA, request: Request, response: Response, db: Se
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Token non valide pour cette étape")
 
     user = db.get(Utilisateur, uuid.UUID(payload["sub"]))
-    cles = (f"2fa:{payload['sub']}", f"ip:{_ip(request)}")
+    cles = (f"2fa:{payload['sub']}", f"ip:{ip(request)}")
     security.limiteur.verifier(*cles)
     if user is None or not security.verifier_second_facteur(db, user, data.code, but_email="connexion"):
         security.limiteur.echec(*cles)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Code incorrect")
 
     security.limiteur.reussite(*cles, f"email:{user.email}")
-    return _connecte(response, request, db, user)
+    return connecter(response, request, db, user)
 
 
 @router.post("/verification/renvoyer")
@@ -239,7 +198,7 @@ def moi(user: Utilisateur = Depends(security.utilisateur_courant)):
 def mot_de_passe_oublie(data: MotDePasseOublie, request: Request, db: Session = Depends(get_db)):
     """Envoie un lien de réinitialisation. Même réponse que l'adresse ait un compte ou non."""
     email = data.email.lower()
-    cles = (f"oubli:{email}", f"oubli-ip:{_ip(request)}")
+    cles = (f"oubli:{email}", f"oubli-ip:{ip(request)}")
     security.limiteur.verifier(*cles)
     security.limiteur.echec(*cles)  # chaque demande compte : 5 par quart d'heure au plus
     user = db.scalar(select(Utilisateur).where(Utilisateur.email == email))
@@ -255,7 +214,7 @@ def mot_de_passe_oublie(data: MotDePasseOublie, request: Request, db: Session = 
 def reinitialiser(data: Reinitialisation, request: Request, db: Session = Depends(get_db)):
     """Nouveau mot de passe depuis le lien reçu. Déconnecte tous les appareils, sans ouvrir de session :
     la connexion se fait ensuite normalement (avec la double authentification si elle est active)."""
-    cle = f"reinit-ip:{_ip(request)}"
+    cle = f"reinit-ip:{ip(request)}"
     security.limiteur.verifier(cle)
     user = security.utiliser_lien_reinitialisation(db, data.jeton)
     if user is None:
@@ -276,7 +235,7 @@ def definir_mot_de_passe(
 ):
     """Définit le mot de passe d'un compte créé avec Google / Microsoft, ou le change (mot de passe actuel exigé)."""
     if user.mot_de_passe is not None:
-        cles = (f"mdp:{user.id}", f"ip:{_ip(request)}")
+        cles = (f"mdp:{user.id}", f"ip:{ip(request)}")
         security.limiteur.verifier(*cles)
         if not security.verifier_mot_de_passe(data.mot_de_passe_actuel or "", user.mot_de_passe):
             security.limiteur.echec(*cles)
