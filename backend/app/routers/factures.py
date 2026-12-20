@@ -7,6 +7,7 @@ tout ce qu'elle affiche est copié au moment de l'émission. Seuls changent ensu
 - Facture : toutes les lignes du devis, moins les acomptes déjà facturés → « reste à payer ».
 - Avoir : annule entièrement une facture ou un acompte ; le devis peut ensuite être refacturé.
 """
+import logging
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
@@ -25,9 +26,11 @@ from app.routers.mes_devis import (
     COMPTES_DANS_LE_TOTAL, DetailTva, detail_tva, envois, problemes, taux_applique, taux_ligne, total_ligne, totaux,
 )
 from app.security import utilisateur_courant, verifier_appartenance
-from app.services import email, pdf_facture, relances, stockage
+from app.services import email, facturx, pdf_facture, relances, stockage
 
 router = APIRouter(prefix="/factures", tags=["Factures"])
+
+log = logging.getLogger("dicto.factures")
 
 CHAMPS_EMETTEUR = (
     "nom", "forme_juridique", "capital", "adresse", "code_postal", "ville", "telephone", "email_contact", "siret",
@@ -417,7 +420,14 @@ def _pdf(f: Facture, db: Session) -> bytes:
     if e.logo and stockage.chemin_absolu(e.logo).exists():
         logo = stockage.chemin_absolu(e.logo).read_bytes()
     origine = db.get(Facture, f.facture_origine_id) if f.facture_origine_id else None
-    return pdf_facture.generer(f, logo, [(t.taux, t.base_ht, t.tva) for t in detail_de(f)], origine=origine)
+    detail_tva_euros = [(t.taux, t.base_ht, t.tva) for t in detail_de(f)]
+    pdf_simple = pdf_facture.generer(f, logo, detail_tva_euros, origine=origine)
+    try:  # Factur-X : les données de la facture jointes au PDF, pour la facturation électronique
+        xml = facturx.xml_cii(f, detail_tva_euros, origine=origine)
+        return facturx.joindre(pdf_simple, xml, nom_fichier(f).removesuffix(".pdf"))
+    except Exception:
+        log.exception("Factur-X impossible pour la facture %s : PDF simple envoyé", f.numero)
+        return pdf_simple
 
 
 def nom_fichier(f: Facture) -> str:

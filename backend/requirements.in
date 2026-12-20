@@ -16,6 +16,7 @@ cryptography
 pyotp
 httpx
 pypdf
+factur-x  # facture électronique : XML CII joint au PDF (PDF/A-3)
 pypdfium2
 openpyxl
 numpy
