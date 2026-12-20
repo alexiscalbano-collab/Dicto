@@ -44,6 +44,7 @@ class Entreprise(Base):
     logo: Mapped[str | None] = mapped_column(String(300), nullable=True)  # chemin relatif au dossier de stockage
     delai_paiement_jours: Mapped[int | None] = mapped_column(Integer, nullable=True)  # échéance des factures (30 par défaut)
     metier: Mapped[str | None] = mapped_column(String(20), nullable=True)  # batiment | comptabilite | juridique | autre (app/metiers.py)
+    metier_precision: Mapped[str | None] = mapped_column(String(80), nullable=True)  # « paysagiste » pour « autre »
     clients_particuliers: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # médiateur et rétractation
     relances_auto: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # relancer factures et devis sans réponse
     # Abonnement (app/formules.py) : choisi par l'entreprise (Stripe, plus tard) ou offert par l'administrateur

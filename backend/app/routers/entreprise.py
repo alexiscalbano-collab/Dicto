@@ -102,6 +102,7 @@ class Profil(BaseModel):
     validite_jours: int = Field(default=30, ge=1, le=365)
     delai_paiement_jours: int = Field(default=30, ge=0, le=60)  # factures ; 60 jours au plus (Code de commerce)
     metier: Metier = "batiment"
+    metier_precision: str = Field(default="", max_length=80)  # pour « Autre activité » : « paysagiste »
     clients_particuliers: bool = True  # médiateur de la consommation et délai de rétractation
     relances_auto: bool = False  # e-mail au client : facture en retard (3 fois), devis sans réponse (1 fois)
     devis_gratuit: bool = True
@@ -154,7 +155,23 @@ def _patron(user: Utilisateur) -> None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Seul le responsable de l'entreprise peut modifier ces informations.")
 
 
+class ChoixMetier(BaseModel):
+    metier: Metier
+    precision: str = Field(default="", max_length=80)
+
+
 # ---------- Routes ----------
+
+@router.put("/metier", response_model=ProfilSortie)
+def choisir_metier(data: ChoixMetier, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
+    """Écran « Quel est votre métier ? » de la première connexion ; modifiable ensuite dans Mon entreprise."""
+    _patron(user)
+    e = user.entreprise
+    e.metier = data.metier
+    e.metier_precision = (" ".join(data.precision.split()) or None) if data.metier == "autre" else None
+    db.commit()
+    return sortie(e, user)
+
 
 @router.get("", response_model=ProfilSortie)
 def lire(user: Utilisateur = Depends(utilisateur_courant)):

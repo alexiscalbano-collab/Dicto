@@ -33,12 +33,17 @@ const nouvelEmail = () => `artisan${Date.now()}${compteur++}@exemple.fr`;
 async function inscrire(page: Page, email = nouvelEmail(), activite = "Bâtiment et artisanat") {
   await aller(page, "/inscription");
   await page.getByLabel("Nom de l'entreprise").fill(PROFIL.nom);
-  await page.getByLabel("Votre activité").selectOption({ label: activite });
   await page.getByLabel("Adresse e-mail").fill(email);
   await page.getByLabel("Mot de passe", { exact: true }).fill(MDP);
   await page.getByLabel("Confirmer le mot de passe").fill(MDP);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
+  // Première connexion : le métier se choisit avant tout le reste
+  await expect(page.getByRole("heading", { name: "Quel est votre métier ?" })).toBeVisible();
+  await pret(page);
+  await expect(page.getByRole("button", { name: "Continuer" })).toBeDisabled();
+  await page.getByText(activite, { exact: true }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.getByText("Que voulez-vous faire ?")).toBeVisible();
   return email;
 }
@@ -51,7 +56,6 @@ test("une page protégée renvoie vers la connexion", async ({ page }) => {
 test("inscription : les conditions générales sont obligatoires", async ({ page }) => {
   await aller(page, "/inscription");
   await page.getByLabel("Nom de l'entreprise").fill(PROFIL.nom);
-  await page.getByLabel("Votre activité").selectOption("autre");
   await page.getByLabel("Adresse e-mail").fill(nouvelEmail());
   await page.getByLabel("Mot de passe", { exact: true }).fill(MDP);
   await page.getByLabel("Confirmer le mot de passe").fill(MDP);
@@ -59,7 +63,7 @@ test("inscription : les conditions générales sont obligatoires", async ({ page
   await expect(page).toHaveURL(/\/inscription$/); // la case non cochée bloque l'envoi
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
-  await expect(page.getByText("Que voulez-vous faire ?")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Quel est votre métier ?" })).toBeVisible();
 });
 
 test("mot de passe oublié, du lien reçu jusqu'à la connexion", async ({ page, context }) => {
@@ -197,7 +201,7 @@ test("le client accepte le devis en ligne, sans compte", async ({ page, browser 
 });
 
 test("un cabinet comptable voit des textes de son métier", async ({ page }) => {
-  await inscrire(page, nouvelEmail(), "Expertise comptable, gestion, paie");
+  await inscrire(page, nouvelEmail(), "Comptabilité");
   await expect(page.getByText("Décrivez la mission à l'oral")).toBeVisible();
   await aller(page, "/dictee");
   await expect(page.getByLabel("Description de la mission")).toHaveAttribute("placeholder", /tenue comptable/);
@@ -232,4 +236,29 @@ test("prix fournisseurs : promo trouvée dans les tarifs, prix repris avec le co
   await zone.getByRole("button", { name: /Utiliser : 297,70/ }).click();
   await expect(page.getByText("Prix fournisseur repris dans le devis.")).toBeVisible();
   await expect(page.getByText(/Achat 229,00 € HT chez Sanitaire Sud/)).toBeVisible();
+});
+
+test("première connexion : métier « Autre » avec précision, retrouvé dans Mon entreprise", async ({ page }) => {
+  await aller(page, "/inscription");
+  await page.getByLabel("Nom de l'entreprise").fill("Jardins Martin");
+  await page.getByLabel("Adresse e-mail").fill(nouvelEmail());
+  await page.getByLabel("Mot de passe", { exact: true }).fill(MDP);
+  await page.getByLabel("Confirmer le mot de passe").fill(MDP);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(page.getByRole("heading", { name: "Quel est votre métier ?" })).toBeVisible();
+  await pret(page);
+  // Tant que le métier n'est pas choisi, les autres pages ramènent ici
+  await aller(page, "/devis");
+  await expect(page.getByRole("heading", { name: "Quel est votre métier ?" })).toBeVisible();
+  await pret(page);
+  await page.getByText("Autre activité", { exact: true }).click();
+  await page.getByLabel("Précisez votre activité (facultatif)").fill("Paysagiste");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.getByText("Que voulez-vous faire ?")).toBeVisible();
+  await aller(page, "/entreprise");
+  await expect(page.getByLabel("Votre activité", { exact: true })).toHaveValue("autre");
+  await expect(page.getByLabel("Précisez votre activité")).toHaveValue("Paysagiste");
+  await aller(page, "/metier"); // déjà choisi : retour à l'accueil
+  await expect(page.getByText("Que voulez-vous faire ?")).toBeVisible();
 });

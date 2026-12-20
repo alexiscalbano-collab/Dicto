@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dicto – Votre métier</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+.ecran{width:390px;box-sizing:border-box;background:#F8FAFC;font-family:Inter,sans-serif;color:#0F172A;display:flex;flex-direction:column}
+.entete{background:#fff;border-bottom:1px solid #E2E8F0;padding:48px 20px 14px;display:flex;align-items:center;gap:4px}
+.retour{width:44px;height:44px;margin-left:-12px;display:flex;align-items:center;justify-content:center;color:#0F172A}
+.titre{font-size:16px;font-weight:600}
+.contenu{flex:1;display:flex;flex-direction:column;gap:16px;padding:20px}
+.carte{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.carte h2{margin:0;font-size:15px;font-weight:600}
+.doux{color:#475569;font-size:14px;margin:0;line-height:1.45}
+.petit{font-size:13px;color:#475569}
+.btn{min-height:52px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font:600 15px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 16px}
+.btn2{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font:600 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 14px}
+.danger{border-color:#FCA5A5;color:#B91C1C}
+.pastille{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.gris{background:#F1F5F9;color:#334155}.bleu{background:#DBEAFE;color:#1E40AF}.vert{background:#DCFCE7;color:#166534}.orange{background:#FEF3C7;color:#92400E}.rouge{background:#FEE2E2;color:#991B1B}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.ligne>span:last-child{white-space:nowrap}
+.sep{height:1px;background:#E2E8F0}
+.champ{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.champ input,.champ select{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#0F172A}
+.case{display:flex;gap:12px;align-items:flex-start;font-size:14px;min-height:44px}
+.case input{width:20px;height:20px;margin:2px 0 0}
+.nav{background:#fff;border-top:1px solid #E2E8F0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 18px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#64748B;text-decoration:none;min-height:44px;justify-content:center}
+.nav a.actif{color:#1D4ED8;font-weight:600}
+.choix{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid #E2E8F0;border-radius:16px;padding:14px;cursor:pointer;min-height:76px;box-sizing:border-box}
+.choix input{position:absolute;opacity:0}
+.choix.actif{border-color:#1D4ED8;background:#EFF6FF}
+.ico{width:48px;height:48px;border-radius:12px;background:#F1F5F9;color:#1D4ED8;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.actif .ico{background:#1D4ED8;color:#fff}
+.rond{width:22px;height:22px;border-radius:11px;border:2px solid #CBD5E1;flex-shrink:0;box-sizing:border-box}
+.actif .rond{border:7px solid #1D4ED8}
+</style>
+</head>
+<body>
+<div class="ecran" style="min-height:844px;">
+<div style="padding:56px 20px 0;display:flex;align-items:center;gap:10px"><span style="width:32px;height:32px;border-radius:8px;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">D</span><span style="font-weight:700;font-size:18px">Dicto</span></div>
+<div class="contenu" style="gap:20px">
+<div><p class="petit" style="margin:0 0 6px">Bienvenue, Plomberie Martin</p><h1 style="margin:0;font-size:24px;line-height:1.25">Quel est votre métier ?</h1>
+<p class="doux" style="margin-top:8px">Dicto adapte vos devis à votre activité : vocabulaire, unités, taux de TVA et mentions obligatoires.</p></div>
+<fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px"><legend class="petit" style="margin-bottom:10px">Choisissez une activité</legend>
+<label class="choix"><input type="radio" name="metier"><span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-6h4v6"/></svg></span>
+<span style="flex:1;min-width:0"><span style="display:block;font-weight:600;font-size:16px">Bâtiment et artisanat</span><span class="petit" style="display:block;margin-top:2px">Plombier, électricien, maçon, peintre, menuisier…</span></span><span class="rond"></span></label>
+<label class="choix"><input type="radio" name="metier"><span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 11h2M12 11h2M16 11h0"/><path d="M8 15h2M12 15h2"/><path d="M8 18h8"/></svg></span>
+<span style="flex:1;min-width:0"><span style="display:block;font-weight:600;font-size:16px">Comptabilité</span><span class="petit" style="display:block;margin-top:2px">Expert-comptable, gestion, paie…</span></span><span class="rond"></span></label>
+<label class="choix actif"><input type="radio" name="metier" checked><span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M4 8h16"/><path d="M6 8l-3 6a3 3 0 0 0 6 0z"/><path d="M18 8l-3 6a3 3 0 0 0 6 0z"/></svg></span>
+<span style="flex:1;min-width:0"><span style="display:block;font-weight:600;font-size:16px">Juridique et notariat</span><span class="petit" style="display:block;margin-top:2px">Avocat, notaire, commissaire de justice, juriste…</span></span><span class="rond"></span></label>
+<label class="choix"><input type="radio" name="metier"><span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span>
+<span style="flex:1;min-width:0"><span style="display:block;font-weight:600;font-size:16px">Autre activité</span><span class="petit" style="display:block;margin-top:2px">Services, conseil, commerce…</span></span><span class="rond"></span></label>
+<label class="champ" id="precision" style="margin-top:4px;display:none">Précisez votre activité <span class="petit" style="font-weight:400">(facultatif)</span><input placeholder="Ex. paysagiste, photographe, formateur"></label>
+</fieldset>
+<p class="petit" style="margin:0">Vous pourrez le changer plus tard dans Mon entreprise.</p>
+<button type="button" class="btn" style="margin-top:auto">Continuer</button>
+</div>
+</div>
+<script>
+// Maquette cliquable : choix d'une carte, champ « Précisez » pour « Autre activité »
+const cartes = [...document.querySelectorAll('.choix')];
+cartes.forEach((c, i) => c.addEventListener('click', () => {
+  cartes.forEach(x => x.classList.toggle('actif', x === c));
+  document.getElementById('precision').style.display = i === cartes.length - 1 ? 'flex' : 'none';
+}));
+</script>
+</body>
+</html>

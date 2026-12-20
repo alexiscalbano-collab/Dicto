@@ -35,7 +35,7 @@ export const METIERS: Record<Metier, ProfilMetier> = {
     batiment: true,
   },
   comptabilite: {
-    libelle: "Expertise comptable, gestion, paie",
+    libelle: "Comptabilité",
     quoi: "la mission",
     lieu: "Adresse du client",
     lieuExemple: "Ex. : 4 allée Jean Jaurès, 31000 Toulouse",
@@ -50,7 +50,7 @@ export const METIERS: Record<Metier, ProfilMetier> = {
     batiment: false,
   },
   juridique: {
-    libelle: "Droit et conseil juridique",
+    libelle: "Juridique et notariat",
     quoi: "la mission",
     lieu: "Adresse du client",
     lieuExemple: "Ex. : 4 allée Jean Jaurès, 31000 Toulouse",
@@ -65,7 +65,7 @@ export const METIERS: Record<Metier, ProfilMetier> = {
     batiment: false,
   },
   autre: {
-    libelle: "Autre activité (services, conseil, commerce…)",
+    libelle: "Autre activité",
     quoi: "la prestation",
     lieu: "Adresse du client",
     lieuExemple: "Ex. : 4 allée Jean Jaurès, 31000 Toulouse",

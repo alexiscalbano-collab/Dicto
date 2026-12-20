@@ -158,6 +158,7 @@ def moi(user: Utilisateur = Depends(security.utilisateur_courant)):
         methode_2fa=user.methode_2fa if user.totp_actif else None,
         email_2fa=security.masquer_email(user.email_2fa) if user.totp_actif else None,
         metier=user.entreprise.metier or "batiment",
+        metier_a_choisir=user.entreprise.metier is None and user.role == "patron",
         a_mot_de_passe=user.mot_de_passe is not None,
         comptes_lies=[CompteLie(fournisseur=i.fournisseur, email=i.email) for i in user.identites],
         admin=security.est_admin(user),

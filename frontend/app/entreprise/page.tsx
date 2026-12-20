@@ -16,7 +16,7 @@ const CHAMPS: (keyof ProfilEntreprise)[] = [
   "nom", "forme_juridique", "capital", "adresse", "code_postal", "ville", "telephone", "email_contact", "siret",
   "immatriculation", "tva_intracom", "franchise_tva", "assurance_nom", "assurance_coordonnees", "assurance_contrat",
   "assurance_zone", "mediateur_nom", "mediateur_site", "validite_jours", "devis_gratuit", "conditions_paiement", "gestion_dechets",
-  "delai_paiement_jours", "metier", "clients_particuliers", "relances_auto",
+  "delai_paiement_jours", "metier", "metier_precision", "clients_particuliers", "relances_auto",
 ];
 
 function versProfil(p: ProfilSortie): ProfilEntreprise {
@@ -185,6 +185,14 @@ function Formulaire() {
             ))}
           </select>
         </div>
+        {profil.metier === "autre" && (
+          <Champ
+            label="Précisez votre activité"
+            aide="Facultatif. Ex. paysagiste, photographe, formateur."
+            {...texte("metier_precision")}
+            maxLength={80}
+          />
+        )}
         <label className="flex min-h-11 items-center gap-3 text-sm">
           <input
             type="checkbox"

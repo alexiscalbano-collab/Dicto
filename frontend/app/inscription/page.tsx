@@ -6,11 +6,9 @@ import { useState, type FormEvent } from "react";
 
 import { BoutonsSSO } from "@/components/BoutonsSSO";
 import { CaseConditions } from "@/components/CaseConditions";
-import { ChoixMetier } from "@/components/ChoixMetier";
 import { LiensLegaux } from "@/components/PageLegale";
 import { Bouton, Champ, Erreur, Logo } from "@/components/ui";
 import { authApi } from "@/lib/api";
-import type { Metier } from "@/lib/metiers";
 
 export default function Inscription() {
   const router = useRouter();
@@ -33,9 +31,8 @@ export default function Inscription() {
         String(f.get("email")),
         String(f.get("mot_de_passe")),
         f.get("accepte_conditions") === "on",
-        String(f.get("metier")) as Metier,
       );
-      router.replace("/");
+      router.replace("/metier");
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Erreur inconnue");
     } finally {
@@ -57,7 +54,6 @@ export default function Inscription() {
         <Erreur message={erreur} />
         <BoutonsSSO />
         <Champ label="Nom de l'entreprise" name="entreprise" autoComplete="organization" minLength={2} required />
-        <ChoixMetier />
         <Champ label="Adresse e-mail" name="email" type="email" autoComplete="email" required />
         <Champ
           label="Mot de passe"

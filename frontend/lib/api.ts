@@ -85,6 +85,7 @@ export type Moi = {
   methode_2fa: Methode2FA | null;
   email_2fa: string | null; // masqué, ex. a***@gmail.com
   metier: Metier;
+  metier_a_choisir: boolean; // première connexion du responsable : écran « Quel est votre métier ? »
   a_mot_de_passe: boolean; // false : compte créé avec Google / Microsoft
   comptes_lies: CompteLie[];
   admin: boolean; // administrateur de Dicto
@@ -106,10 +107,11 @@ export type Activation2FA = { secret: string; otpauth_uri: string };
 // ---------- Comptes ----------
 
 export const authApi = {
-  inscription: (entreprise: string, email: string, mot_de_passe: string, accepte_conditions: boolean, metier: Metier) =>
+  // Le métier n'est pas demandé ici : il se choisit juste après, sur l'écran « Quel est votre métier ? » (/metier)
+  inscription: (entreprise: string, email: string, mot_de_passe: string, accepte_conditions: boolean) =>
     api<ReponseConnexion>("/auth/inscription", {
       method: "POST",
-      json: { entreprise, email, mot_de_passe, accepte_conditions, metier },
+      json: { entreprise, email, mot_de_passe, accepte_conditions },
     }),
   connexion: (email: string, motDePasse: string) =>
     api<ReponseConnexion>("/auth/connexion", { method: "POST", form: { username: email, password: motDePasse } }),
@@ -140,8 +142,8 @@ export const authApi = {
   // Connexion avec Google / Microsoft (voir backend/app/routers/sso.py)
   fournisseursSSO: () => api<{ nom: FournisseurSSO; libelle: string }[]>("/auth/sso/fournisseurs"),
   echangerSSO: (jeton: string) => api<ReponseConnexion>("/auth/sso/echanger", { method: "POST", json: { jeton } }),
-  inscriptionSSO: (jeton: string, entreprise: string, accepte_conditions: boolean, metier: Metier) =>
-    api<ReponseConnexion>("/auth/sso/inscription", { method: "POST", json: { jeton, entreprise, accepte_conditions, metier } }),
+  inscriptionSSO: (jeton: string, entreprise: string, accepte_conditions: boolean) =>
+    api<ReponseConnexion>("/auth/sso/inscription", { method: "POST", json: { jeton, entreprise, accepte_conditions } }),
   delierSSO: (fournisseur: FournisseurSSO) => api(`/auth/sso/${fournisseur}`, { method: "DELETE" }),
 
   exporter: () => api<unknown>("/compte/export"),
@@ -475,6 +477,7 @@ export const acceptationApi = {
 
 export type ProfilEntreprise = {
   nom: string;
+  metier_precision: string; // pour « Autre activité » : « paysagiste »
   forme_juridique: string;
   capital: string;
   adresse: string;
@@ -507,6 +510,8 @@ export type ProfilSortie = ProfilEntreprise & { a_un_logo: boolean; manquants: s
 export const entrepriseApi = {
   lire: () => api<ProfilSortie>("/entreprise"),
   modifier: (profil: ProfilEntreprise) => api<ProfilSortie>("/entreprise", { method: "PUT", json: profil }),
+  choisirMetier: (metier: Metier, precision: string) =>
+    api<ProfilSortie>("/entreprise/metier", { method: "PUT", json: { metier, precision } }),
   envoyerLogo: (fichier: File) => {
     const donnees = new FormData();
     donnees.append("fichier", fichier);

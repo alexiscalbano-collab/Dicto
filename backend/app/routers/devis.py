@@ -116,7 +116,8 @@ def etat_generation(user: Utilisateur = Depends(utilisateur_courant)):
 def generer(demande: Demande, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
     """Brouillon de devis : lignes rédigées par l'IA, prix vérifiés dans les documents, totaux calculés."""
     try:
-        return redaction.rediger(db, user.entreprise_id, demande.transcription, user.entreprise.metier)
+        return redaction.rediger(db, user.entreprise_id, demande.transcription, user.entreprise.metier,
+                                  user.entreprise.metier_precision)
     except llm.LLMIndisponible as e:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e))
     except llm.ReponseInvalide:

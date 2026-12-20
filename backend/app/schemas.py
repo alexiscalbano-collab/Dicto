@@ -13,7 +13,7 @@ class Inscription(BaseModel):
     email: EmailStr
     mot_de_passe: str = Field(min_length=12, max_length=128)
     accepte_conditions: bool = False  # case « J'accepte les conditions générales » (obligatoire)
-    metier: Metier = "batiment"
+    metier: Metier | None = None  # vide : choisi à la première connexion (écran « Quel est votre métier ? »)
 
 
 class Code2FA(BaseModel):
@@ -64,6 +64,7 @@ class Moi(BaseModel):
     methode_2fa: str | None = None  # "app" | "email"
     email_2fa: str | None = None  # masqué
     metier: Metier = "batiment"  # adapte les textes de l'application (app/metiers.py)
+    metier_a_choisir: bool = False  # première connexion du responsable : écran « Quel est votre métier ? »
     a_mot_de_passe: bool = True  # False : compte créé avec Google / Microsoft, sans mot de passe
     comptes_lies: list["CompteLie"] = []
     admin: bool = False  # administrateur de Dicto
@@ -80,7 +81,7 @@ class InscriptionSSO(BaseModel):
     jeton: str
     entreprise: str = Field(min_length=2, max_length=200)
     accepte_conditions: bool = False
-    metier: Metier = "batiment"
+    metier: Metier | None = None
 
 
 class JetonSSO(BaseModel):

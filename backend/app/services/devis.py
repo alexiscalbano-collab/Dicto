@@ -17,10 +17,11 @@ EXTRAITS_MAX = 10
 LIGNES_MAX = 40
 TAUX_TVA = (5.5, 10.0, 20.0)
 
-def systeme(metier: str | None) -> str:
-    """Consignes à l'IA, adaptées au métier (exemple, vocabulaire, TVA)."""
+def systeme(metier: str | None, precision: str | None = None) -> str:
+    """Consignes à l'IA, adaptées au métier (exemple, vocabulaire, TVA) et à l'activité précisée (« paysagiste »)."""
     p = profil(metier)
-    return f"""Tu prépares le brouillon d'un devis pour {p.qui}, à partir de sa dictée \
+    qui = f"{p.qui} ({precision.strip()})" if precision and precision.strip() else p.qui
+    return f"""Tu prépares le brouillon d'un devis pour {qui}, à partir de sa dictée \
 et d'extraits numérotés de SES documents (catalogue, tarifs, anciens devis, CGV).
 
 Règles :
@@ -349,14 +350,14 @@ def verifier(brut: dict, extraits: list[dict], dictee: str = "") -> dict:
 
 # ---------- Ensemble ----------
 
-def rediger(db: Session, entreprise_id: uuid.UUID, dictee: str, metier: str | None = None) -> dict:
+def rediger(db: Session, entreprise_id: uuid.UUID, dictee: str, metier: str | None = None, precision: str | None = None) -> dict:
     extraits = extraits_utiles(db, entreprise_id, dictee)
     numerotes = "\n\n".join(
         f"[{i}] {e['nom']}{' · ' + e['contexte'] if e['contexte'] and e['contexte'] != e['nom'] else ''}\n{e['contenu']}"
         for i, e in enumerate(extraits, 1)
     ) or "(aucun document)"
     message = f"EXTRAITS DE SES DOCUMENTS :\n\n{numerotes}\n\nDICTÉE :\n{dictee.strip()}"
-    brut = llm.appeler_json(systeme(metier), message, SCHEMA)
+    brut = llm.appeler_json(systeme(metier, precision), message, SCHEMA)
     devis = verifier(brut, extraits, dictee)
     devis["moteur"] = llm.settings.llm_fournisseur
     return devis

@@ -242,6 +242,7 @@ export function ReglagesPrixFournisseurs() {
           : "."}
       </p>
       <Champ
+        id="coef-marge"
         label="Coefficient sur le prix d'achat"
         aide="1,30 = prix d'achat + 30 %. Appliqué quand vous reprenez un prix fournisseur."
         inputMode="decimal"
@@ -286,7 +287,9 @@ export function ReglagesPrixFournisseurs() {
           }}
           className="flex items-end gap-2"
         >
-          <Champ label="Ajouter un fournisseur" value={nouveau} onChange={(e) => setNouveau(e.target.value)} maxLength={60} className="flex-1" />
+          <div className="flex-1">
+            <Champ id="nouveau-fournisseur" label="Ajouter un fournisseur" value={nouveau} onChange={(e) => setNouveau(e.target.value)} maxLength={60} />
+          </div>
           <button type="submit" className="min-h-12 rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50">
             Ajouter
           </button>

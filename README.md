@@ -216,7 +216,7 @@ Le modèle fait environ 4,7 Go. `GET /devis/generation/etat` dit si le moteur es
 
 ## Métiers
 
-Le métier (`batiment`, `comptabilite`, `juridique`, `autre`) se choisit à l'inscription et dans « Mon entreprise ». Tout ce qui en dépend est dans `backend/app/metiers.py` (et `frontend/lib/metiers.ts` pour les textes de l'écran) :
+Le métier (`batiment`, `comptabilite`, `juridique` — notaires compris —, `autre`) se choisit sur l'écran **« Quel est votre métier ? »** (`/metier`), affiché à la première connexion du responsable, après l'inscription par e-mail comme avec Google ou Microsoft : tant qu'il n'est pas choisi (`Moi.metier_a_choisir`), toutes les pages y ramènent. Les employés invités n'ont rien à choisir. Il s'enregistre dans le compte de l'entreprise (`PUT /entreprise/metier`) et se modifie ensuite dans « Mon entreprise ». Pour « Autre activité », une précision facultative (« paysagiste ») est transmise aux consignes de l'IA. Tout ce qui en dépend est dans `backend/app/metiers.py` (et `frontend/lib/metiers.ts` pour les textes de l'écran) :
 
 | | Bâtiment | Comptabilité, juridique, autre |
 | --- | --- | --- |

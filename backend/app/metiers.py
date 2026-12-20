@@ -63,7 +63,7 @@ PROFILS: dict[str, Profil] = {
         conditions_paiement="Acompte de 30 % à la commande, solde à la fin des travaux. Paiement par virement ou chèque.",
     ),
     "comptabilite": Profil(
-        libelle="Expertise comptable, gestion, paie",
+        libelle="Comptabilité",
         qui="un cabinet d'expertise comptable",
         prestation="mission",
         lieu="Adresse du client",
@@ -93,8 +93,8 @@ PROFILS: dict[str, Profil] = {
         conditions_paiement="Honoraires payables chaque mois par prélèvement ou virement, à réception de la facture.",
     ),
     "juridique": Profil(
-        libelle="Droit et conseil juridique",
-        qui="un cabinet juridique (avocat, juriste)",
+        libelle="Juridique et notariat",
+        qui="un professionnel du droit (avocat, notaire, juriste)",
         prestation="mission",
         lieu="Adresse du client",
         tva_defaut=20.0,
@@ -123,7 +123,7 @@ PROFILS: dict[str, Profil] = {
         conditions_paiement="Provision de 30 % à la commande, solde à réception de la facture. Paiement par virement.",
     ),
     "autre": Profil(
-        libelle="Autre activité (services, conseil, commerce…)",
+        libelle="Autre activité",
         qui="un professionnel indépendant",
         prestation="prestation",
         lieu="Adresse du client",
