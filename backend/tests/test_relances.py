@@ -1,7 +1,10 @@
 """Relances automatiques : factures impayées (3 fois, tous les 7 jours) et devis sans réponse (1 fois)."""
+import uuid
 from datetime import datetime, timedelta, timezone
 
-from tests.conftest import TestSession
+import pytest
+
+from tests.conftest import BASE_TEST, TestSession, engine
 from tests.test_auth import auth, inscrire
 from tests.test_pdf_envoi import PROFIL, boite  # noqa: F401  (fixture)
 from tests.test_tva import L
@@ -123,3 +126,31 @@ def test_devis_accepte_refuse_ou_perime_pas_relance(client, boite):
     d = devis(client, token, [L("Pose", 1000)])
     client.post(f"/devis/{d['id']}/envoyer", json={"email": "c@exemple.fr", "copie": False}, headers=auth(token))
     assert passage(29.5)["devis"] == 0  # expire dans moins d'un jour
+
+
+def test_deux_processus_n_envoient_jamais_la_meme_relance(client, boite):
+    """Deux workers lisent la même facture en même temps : la réservation en base n'en laisse passer qu'un."""
+    token = inscrire(client)
+    f = facture_envoyee(client, token)
+    activer(client, token)
+    boite.clear()
+    from app.models import Facture
+    with TestSession() as a, TestSession() as b:
+        fa, fb = a.get(Facture, uuid.UUID(f["id"])), b.get(Facture, uuid.UUID(f["id"]))
+        moment = MAINTENANT + timedelta(days=31)
+        assert relances.relancer_facture(a, fa, moment) is True
+        assert relances.relancer_facture(b, fb, moment) is False  # déjà prise par l'autre
+    assert len(boite) == 1
+
+
+@pytest.mark.skipif(not BASE_TEST.startswith("postgresql"), reason="verrou PostgreSQL")
+def test_verrou_postgresql_un_seul_passage_a_la_fois(client, boite):
+    from sqlalchemy import text
+    with engine.connect() as autre_processus:
+        assert autre_processus.scalar(text("SELECT pg_try_advisory_lock(:k)"), {"k": relances.VERROU_RELANCES})
+        with TestSession() as db:
+            assert relances.passage_unique(db) is None  # un autre processus fait déjà le passage
+        autre_processus.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": relances.VERROU_RELANCES})
+        autre_processus.commit()
+    with TestSession() as db:
+        assert relances.passage_unique(db) == {"factures": 0, "devis": 0, "echecs": 0}

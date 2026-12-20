@@ -39,7 +39,7 @@ def _jeton(etape: str, minutes: int, **donnees) -> str:
     maintenant = datetime.now(timezone.utc)
     payload = {"etape": etape, "jti": secrets.token_urlsafe(16), "iat": maintenant,
                "exp": maintenant + timedelta(minutes=minutes), **donnees}
-    return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
+    return jwt.encode(payload, security.cle("jetons"), algorithm="HS256")
 
 
 def _lire(jeton: str, etape: str) -> dict:

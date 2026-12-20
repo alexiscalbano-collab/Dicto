@@ -60,6 +60,10 @@ def test_refus_avec_motif(client, boite):
     d2 = client.get(f"/devis/{d['id']}", headers=auth(token)).json()
     assert d2["statut"] == "refuse" and d2["refus_motif"] == "Trop cher"
     assert "Trop cher" in boite[0][0][2]
+    # Cliquer « refuser » en boucle n'envoie pas un e-mail par clic
+    for _ in range(5):
+        assert client.post("/public/devis/refuser", json={"jeton": jeton, "motif": "Spam"}).status_code == 200
+    assert len(boite) == 1 and client.get(f"/devis/{d['id']}", headers=auth(token)).json()["refus_motif"] == "Trop cher"
     # Il peut encore changer d'avis tant que le lien est valable
     assert client.post("/public/devis/accepter", json={"jeton": jeton, "nom": "Jean", "accepte": True}).json()["statut"] == "accepte"
 

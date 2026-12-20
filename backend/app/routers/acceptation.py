@@ -87,7 +87,7 @@ def _utc(dt: datetime) -> datetime:
 def creer_lien(d: Devis) -> LienAcceptation:
     """Nouveau lien (l'ancien ne marche plus). À appeler avant db.commit()."""
     secret = secrets.token_urlsafe(32)
-    d.lien_empreinte = security._empreinte(d.id, secret)
+    d.lien_empreinte = security.empreinte("acceptation", d.id, secret)
     d.lien_expire_le = datetime.now(timezone.utc) + timedelta(days=int(valeur(d.entreprise, "validite_jours") or 30))
     return LienAcceptation(url=f"{settings.frontend_url}/accepter#jeton={d.id}.{secret}", expire_le=d.lien_expire_le)
 
@@ -102,7 +102,7 @@ def _lire(db: Session, jeton: str, request: Request) -> Devis:
         d = None
     valable = (
         d is not None and d.lien_empreinte and d.lien_expire_le
-        and hmac.compare_digest(d.lien_empreinte, security._empreinte(d.id, secret))
+        and hmac.compare_digest(d.lien_empreinte, security.empreinte("acceptation", d.id, secret))
     )
     if not valable:
         security.limiteur.echec(cle)
@@ -201,6 +201,8 @@ def refuser(data: Refus, request: Request, db: Session = Depends(get_db)):
     d = _lire(db, data.jeton, request)
     if d.signe_le:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ce devis est déjà accepté.")
+    if d.refuse_le:
+        return _public(d)  # déjà refusé : l'entreprise a déjà été prévenue, pas un e-mail par clic
     d.refuse_le, d.refus_motif, d.statut = datetime.now(timezone.utc), data.motif.strip() or None, "refuse"
     db.commit()
     _prevenir(d, f"Devis {d.numero} refusé", f"Le client a refusé en ligne le devis {d.numero} ({d.titre})."

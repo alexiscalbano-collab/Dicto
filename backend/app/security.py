@@ -6,12 +6,15 @@ import time
 import uuid
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 
 import jwt
 import pyotp
 from argon2 import PasswordHasher
-from cryptography.fernet import Fernet, InvalidToken
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
+from cryptography.fernet import Fernet, InvalidToken
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from fastapi import BackgroundTasks, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import select, update
@@ -71,6 +74,29 @@ def verifier_mot_de_passe(mdp: str, hash_: str | None) -> bool:
         return False
 
 
+# ---------- Clés : une par usage, dérivées de la clé maître JWT_SECRET ----------
+# Une empreinte faite pour un usage (code e-mail, lien de réinitialisation, invitation, acceptation d'un devis)
+# ne vaut jamais pour un autre, et les sessions sont signées avec une clé qui ne sert qu'à elles.
+
+USAGES_CLE = ("jetons", "code-email", "reinitialisation", "invitation", "acceptation")
+
+
+@lru_cache(maxsize=16)
+def _deriver(maitre: str, usage: str) -> bytes:
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=b"dicto", info=f"dicto/{usage}".encode()).derive(maitre.encode())
+
+
+def cle(usage: str) -> bytes:
+    if usage not in USAGES_CLE:
+        raise ValueError(f"Usage de clé inconnu : {usage}")
+    return _deriver(settings.jwt_secret, usage)
+
+
+def empreinte(usage: str, ident: uuid.UUID, secret: str) -> str:
+    """Empreinte d'un code ou d'un lien envoyé (seule l'empreinte est gardée en base)."""
+    return hmac.new(cle(usage), f"{ident}:{secret}".encode(), hashlib.sha256).hexdigest()
+
+
 # ---------- JWT ----------
 
 def creer_token(sub: str, etape: str, sid: str | None = None, minutes: int | None = None) -> str:
@@ -83,12 +109,12 @@ def creer_token(sub: str, etape: str, sid: str | None = None, minutes: int | Non
     }
     if sid:
         payload["sid"] = sid
-    return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
+    return jwt.encode(payload, cle("jetons"), algorithm="HS256")
 
 
 def lire_token(token: str) -> dict:
     try:
-        return jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
+        return jwt.decode(token, cle("jetons"), algorithms=["HS256"])
     except jwt.PyJWTError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session expirée ou invalide")
 
@@ -227,10 +253,6 @@ def _utc(dt: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def _empreinte(user_id: uuid.UUID, code: str) -> str:
-    return hmac.new(settings.jwt_secret.encode(), f"{user_id}:{code}".encode(), hashlib.sha256).hexdigest()
-
-
 def masquer_email(email: str | None) -> str | None:
     if not email or "@" not in email:
         return None
@@ -261,7 +283,7 @@ def envoyer_code_email(db: Session, user: Utilisateur, but: str, email: str, tac
             utilisateur_id=user.id,
             but=but,
             email=email,
-            empreinte=_empreinte(user.id, code),
+            empreinte=empreinte("code-email", user.id, code),
             expire_le=maintenant + timedelta(minutes=CODE_EMAIL_VALIDITE_MIN),
             created_at=maintenant,
         )
@@ -282,7 +304,7 @@ def verifier_code_email(db: Session, user: Utilisateur, but: str, code: str) -> 
     )
     if c is None or _utc(c.expire_le) < datetime.now(timezone.utc) or c.tentatives >= CODE_EMAIL_MAX_TENTATIVES:
         return None
-    if hmac.compare_digest(c.empreinte, _empreinte(user.id, code)):
+    if hmac.compare_digest(c.empreinte, empreinte("code-email", user.id, code)):
         c.utilise = True
         db.commit()
         return c
@@ -337,7 +359,7 @@ def envoyer_lien_reinitialisation(db: Session, user: Utilisateur) -> None:
         utilisateur_id=user.id,
         but=BUT_REINITIALISATION,
         email=user.email,
-        empreinte=_empreinte(user.id, secret),
+        empreinte=empreinte("reinitialisation", user.id, secret),
         expire_le=maintenant + timedelta(minutes=REINITIALISATION_VALIDITE_MIN),
         created_at=maintenant,
     )
@@ -359,7 +381,7 @@ def utiliser_lien_reinitialisation(db: Session, jeton: str) -> Utilisateur | Non
     if (
         lien is None or lien.but != BUT_REINITIALISATION or lien.utilise
         or _utc(lien.expire_le) < datetime.now(timezone.utc)
-        or not hmac.compare_digest(lien.empreinte, _empreinte(lien.utilisateur_id, secret))
+        or not hmac.compare_digest(lien.empreinte, empreinte("reinitialisation", lien.utilisateur_id, secret))
     ):
         return None
     lien.utilise = True

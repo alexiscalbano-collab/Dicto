@@ -68,10 +68,6 @@ def _utc(dt: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def _empreinte(id_invitation: uuid.UUID, secret: str) -> str:
-    return security._empreinte(id_invitation, secret)
-
-
 def _lire(db: Session, jeton: str) -> Invitation:
     try:
         id_inv, secret = jeton.split(".", 1)
@@ -80,7 +76,7 @@ def _lire(db: Session, jeton: str) -> Invitation:
         inv = None
     if (
         inv is None or inv.utilisee or _utc(inv.expire_le) < datetime.now(timezone.utc)
-        or not hmac.compare_digest(inv.empreinte, _empreinte(inv.id, secret))
+        or not hmac.compare_digest(inv.empreinte, security.empreinte("invitation", inv.id, secret))
     ):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invitation expirée ou déjà utilisée. Demandez-en une nouvelle.")
     return inv
@@ -124,7 +120,7 @@ def inviter(data: NouvelleInvitation, user: Utilisateur = Depends(security.exige
         id=uuid.uuid4(), entreprise_id=user.entreprise_id, email=adresse, invite_par_id=user.id,
         expire_le=datetime.now(timezone.utc) + timedelta(days=VALIDITE_JOURS),
     )
-    inv.empreinte = _empreinte(inv.id, secret)
+    inv.empreinte = security.empreinte("invitation", inv.id, secret)
     db.add(inv)
     db.commit()
     try:

@@ -1,0 +1,2 @@
+# Documents Word : git diff montre le texte (une fois par machine : voir README, « Qualité »)
+*.docx diff=docx

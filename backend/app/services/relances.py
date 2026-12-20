@@ -7,13 +7,14 @@
 
 Chaque relance est d'abord « réservée » en base (mise à jour conditionnelle) puis envoyée : deux processus
 qui tournent en même temps n'envoient jamais la même relance deux fois. Si l'envoi échoue, la réservation est
-annulée et la relance repartira au tour suivant.
+annulée et la relance repartira au tour suivant. En plus, sur PostgreSQL, un verrou (pg_try_advisory_lock) fait
+qu'un seul processus fait le passage : avec plusieurs workers ou serveurs, les autres le sautent.
 """
 import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from app.models import Devis, Entreprise, Facture
@@ -186,17 +187,38 @@ def faire_les_relances(db: Session, maintenant: datetime | None = None) -> dict[
     return faits
 
 
+VERROU_RELANCES = 4_815_162  # identifiant du verrou PostgreSQL réservé aux relances
+
+
+def passage_unique(db: Session, maintenant: datetime | None = None) -> dict[str, int] | None:
+    """Un passage, si aucun autre processus n'en fait un en ce moment (sinon None).
+
+    Le verrou est tenu par une connexion à part, gardée ouverte pendant tout le passage : la session, elle,
+    rend sa connexion à chaque commit."""
+    moteur = db.get_bind()
+    if moteur.dialect.name != "postgresql":
+        return faire_les_relances(db, maintenant)
+    with moteur.connect() as verrou:
+        if not verrou.scalar(text("SELECT pg_try_advisory_lock(:k)"), {"k": VERROU_RELANCES}):
+            return None
+        try:
+            return faire_les_relances(db, maintenant)
+        finally:
+            verrou.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": VERROU_RELANCES})
+            verrou.commit()
+
+
 async def boucle(fabrique_session) -> None:
     """Tâche de fond lancée au démarrage de l'API : un passage par heure (le premier après une minute)."""
     await asyncio.sleep(60)
     while True:
         def passage():
             with fabrique_session() as db:
-                return faire_les_relances(db)
+                return passage_unique(db)
 
         try:
             faits = await asyncio.to_thread(passage)
-            if any(faits.values()):
+            if faits and any(faits.values()):
                 log.info("Relances : %s", faits)
         except Exception:
             log.exception("Passage des relances impossible")
