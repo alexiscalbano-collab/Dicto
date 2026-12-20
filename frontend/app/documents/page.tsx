@@ -9,7 +9,8 @@ import { Bouton, Erreur, Liste } from "@/components/ui";
 import { demarrageApi, documentsApi, type Categorie, type DocumentArtisan, type DocumentDetail, type ResultatRecherche } from "@/lib/api";
 
 const CATEGORIES: { valeur: Categorie; titre: string; exemple: string }[] = [
-  { valeur: "tarifs", titre: "Tarifs et catalogues", exemple: "catalogue fournisseur, grille de prix, taux horaire" },
+  { valeur: "tarifs", titre: "Vos tarifs", exemple: "vos prix de vente : grille de prix, taux horaire" },
+  { valeur: "fournisseur", titre: "Tarifs fournisseurs", exemple: "prix d'achat et promos de vos fournisseurs, pour comparer" },
   { valeur: "ancien_devis", titre: "Anciens devis", exemple: "vos devis déjà envoyés, pour que l'IA s'en inspire" },
   { valeur: "legal", titre: "Documents légaux", exemple: "CGV, attestation d'assurance, mentions obligatoires" },
   { valeur: "autre", titre: "Autres", exemple: "notes, fiches techniques…" },

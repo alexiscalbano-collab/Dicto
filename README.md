@@ -15,6 +15,7 @@ Artisans du bâtiment, cabinets d'expertise comptable, juristes et avocats, cons
 - 👥 Plusieurs personnes par entreprise (le patron invite ses employés)
 - 🧰 Adapté au métier : bâtiment, comptabilité, juridique, ou toute autre activité
 - 💡 Suggestion des postes oubliés, à partir des anciens devis
+- 🏷️ Prix fournisseurs : meilleur prix d'achat et promos en cours, dans ses tarifs fournisseurs et sur internet
 - 💬 Assistant qui répond aux questions sur ses documents
 - 🔐 Connexion avec Google ou Microsoft, double authentification (appli ou e-mail), gestion des appareils connectés
 - 🛡️ Données isolées par entreprise, chiffrées, jamais utilisées pour entraîner une IA
@@ -373,6 +374,26 @@ Sans `SMTP_HOST` dans le `.env`, l'e-mail s'affiche dans le terminal de l'API, a
 - Preuve gardée : nom saisi, date, adresse IP, navigateur (signature électronique simple). Le PDF porte la
   mention « Accepté en ligne le … par … ». L'entreprise est prévenue par e-mail ; un devis accepté ne se modifie plus.
 
+## Prix fournisseurs
+
+Sur un devis, « Comparer les prix » cherche, pour chaque fourniture (la main-d'œuvre est ignorée), le prix d'achat :
+
+1. **Dans les tarifs fournisseurs** importés (catégorie « Tarifs fournisseurs » dans Documents) : gratuit, ce sont les
+   vrais prix d'achat du professionnel. Les colonnes « Prix promo » (ou « Remise % ») et « Fin promo » sont lues ; une
+   promotion terminée est ignorée. Ces tarifs ne sont **jamais** recopiés tels quels dans un devis dicté (prix d'achat).
+2. **Sur internet**, si la case est cochée : un seul appel à l'API Mistral (outil `web_search`, `store=false`) pour tout
+   le devis, avec seulement la désignation des articles et les fournisseurs suivis. Une offre n'est gardée que si sa page
+   a réellement été consultée par la recherche ; le prix est relu et borné par le code. Résultats en cache 24 h.
+
+Coût : environ 0,03 € par recherche web chez Mistral, d'où un **quota mensuel par formule** (Découverte 0, Solo 50,
+Pro 150, Équipe 300, Entreprise 600 ; `app/formules.py`). Une erreur de l'API n'est pas décomptée.
+
+« Utiliser » reprend le prix d'achat HT × le **coefficient** de l'entreprise (Mon entreprise → Prix fournisseurs, 1,30 =
++30 %) ; la ligne passe « validée » avec le fournisseur, la promo et la page en source. Les fournisseurs cités dans les
+documents sont proposés automatiquement (`services/prix_fournisseurs.py`).
+
+Configuration : `RECHERCHE_PRIX_INTERNET=true` et `MISTRAL_API_KEY` (même si `LLM_FOURNISSEUR` est un autre moteur).
+
 ## Administration
 
 Réservée aux adresses de `ADMIN_EMAILS` (fichier `.env`, jamais dans le code), avec la double authentification
@@ -450,6 +471,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 - [x] Acceptation du devis en ligne et relances automatiques
 - [x] Employés (invitations)
 - [x] Lecture des PDF scannés et des photos (OCR)
+- [x] Prix fournisseurs : tarifs importés, promos, recherche internet avec quota
 - [x] Application installable (PWA)
 - [x] Préparation de la mise en ligne (Docker, https, sauvegardes, alertes)
 - [ ] Mise en ligne sur un serveur (OVH)

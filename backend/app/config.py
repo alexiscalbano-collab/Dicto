@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     mistral_api_key: str = ""
     mistral_modele: str = "mistral-medium-latest"
     mistral_transcription_modele: str = "voxtral-mini-latest"
+    # Prix fournisseurs : recherche sur internet par l'API Mistral (outil web_search). Il faut MISTRAL_API_KEY,
+    # quel que soit LLM_FOURNISSEUR. false = comparaison avec les tarifs importés seulement.
+    recherche_prix_internet: bool = True
+    mistral_modele_recherche: str = "mistral-medium-latest"
     # Connexion avec Google / Microsoft (SSO). Vide = bouton masqué. Voir README, « Connexion Google et Microsoft ».
     google_client_id: str = ""
     google_client_secret: str = ""

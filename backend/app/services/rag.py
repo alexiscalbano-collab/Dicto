@@ -62,7 +62,8 @@ def indexer(db: Session, doc: Document) -> int:
 
 
 def rechercher(
-    db: Session, entreprise_id: uuid.UUID, requete: str, k: int = 5, categories: list[str] | None = None
+    db: Session, entreprise_id: uuid.UUID, requete: str, k: int = 5, categories: list[str] | None = None,
+    exclure: list[str] | None = None,
 ) -> list[dict]:
     """Les k passages les plus utiles pour la requête, parmi les documents de l'entreprise uniquement."""
     requete = requete.strip()
@@ -71,6 +72,8 @@ def rechercher(
     filtre = select(Morceau, Document).join(Document).where(Morceau.entreprise_id == entreprise_id)
     if categories:
         filtre = filtre.where(Document.categorie.in_(categories))
+    if exclure:
+        filtre = filtre.where(Document.categorie.not_in(exclure))
     lignes = db.execute(filtre).all()
     if not lignes:
         return []

@@ -12,7 +12,7 @@ PREFIXE = "Exemple – "
 @dataclass(frozen=True)
 class Exemple:
     nom: str  # sans le préfixe
-    categorie: str  # tarifs, ancien_devis, legal
+    categorie: str  # tarifs, fournisseur, ancien_devis, legal
     contenu: str
 
 
@@ -65,6 +65,14 @@ Déplacement — 1 forfait — 35,00 €
 Total HT : 1 986,00 € — TVA 10 % : 198,60 € — Total TTC : 2 184,60 €
 Délai : 5 jours de travaux.
 """),
+        Exemple("Tarif fournisseur Sanitaire Sud.csv", "fournisseur",
+                "Désignation;Réf.;Prix HT (€);Prix promo HT (€);Fin promo\n"
+                "Receveur de douche extra-plat 120×90;REC-120;265,00;229,00;31/01\n"
+                "Paroi de douche vitrée 120 cm;PAR-120;298,00\n"
+                "Mitigeur thermostatique de douche;MIT-TH;142,00;119,00;31/01\n"
+                "Kit d'étanchéité sous carrelage;KIT-ET;61,00\n"
+                "WC suspendu avec bâti-support;WCS-01;389,00\n"
+                "Chauffe-eau électrique 200 L;CE-200;455,00;419,00;15/01\n"),
         Exemple("Conditions générales.txt", "legal", CGV_COMMUNES + "7. Garanties : garantie de parfait achèvement (1 an), biennale (2 ans) et décennale.\n"),
     ],
     "comptabilite": [

@@ -65,6 +65,12 @@ export default function Confidentialite() {
         30 jours pour détecter les abus, sauf si l&apos;option « sans conservation » est activée.
       </p>
       <p>
+        Comparaison des prix fournisseurs sur internet (seulement si vous la demandez) : seule la désignation des articles
+        (« receveur de douche 120×90 ») et le nom de vos fournisseurs sont envoyés pour la recherche, jamais votre client ni
+        votre devis, sans conservation chez le prestataire. Les prix relevés sont des prix publics, gardés 24 heures pour
+        éviter de refaire la même recherche.
+      </p>
+      <p>
         L&apos;IA propose un brouillon : aucune décision n&apos;est prise automatiquement à votre place. Vous relisez, modifiez
         et validez chaque devis.
       </p>

@@ -111,7 +111,7 @@ class SessionOut(BaseModel):
 
 # ---------- Documents ----------
 
-Categorie = Literal["tarifs", "ancien_devis", "legal", "autre"]
+Categorie = Literal["tarifs", "fournisseur", "ancien_devis", "legal", "autre"]  # fournisseur : prix d'achat
 
 
 class DocumentOut(BaseModel):

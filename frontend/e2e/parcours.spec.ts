@@ -208,3 +208,28 @@ test("un cabinet comptable voit des textes de son métier", async ({ page }) => 
   await expect(page.getByLabel("Votre activité")).toHaveValue("comptabilite");
   await expect(page.getByText("Gestion des déchets du chantier")).toHaveCount(0);
 });
+
+test("prix fournisseurs : promo trouvée dans les tarifs, prix repris avec le coefficient", async ({ page }) => {
+  await inscrire(page);
+  expect((await page.request.put("/api/entreprise", { data: PROFIL })).ok()).toBeTruthy();
+  expect((await page.request.post("/api/demarrage/exemples")).ok()).toBeTruthy();
+  expect((await page.request.put("/api/prix-fournisseurs", { data: { fournisseurs: [], coef_marge: 1.3 } })).ok()).toBeTruthy();
+  const reponse = await page.request.post("/api/devis", {
+    data: {
+      titre: "Douche", client: "M. Martin", taux_tva: 10, dictee: "", suggestions: [],
+      lignes: [
+        { libelle: "Receveur de douche extra-plat 120x90", quantite: 1, unite: "u", prix_unitaire: 389, statut: "valide" },
+        { libelle: "Pose receveur", quantite: 1, unite: "forfait", prix_unitaire: 150, statut: "valide" },
+      ],
+    },
+  });
+  const devis = await reponse.json();
+  await aller(page, `/devis/${devis.id}`);
+  const zone = page.getByRole("region", { name: "Prix fournisseurs" });
+  await zone.getByRole("button", { name: "Comparer les prix" }).click();
+  await expect(zone.getByText(/Promo −14 %/)).toBeVisible();
+  await expect(zone.getByText("Pose receveur")).toHaveCount(0);
+  await zone.getByRole("button", { name: /Utiliser : 297,70/ }).click();
+  await expect(page.getByText("Prix fournisseur repris dans le devis.")).toBeVisible();
+  await expect(page.getByText(/Achat 229,00 € HT chez Sanitaire Sud/)).toBeVisible();
+});

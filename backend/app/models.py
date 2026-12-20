@@ -52,6 +52,9 @@ class Entreprise(Base):
     suspendue_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     suspension_motif: Mapped[str | None] = mapped_column(String(300), nullable=True)
     demarrage_masque: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())  # démarrage guidé fermé
+    # Prix fournisseurs : coefficient appliqué au prix d'achat (1,30 = +30 %) et fournisseurs suivis
+    coef_marge: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fournisseurs: Mapped[list | None] = mapped_column(JSON, nullable=True)
 
     utilisateurs: Mapped[list["Utilisateur"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
     documents: Mapped[list["Document"]] = relationship(back_populates="entreprise", cascade="all, delete-orphan")
@@ -145,7 +148,7 @@ class Document(Base):
     entreprise_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("entreprises.id", ondelete="CASCADE"), index=True)
     ajoute_par_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("utilisateurs.id", ondelete="SET NULL"), nullable=True)
     nom: Mapped[str] = mapped_column(String(255))  # nom d'origine, pour l'affichage uniquement
-    categorie: Mapped[str] = mapped_column(String(20))  # tarifs | ancien_devis | legal | autre
+    categorie: Mapped[str] = mapped_column(String(20))  # tarifs | fournisseur | ancien_devis | legal | autre
     extension: Mapped[str] = mapped_column(String(10))
     taille: Mapped[int] = mapped_column(Integer)  # octets
     empreinte: Mapped[str] = mapped_column(String(64), index=True)  # SHA-256, pour repérer les doublons
@@ -341,3 +344,28 @@ class JournalAdmin(Base):
     detail: Mapped[str | None] = mapped_column(String(500), nullable=True)
     ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
+
+
+class PrixInternet(Base):
+    """Cache des prix relevés sur internet pour un article (24 h), partagé : ce sont des prix publics,
+    et seule la désignation de l'article est envoyée, jamais le client ni le devis."""
+
+    __tablename__ = "prix_internet"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    cle: Mapped[str] = mapped_column(String(64), index=True)  # empreinte de l'article et des fournisseurs
+    article: Mapped[str] = mapped_column(String(200))
+    offres: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, index=True)
+
+
+class RecherchePrix(Base):
+    """Recherches internet faites par une entreprise : sert au quota mensuel de sa formule."""
+
+    __tablename__ = "recherches_prix"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    entreprise_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("entreprises.id", ondelete="CASCADE"), index=True)
+    nb_articles: Mapped[int] = mapped_column(Integer, default=0)
+    nb_recherches: Mapped[int] = mapped_column(Integer, default=0)  # recherches web facturées par Mistral
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)

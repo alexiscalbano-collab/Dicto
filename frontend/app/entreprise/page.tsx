@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { BarreNavigation } from "@/components/BarreNavigation";
+import { ReglagesPrixFournisseurs } from "@/components/PrixFournisseurs";
 import { Protege } from "@/components/Protege";
 import { Bouton, Champ, Erreur } from "@/components/ui";
 import { entrepriseApi, type ProfilEntreprise, type ProfilSortie } from "@/lib/api";
@@ -38,6 +39,7 @@ export default function MonEntreprise() {
               </div>
             </header>
             <Formulaire />
+            <ReglagesPrixFournisseurs />
           </main>
           <BarreNavigation />
         </>

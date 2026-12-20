@@ -95,9 +95,11 @@ def extraits_utiles(db: Session, entreprise_id: uuid.UUID, dictee: str) -> list[
                 vus.add(cle)
                 resultats.append(r)
 
+    # Les tarifs fournisseurs sont des prix d'ACHAT : jamais recopiés tels quels dans un devis
+    sans_achat = ["fournisseur"]
     for element in _elements(dictee)[:10]:
-        ajouter(rag.rechercher(db, entreprise_id, element, k=2))
-    ajouter(rag.rechercher(db, entreprise_id, dictee, k=4))
+        ajouter(rag.rechercher(db, entreprise_id, element, k=2, exclure=sans_achat))
+    ajouter(rag.rechercher(db, entreprise_id, dictee, k=4, exclure=sans_achat))
     # Les anciens devis servent aux suggestions : on en garde toujours un peu
     ajouter(rag.rechercher(db, entreprise_id, dictee, k=2, categories=["ancien_devis"]))
     return resultats

@@ -21,13 +21,14 @@ class Formule:
     utilisateurs: int | None
     acceptation_en_ligne: bool
     relances: bool
+    recherches_prix_par_mois: int  # recherches de prix sur internet (environ 0,03 € chacune chez Mistral)
 
 
 FORMULES: dict[str, Formule] = {
-    "decouverte": Formule("Découverte", 0, 0, 3, 10, 10, 0, 1, False, False),
-    "solo": Formule("Solo", 15, 12, None, 60, 100, 30, 1, True, False),
-    "pro": Formule("Pro", 25, 20, None, 200, 500, 200, 2, True, True),
-    "equipe": Formule("Équipe", 45, 36, None, 600, None, 1000, 5, True, True),
-    "entreprise": Formule("Entreprise", 89, 71, None, 2000, None, 3000, None, True, True),  # utilisateurs illimités
+    "decouverte": Formule("Découverte", 0, 0, 3, 10, 10, 0, 1, False, False, 0),
+    "solo": Formule("Solo", 15, 12, None, 60, 100, 30, 1, True, False, 50),
+    "pro": Formule("Pro", 25, 20, None, 200, 500, 200, 2, True, True, 150),
+    "equipe": Formule("Équipe", 45, 36, None, 600, None, 1000, 5, True, True, 300),
+    "entreprise": Formule("Entreprise", 89, 71, None, 2000, None, 3000, None, True, True, 600),  # utilisateurs illimités
 }
 LA_PLUS_COMPLETE = "entreprise"  # offerte à vie aux administrateurs

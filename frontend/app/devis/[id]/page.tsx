@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { BarreNavigation } from "@/components/BarreNavigation";
 import { PassageSurligne } from "@/components/PassageSurligne";
+import { ComparaisonPrixFournisseurs } from "@/components/PrixFournisseurs";
 import { Protege } from "@/components/Protege";
 import { Bouton, Champ, Erreur } from "@/components/ui";
 import {
@@ -400,6 +401,14 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
           </p>
         )}
       </section>
+
+      <ComparaisonPrixFournisseurs devis={devis} modifie={modifie} apresReprise={(d) => {
+        const e = versEdition(d);
+        setDevis(d);
+        setEdition(e);
+        setReference(JSON.stringify(e));
+        setMessage("Prix fournisseur repris dans le devis.");
+      }} />
 
       <PdfEtEnvoi devis={devis} modifie={modifie} apresEnvoi={(d) => {
         const e = versEdition(d);

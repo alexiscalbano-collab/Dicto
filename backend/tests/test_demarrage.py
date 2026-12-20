@@ -18,9 +18,9 @@ def test_parcours_complet(client):
     assert d["visible"] and not d["termine"] and d["manquants"]
 
     d = client.post("/demarrage/exemples", headers=auth(token)).json()
-    assert etapes(d)["documents"] and d["exemples_charges"] == 3
+    assert etapes(d)["documents"] and d["exemples_charges"] == 4
     docs = client.get("/documents", headers=auth(token)).json()
-    assert len(docs) == 3 and all(x["nom"].startswith(exemples.PREFIXE) for x in docs)
+    assert len(docs) == 4 and all(x["nom"].startswith(exemples.PREFIXE) for x in docs)
     assert {x["statut"] for x in docs} == {"pret"}
     assert client.post("/demarrage/exemples", headers=auth(token)).status_code == 409
 
