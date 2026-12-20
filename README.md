@@ -40,12 +40,12 @@ dicto/
 ├── .github/workflows/ci.yml  # tests, lint et build à chaque push
 ├── backend/                  # API FastAPI
 │   ├── app/
-│   │   ├── routers/          # auth, sso (Google / Microsoft), compte, entreprise (et choix du métier),
-│   │   │                     # documents, devis (dictée et rédaction), mes_devis (devis enregistrés, PDF,
-│   │   │                     # envoi), acceptation (lien client), factures, prix (prix fournisseurs), equipe,
-│   │   │                     # demarrage (démarrage guidé), assistant, admin
-│   │   ├── services/         # dictée, rédaction du devis, PDF, e-mail, extraction et OCR, découpage,
-│   │   │                     # embeddings, RAG, LLM, prix fournisseurs, exemples, stockage, sso, relances, alertes
+│   │   ├── routers/          # les routes HTTP seulement (validation, appels aux services) : auth, sso, compte,
+│   │   │                     # entreprise, documents, devis (dictée et rédaction), mes_devis, acceptation,
+│   │   │                     # factures, prix, equipe, demarrage, assistant, admin. Un routeur n'en importe jamais un autre
+│   │   ├── services/         # la logique : devis_enregistres, factures (+ facturx), entreprise, connexion,
+│   │   │                     # acceptation, documents, administration, dictée, rédaction du devis, PDF, e-mail,
+│   │   │                     # extraction et OCR, découpage, embeddings, RAG, LLM, prix fournisseurs, relances…
 │   │   ├── metiers.py, formules.py  # réglages par métier ; formules d'abonnement et leurs limites
 │   │   ├── models.py, schemas.py, security.py, migrations.py
 │   │   └── main.py
@@ -58,7 +58,7 @@ dicto/
 │   │                         # assistant, mon entreprise, équipe, sécurité, administration, acceptation
 │   │                         # client, connexion, inscription, invitation, pages légales, hors ligne
 │   ├── components/
-│   └── lib/                  # client de l'API, calculs des devis
+│   └── lib/                  # client de l'API (lib/api/, un fichier par domaine), calculs des devis
 ├── deploiement/              # Caddyfile et scripts du serveur
 ├── maquettes/                # Maquettes HTML (ouvrir maquettes/index.html)
 ├── db/init.sql               # Extensions PostgreSQL (pgvector)
@@ -104,7 +104,8 @@ Les tests utilisent SQLite en mémoire. Pour les lancer sur PostgreSQL, comme en
 
 | Route | Rôle |
 |---|---|
-| `POST /auth/inscription` | Crée l'entreprise et le compte patron |
+| `POST /auth/inscription` | Crée l'entreprise et le compte patron, puis envoie un code (`etape: "email"`) ; même réponse si l'adresse a déjà un compte |
+| `POST /auth/email/verifier` · `/auth/email/renvoyer` | Code reçu par e-mail : l'adresse est prouvée, le compte s'active |
 | `POST /auth/connexion` | E-mail + mot de passe. Ouvre la session, ou demande le code (`etape: "2fa"`) |
 | `POST /auth/verification` | Code à 6 chiffres (appli ou e-mail) → session ouverte |
 | `POST /auth/verification/renvoyer` | Renvoie le code par e-mail (toutes les 30 s max) |
@@ -130,6 +131,12 @@ Les tests utilisent SQLite en mémoire. Pour les lancer sur PostgreSQL, comme en
 - Secret TOTP chiffré en base
 - Mot de passe oublié : même réponse que l'adresse ait un compte ou non ; le lien est dans le `#` de l'adresse (jamais dans les journaux) ; le changement déconnecte tous les appareils
 - Inscription : acceptation des conditions obligatoire, date et version enregistrées (`CONDITIONS_VERSION`)
+- **Adresse e-mail prouvée** avant toute session (code par e-mail, ou Google, invitation, lien de réinitialisation) :
+  personne ne peut réserver l'adresse d'un autre. Google ne rattache qu'à un compte confirmé, l'administration exige
+  une adresse confirmée, et un compte jamais confirmé (vide) est remplacé par le vrai titulaire. 20 inscriptions
+  par IP et par heure au plus
+- **Une clé par usage**, dérivée de `JWT_SECRET` (HKDF) : sessions, codes e-mail, liens de réinitialisation,
+  invitations et liens d'acceptation. Changer `JWT_SECRET` déconnecte tout le monde et annule les liens en cours
 
 ### Connexion Google et Microsoft
 
@@ -266,9 +273,15 @@ détaille la TVA par taux. Une ligne à 0 % hors franchise demande une mention d
 l'échéance puis tous les 7 jours, 3 fois au plus, PDF joint ; devis sans réponse relancé une fois après 7 jours,
 avec un nouveau lien d'acceptation. Le client répond directement à l'entreprise. Une tâche de l'API passe toutes
 les heures (`RELANCES_ACTIVES=false` pour la couper) ; une relance est réservée en base avant l'envoi, donc
-jamais envoyée deux fois.
+jamais envoyée deux fois. Sur PostgreSQL, un verrou (`pg_try_advisory_lock`) fait en plus qu'un seul processus
+fait le passage, même avec plusieurs workers ou serveurs.
 
-La facture électronique (obligatoire pour les factures entre entreprises en France, réception depuis septembre 2026, émission pour les petites entreprises en septembre 2027) passe par une plateforme agréée : à brancher plus tard.
+**Factur-X** : le PDF de chaque facture, acompte et avoir porte ses données en XML (norme CII, profil EN 16931,
+`services/facturx.py`) : SIREN et TVA du vendeur, SIREN du client, lignes, TVA par taux, échéance, acomptes
+déduits, facture annulée par un avoir. Le XML est vérifié contre le schéma officiel avant d'être joint ; les tests
+vérifient aussi les règles de calcul EN 16931. La facture électronique est obligatoire entre entreprises en France
+(réception depuis septembre 2026, émission pour les PME et TPE en septembre 2027). Restent : embarquer les
+polices pour un PDF/A-3 complet (contrôle veraPDF), puis la transmission par une plateforme agréée.
 
 ## Recherche dans les documents (RAG)
 
@@ -461,6 +474,10 @@ l'employé choisit son mot de passe. L'employé fait des devis et ajoute des doc
 - **Front** : `cd frontend && npm run lint && npm run typecheck`.
 - **Parcours dans le navigateur** : `cd frontend && npm run build && npm run e2e` (Playwright : inscription et choix du métier, mot de passe oublié, pages légales, démarrage guidé, devis → facture, prix fournisseurs). L'API et le front sont lancés tout seuls, sur une base jetable.
 - **CI** : GitHub Actions lance tout ça à chaque push et à chaque pull request (tests sur SQLite et PostgreSQL, lint, types, build, parcours).
+- **Documents Word** (`docs/*.docx`) : pour voir leur texte dans `git diff`, une fois par machine :
+  `git config diff.docx.textconv "pandoc --to=plain"` (avec pandoc installé).
+- **Branche `main`** : sur GitHub, Settings → Branches → protéger `main` et interdire le force-push, dès qu'une
+  deuxième personne travaille sur le dépôt.
 - **Dépendances Python figées** : on modifie `requirements.in`, puis `uv pip compile requirements.in --universal --python-version 3.12 -o requirements.txt`.
 - **Base de données** : migrations Alembic (`backend/migrations/`), appliquées automatiquement au démarrage de l'API. Après une modification de `app/models.py` : `cd backend && alembic revision --autogenerate -m "description"`, puis relire le fichier créé.
 
@@ -519,4 +536,5 @@ docker compose -f docker-compose.prod.yml up -d --build
 - [ ] Mise en ligne sur un serveur (OVH)
 - [ ] Tests avec de vrais utilisateurs (artisans, comptables, juristes…)
 - [ ] Abonnements (Stripe)
-- [ ] Facture électronique (plateforme agréée)
+- [x] Factur-X (profil EN 16931) sur les factures, acomptes et avoirs
+- [ ] PDF/A-3 complet (polices embarquées) et transmission par une plateforme agréée
