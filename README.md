@@ -514,6 +514,10 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 ## Roadmap
 
+> **Gel des fonctionnalités** jusqu'à la fin du test avec le premier utilisateur (cabinet comptable et juridique) :
+> seulement des corrections, de la sécurité et la mise en ligne. On regarde ensuite ce qu'il utilise vraiment avant
+> d'ajouter quoi que ce soit ; Stripe vient juste après.
+
 - [x] Comptes, sessions et double authentification
 - [x] Export et suppression des données
 - [x] Envoi des documents et extraction du texte
