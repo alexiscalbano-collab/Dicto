@@ -4,7 +4,7 @@
 
 Dicto permet à tout professionnel qui fait des devis de le créer en moins d'une minute : il décrit la prestation à l'oral, et l'IA génère un devis complet en s'appuyant sur **ses propres documents** (tarifs, catalogue, anciens devis, CGV).
 
-Artisans du bâtiment, cabinets d'expertise comptable, juristes et avocats, consultants, formateurs… : le métier choisi à l'inscription adapte les exemples, les consignes données à l'IA et les mentions imprimées sur les devis et factures (voir « Métiers »).
+Artisans du bâtiment, cabinets d'expertise comptable, avocats, notaires et juristes, consultants, formateurs… : le métier choisi à la première connexion adapte les exemples, les consignes données à l'IA et les mentions imprimées sur les devis et factures (voir « Métiers »).
 
 ## Fonctionnalités
 
@@ -13,12 +13,14 @@ Artisans du bâtiment, cabinets d'expertise comptable, juristes et avocats, cons
 - 📄 Devis généré à partir de ses propres prix (RAG), TVA par ligne, puis facture, acompte ou avoir en un clic
 - ✍️ Le client accepte le devis en ligne, sans compte ; relances automatiques des devis et des factures
 - 👥 Plusieurs personnes par entreprise (le patron invite ses employés)
-- 🧰 Adapté au métier : bâtiment, comptabilité, juridique, ou toute autre activité
+- 🧰 Adapté au métier, choisi à la première connexion : bâtiment, comptabilité, juridique et notariat, ou toute autre activité
+- 🚀 Démarrage guidé, avec des documents d'exemple pour essayer tout de suite
 - 💡 Suggestion des postes oubliés, à partir des anciens devis
 - 🏷️ Prix fournisseurs : meilleur prix d'achat et promos en cours, dans ses tarifs fournisseurs et sur internet
 - 💬 Assistant qui répond aux questions sur ses documents
 - 🔐 Connexion avec Google ou Microsoft, double authentification (appli ou e-mail), gestion des appareils connectés
 - 🛡️ Données isolées par entreprise, chiffrées, jamais utilisées pour entraîner une IA
+- 🧑‍💼 Administration de la plateforme et formules d'abonnement (Découverte, Solo, Pro, Équipe, Entreprise)
 
 ## Stack
 
@@ -38,11 +40,13 @@ dicto/
 ├── .github/workflows/ci.yml  # tests, lint et build à chaque push
 ├── backend/                  # API FastAPI
 │   ├── app/
-│   │   ├── routers/          # auth, sso (Google / Microsoft), compte, entreprise, documents, devis
-│   │   │                     # (dictée et rédaction), mes_devis (devis enregistrés, PDF, envoi), acceptation
-│   │   │                     # (lien client), factures, equipe, assistant
+│   │   ├── routers/          # auth, sso (Google / Microsoft), compte, entreprise (et choix du métier),
+│   │   │                     # documents, devis (dictée et rédaction), mes_devis (devis enregistrés, PDF,
+│   │   │                     # envoi), acceptation (lien client), factures, prix (prix fournisseurs), equipe,
+│   │   │                     # demarrage (démarrage guidé), assistant, admin
 │   │   ├── services/         # dictée, rédaction du devis, PDF, e-mail, extraction et OCR, découpage,
-│   │   │                     # embeddings, RAG, LLM, stockage, sso, relances, alertes
+│   │   │                     # embeddings, RAG, LLM, prix fournisseurs, exemples, stockage, sso, relances, alertes
+│   │   ├── metiers.py, formules.py  # réglages par métier ; formules d'abonnement et leurs limites
 │   │   ├── models.py, schemas.py, security.py, migrations.py
 │   │   └── main.py
 │   ├── migrations/           # migrations Alembic de la base
@@ -50,8 +54,9 @@ dicto/
 │   ├── scripts/              # modèle whisper, compte de démonstration
 │   └── tests/
 ├── frontend/                 # Application Next.js
-│   ├── app/                  # pages : accueil, dictée, devis, documents, assistant, mon entreprise,
-│   │                         # sécurité, connexion, inscription, hors ligne
+│   ├── app/                  # pages : métier (1re connexion), accueil, dictée, devis, factures, documents,
+│   │                         # assistant, mon entreprise, équipe, sécurité, administration, acceptation
+│   │                         # client, connexion, inscription, invitation, pages légales, hors ligne
 │   ├── components/
 │   └── lib/                  # client de l'API, calculs des devis
 ├── deploiement/              # Caddyfile et scripts du serveur
@@ -156,6 +161,8 @@ URI de redirection : `{FRONTEND_URL}/api/auth/sso/microsoft/retour`. Puis Certif
 | `POST /documents/reindexer` | Indexe les documents pas encore prêts (`?tout=true` : tous) |
 | `DELETE /documents/{id}` | Suppression (patron, ou employé pour ses propres documents) |
 
+- Catégories : **Vos tarifs** (prix de vente), **Tarifs fournisseurs** (prix d'achat et promos, pour comparer ;
+  jamais recopiés dans un devis), **Anciens devis**, **Documents légaux**, **Autres**
 - Formats : PDF, Excel (.xlsx), Word (.docx), CSV, TXT, photos JPEG et PNG, 10 Mo maximum
 - Le contenu est vérifié (un `.exe` renommé en `.pdf` est refusé), ainsi que la taille une fois décompressé (xlsx, docx)
 - Fichiers rangés sous un nom généré, par entreprise : le nom envoyé n'est jamais utilisé comme chemin
@@ -164,6 +171,14 @@ URI de redirection : `{FRONTEND_URL}/api/auth/sso/microsoft/retour`. Puis Certif
   30 pages scannées et 4 minutes au plus par document. Sur un Mac : `brew install tesseract tesseract-lang`.
   Sans Tesseract, le document est gardé et signalé « sans texte »
 - Si la lecture échoue de façon inattendue, le document est gardé et marqué illisible : l'envoi ne plante jamais
+
+## Démarrage guidé
+
+Après le choix du métier, l'accueil affiche « Bien démarrer » avec trois étapes cochées toutes seules :
+compléter Mon entreprise, ajouter des documents, faire un premier devis (`GET /demarrage`).
+« Charger des documents d'exemple » ajoute des documents fictifs adaptés au métier (tarifs, tarif fournisseur
+avec promos pour le bâtiment, ancien devis, CGV ; `services/exemples.py`), nommés « Exemple – … » et retirables
+en un clic. La carte disparaît une fois les étapes faites, ou avec « Masquer ».
 
 ## Dictée
 
@@ -272,6 +287,8 @@ Un document envoyé est indexé tout de suite. S'il n'a pas pu l'être (modèle 
 - Transcription de la dictée et recherche dans les documents faites en local : les documents ne sont envoyés à aucun service d'IA pour être indexés
 - Rédaction du devis en local par défaut (Ollama) ; en ligne, uniquement via des API sans entraînement sur les données clients
 - En production, Mistral (France) est recommandé : dictée et devis restent dans l'UE. Avec Groq (États-Unis), le dire dans la politique de confidentialité et activer « Zero Data Retention »
+- Compte Mistral : désactiver « Autoriser l'utilisation de vos appels API pour entraîner les modèles » (Admin → Confidentialité) et laisser les modèles Labs désactivés
+- Prix fournisseurs sur internet (seulement à la demande) : seule la désignation des articles part, jamais le client ni le devis, sans conservation chez Mistral (`store=false`)
 - Export et suppression du compte à tout moment
 
 Pages légales (mentions, CGV, confidentialité, contrat de sous-traitance) : voir « Pages légales ».
@@ -346,6 +363,10 @@ l'un prêt à envoyer, l'autre avec des lignes à relire. Options : `--email`, `
 | Route | Rôle |
 | --- | --- |
 | `GET /entreprise` · `PUT /entreprise` | Informations légales imprimées sur les devis (modifiables par le patron) |
+| `PUT /entreprise/metier` | Métier choisi à la première connexion (et précision pour « Autre activité ») |
+| `GET /prix-fournisseurs` · `PUT /prix-fournisseurs` | Fournisseurs suivis, coefficient de marge, quota de recherches internet |
+| `POST /devis/{id}/prix-fournisseurs` | Compare les prix des fournitures d'un devis (tarifs importés, et internet si demandé) |
+| `POST /devis/{id}/lignes/{ligne}/prix-fournisseur` | Reprend un prix fournisseur × coefficient dans la ligne |
 | `POST /entreprise/logo` · `GET` · `DELETE` | Logo PNG ou JPEG, réenregistré en PNG (sans métadonnées), 800 px max |
 | `GET /devis/{id}/pdf` | PDF du devis ; `?apercu=true` donne un aperçu en filigrane tant qu'il manque quelque chose |
 | `POST /devis/{id}/envoyer` | Envoie le PDF au client par e-mail (réponses adressées à l'entreprise, copie possible) |
@@ -406,8 +427,27 @@ obligatoire. Page `/admin` (lien dans « Mon compte et sécurité ») :
 
 L'administration montre des chiffres, jamais le contenu des clients (devis, factures, documents, dictées).
 Au démarrage, l'entreprise de chaque administrateur reçoit la formule Entreprise (utilisateurs illimités)
-offerte à vie. Grille des formules :
-`backend/app/formules.py` (les limites seront appliquées avec le paiement).
+offerte à vie.
+
+### Formules
+
+Prix HT par mois (`backend/app/formules.py`) :
+
+| | Découverte | Solo | Pro | Équipe | Entreprise |
+|---|---|---|---|---|---|
+| Prix mensuel | 0 € | 15 € | 25 € | 45 € | 89 € |
+| Prix annuel (par mois) | 0 € | 12 € | 20 € | 36 € | 71 € |
+| Devis par mois | 3 | illimités | illimités | illimités | illimités |
+| Dictées par mois | 10 | 60 | 200 | 600 | 2 000 |
+| Documents | 10 | 100 | 500 | illimités | illimités |
+| Pages scannées (OCR) par mois | 0 | 30 | 200 | 1 000 | 3 000 |
+| Utilisateurs | 1 | 1 | 2 | 5 | illimités |
+| Acceptation en ligne | – | ✓ | ✓ | ✓ | ✓ |
+| Relances automatiques | – | – | ✓ | ✓ | ✓ |
+| Recherches de prix sur internet par mois | 0 | 50 | 150 | 300 | 600 |
+
+Seul le quota de recherches de prix sur internet est déjà appliqué (chaque recherche coûte environ 0,03 €) ;
+les autres limites le seront avec le paiement (Stripe).
 
 ## Équipe
 
@@ -419,7 +459,7 @@ l'employé choisit son mot de passe. L'employé fait des devis et ajoute des doc
 
 - **Tests** : `cd backend && python -m pytest -q` (SQLite en mémoire) ; sur PostgreSQL avec `TEST_DATABASE_URL`.
 - **Front** : `cd frontend && npm run lint && npm run typecheck`.
-- **Parcours dans le navigateur** : `cd frontend && npm run build && npm run e2e` (Playwright : inscription, mot de passe oublié, pages légales, devis → facture). L'API et le front sont lancés tout seuls, sur une base jetable.
+- **Parcours dans le navigateur** : `cd frontend && npm run build && npm run e2e` (Playwright : inscription et choix du métier, mot de passe oublié, pages légales, démarrage guidé, devis → facture, prix fournisseurs). L'API et le front sont lancés tout seuls, sur une base jetable.
 - **CI** : GitHub Actions lance tout ça à chaque push et à chaque pull request (tests sur SQLite et PostgreSQL, lint, types, build, parcours).
 - **Dépendances Python figées** : on modifie `requirements.in`, puis `uv pip compile requirements.in --universal --python-version 3.12 -o requirements.txt`.
 - **Base de données** : migrations Alembic (`backend/migrations/`), appliquées automatiquement au démarrage de l'API. Après une modification de `app/models.py` : `cd backend && alembic revision --autogenerate -m "description"`, puis relire le fichier créé.
@@ -444,7 +484,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 - `PRODUCTION=true` : l'API refuse de démarrer avec un secret par défaut, sans https ou sans PostgreSQL, et ne publie pas sa documentation (`/docs`).
-- IA : `preparer-env.sh` propose Mistral (France, recommandé) ou Groq (gratuit) ; la recherche dans les documents reste sur le serveur.
+- IA : `preparer-env.sh` propose Mistral (France, recommandé) ou Groq (gratuit) ; la recherche dans les documents reste sur le serveur. La recherche de prix sur internet demande la clé Mistral ; sur le compte Mistral, activer « API Pay-As-You-Go » et fixer un plafond de dépenses (par exemple 10 € par mois).
 - Sauvegardes : `deploiement/sauvegarder.sh` (base + documents, 14 jours), à lancer chaque nuit par `cron`. Garder aussi une copie hors du serveur (téléchargée régulièrement, ou OVH Object Storage) : si le serveur disparaît, ses sauvegardes aussi.
 - Test des sauvegardes : `deploiement/tester-restauration.sh` charge la dernière dans une base jetable et compte ce qu'elle contient. Une fois par mois par `cron`.
 - Mise à jour : `git pull && docker compose -f docker-compose.prod.yml up -d --build`.
@@ -472,6 +512,8 @@ docker compose -f docker-compose.prod.yml up -d --build
 - [x] Employés (invitations)
 - [x] Lecture des PDF scannés et des photos (OCR)
 - [x] Prix fournisseurs : tarifs importés, promos, recherche internet avec quota
+- [x] Choix du métier à la première connexion et démarrage guidé
+- [x] Administration et formules d'abonnement
 - [x] Application installable (PWA)
 - [x] Préparation de la mise en ligne (Docker, https, sauvegardes, alertes)
 - [ ] Mise en ligne sur un serveur (OVH)

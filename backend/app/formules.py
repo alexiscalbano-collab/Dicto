@@ -1,6 +1,7 @@
 """Les formules d'abonnement de Dicto. Prix hors taxes, en euros par mois.
 
-Les limites sont celles de la grille commerciale : elles seront appliquées avec le paiement (Stripe).
+Les limites sont celles de la grille commerciale : elles seront appliquées avec le paiement (Stripe),
+sauf le quota de recherches de prix sur internet, appliqué dès maintenant parce que chaque recherche coûte.
 `None` = illimité. Une formule offerte par l'administrateur ne se paie pas et n'expire pas.
 """
 from dataclasses import dataclass
