@@ -3,10 +3,34 @@ import pyotp
 MDP = "MotDePasseSolide2026"
 
 
-def inscrire(client, email="patron@plomberie.fr"):
-    r = client.post("/auth/inscription", json={"entreprise": "Plomberie Martin", "email": email, "mot_de_passe": MDP, "accepte_conditions": True})
-    assert r.status_code == 201, r.text
+def confirmer_en_base(email: str) -> None:
+    """Raccourci des tests : l'adresse est prouvée (le parcours avec le code est dans test_verification_email.py)."""
+    from datetime import datetime, timezone
+
+    from sqlalchemy import select
+
+    from app.models import Utilisateur
+    from tests.conftest import TestSession
+
+    with TestSession() as db:
+        u = db.scalar(select(Utilisateur).where(Utilisateur.email == email.lower()))
+        u.email_verifie_le = datetime.now(timezone.utc)
+        db.commit()
+
+
+def creer_compte(client, **donnees) -> str:
+    """Inscription, adresse confirmée, connexion : renvoie le token de session."""
+    corps = {"entreprise": "Plomberie Martin", "mot_de_passe": MDP, "accepte_conditions": True, **donnees}
+    r = client.post("/auth/inscription", json=corps)
+    assert r.status_code == 201 and r.json()["etape"] == "email", r.text
+    confirmer_en_base(corps["email"])
+    r = connecter(client, corps["email"], corps["mot_de_passe"])
+    assert r.status_code == 200 and r.json()["etape"] == "complet", r.text
     return r.json()["access_token"]
+
+
+def inscrire(client, email="patron@plomberie.fr"):
+    return creer_compte(client, email=email)
 
 
 def auth(token):
@@ -30,10 +54,14 @@ def test_mot_de_passe_trop_court_refuse(client):
     assert r.status_code == 422
 
 
-def test_email_deja_utilise(client):
+def test_email_deja_utilise_reponse_neutre(client):
+    """Même réponse qu'une adresse libre : l'inscription ne révèle pas qui a un compte."""
     inscrire(client)
-    r = client.post("/auth/inscription", json={"entreprise": "Autre", "email": "patron@plomberie.fr", "mot_de_passe": MDP, "accepte_conditions": True})
-    assert r.status_code == 409
+    libre = client.post("/auth/inscription", json={"entreprise": "Autre", "email": "libre@plomberie.fr", "mot_de_passe": MDP, "accepte_conditions": True})
+    prise = client.post("/auth/inscription", json={"entreprise": "Autre", "email": "patron@plomberie.fr", "mot_de_passe": MDP, "accepte_conditions": True})
+    assert libre.status_code == prise.status_code == 201
+    assert libre.json().keys() == prise.json().keys() and prise.json()["etape"] == "email"
+    assert connecter(client).json()["etape"] == "complet"  # le vrai compte n'a pas bougé
 
 
 def test_connexion_mauvais_mdp_meme_message_que_compte_inconnu(client):

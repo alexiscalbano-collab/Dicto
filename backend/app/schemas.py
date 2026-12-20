@@ -39,7 +39,7 @@ class TokenTemporaire(BaseModel):
 
 
 class ReponseConnexion(BaseModel):
-    """etape = 'complet' (access_token rempli) ou '2fa' (token_temporaire rempli)."""
+    """etape = 'complet' (access_token rempli), '2fa' ou 'email' (token_temporaire rempli : code à saisir)."""
 
     etape: str
     access_token: str | None = None

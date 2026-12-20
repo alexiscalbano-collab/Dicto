@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { BoutonsSSO } from "@/components/BoutonsSSO";
 import { CaseConditions } from "@/components/CaseConditions";
+import { ConfirmationEmail } from "@/components/ConfirmationEmail";
 import { LiensLegaux } from "@/components/PageLegale";
 import { Bouton, Champ, ChampCode, Erreur, Logo } from "@/components/ui";
 import { authApi, MESSAGES_SSO, type Methode2FA, type ReponseConnexion } from "@/lib/api";
@@ -14,7 +15,7 @@ const DELAI_RENVOI = 30; // secondes, comme l'API
 
 export default function Connexion() {
   const router = useRouter();
-  const [etape, setEtape] = useState<"identifiants" | "code" | "entreprise">("identifiants");
+  const [etape, setEtape] = useState<"identifiants" | "code" | "email" | "entreprise">("identifiants");
   const [jetonSSO, setJetonSSO] = useState("");
   const [emailSSO, setEmailSSO] = useState("");
   const [tokenTemporaire, setTokenTemporaire] = useState("");
@@ -65,7 +66,11 @@ export default function Connexion() {
   }, []);
 
   function apresIdentification(r: ReponseConnexion) {
-    if (r.etape === "2fa" && r.token_temporaire) {
+    if (r.etape === "email" && r.token_temporaire) {
+      setTokenTemporaire(r.token_temporaire);
+      setEmailMasque(r.email_masque ?? "");
+      setEtape("email");
+    } else if (r.etape === "2fa" && r.token_temporaire) {
       setTokenTemporaire(r.token_temporaire);
       setMethode(r.methode ?? "app");
       setEmailMasque(r.email_masque ?? "");
@@ -101,12 +106,13 @@ export default function Connexion() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     envoyer(async () => {
-      await authApi.inscriptionSSO(
+      const r = await authApi.inscriptionSSO(
         jetonSSO,
         String(f.get("entreprise")),
         f.get("accepte_conditions") === "on",
       );
-      router.replace("/metier");
+      if (r.etape === "complet") router.replace("/metier");
+      else apresIdentification(r); // adresse Microsoft pas garantie : code de confirmation
     });
   }
 
@@ -129,7 +135,17 @@ export default function Connexion() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-8 bg-white px-6 py-16">
-      {etape === "entreprise" ? (
+      {etape === "email" ? (
+        <ConfirmationEmail
+          tokenTemporaire={tokenTemporaire}
+          emailMasque={emailMasque}
+          suite={apresIdentification}
+          retour={() => {
+            setEtape("identifiants");
+            setErreur(null);
+          }}
+        />
+      ) : etape === "entreprise" ? (
         <>
           <div className="flex flex-col gap-2">
             <h1 className="text-2xl font-bold">Dernière étape</h1>

@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -48,23 +48,91 @@ def _connecte(response: Response, request: Request, db: Session, user: Utilisate
 
 # ---------- Inscription / connexion ----------
 
-@router.post("/inscription", response_model=ReponseConnexion, status_code=201)
-def inscription(data: Inscription, request: Request, response: Response, db: Session = Depends(get_db)):
-    """Crée l'entreprise et son compte patron."""
-    email = data.email.lower()
-    if db.scalar(select(Utilisateur).where(Utilisateur.email == email)):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail")
-    entreprise = Entreprise(nom=data.entreprise, metier=data.metier)
-    user = Utilisateur(
-        entreprise=entreprise,
-        email=email,
-        mot_de_passe=security.hasher_mot_de_passe(data.mot_de_passe),
-        role="patron",
+
+def demande_de_code(user_id: str, email: str) -> ReponseConnexion:
+    return ReponseConnexion(
+        etape="email",
+        token_temporaire=security.creer_token(user_id, security.ETAPE_EMAIL_A_VERIFIER, minutes=30),
+        email_masque=security.masquer_email(email),
     )
+
+
+def demander_verification(user: Utilisateur, db: Session, taches: BackgroundTasks | None = None) -> ReponseConnexion:
+    """Envoie le code qui prouve l'adresse ; la session ne s'ouvrira qu'avec lui."""
+    try:
+        security.envoyer_code_email(db, user, security.BUT_INSCRIPTION, user.email, taches)
+    except HTTPException as e:
+        if e.status_code != status.HTTP_429_TOO_MANY_REQUESTS:
+            raise  # 429 : un code vient d'être envoyé, il reste valable
+    return demande_de_code(str(user.id), user.email)
+
+
+def identifie(user: Utilisateur, request: Request, response: Response, db: Session) -> ReponseConnexion:
+    """Mot de passe, Google ou Microsoft OK : d'abord la preuve de l'adresse si elle manque, puis la 2FA."""
+    if user.email_verifie_le is None:
+        return demander_verification(user, db)
+    return apres_identification(user, request, response, db)
+
+
+@router.post("/inscription", response_model=ReponseConnexion, status_code=201)
+def inscription(data: Inscription, request: Request, taches: BackgroundTasks, db: Session = Depends(get_db)):
+    """Crée l'entreprise et le compte patron, puis envoie un code : le compte s'active avec ce code.
+
+    Réponse identique que l'adresse soit libre ou déjà inscrite (rien ne révèle qui a un compte), et l'e-mail
+    part après la réponse. Un compte jamais confirmé avec la même adresse est remplacé : il ne bloque pas
+    le vrai titulaire."""
+    security.limiteur_inscriptions.verifier(_ip(request))
+    security.limiteur_inscriptions.echec(_ip(request))  # chaque inscription compte, réussie ou non
+    if not data.accepte_conditions:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, security.CONDITIONS_A_ACCEPTER)
+    email = data.email.lower()
+    mot_de_passe = security.hasher_mot_de_passe(data.mot_de_passe)  # dans tous les cas : même durée
+    existant = db.scalar(select(Utilisateur).where(Utilisateur.email == email))
+    if existant is not None and security.compte_en_attente(existant):
+        db.delete(existant.entreprise)
+        db.flush()
+        existant = None
+    if existant is not None:
+        return demande_de_code(str(uuid.uuid4()), email)  # adresse déjà inscrite : aucun code ne marchera
+    entreprise = Entreprise(nom=data.entreprise, metier=data.metier)
+    user = Utilisateur(entreprise=entreprise, email=email, mot_de_passe=mot_de_passe, role="patron")
     security.enregistrer_acceptation(user, data.accepte_conditions)
     db.add_all([entreprise, user])
     db.commit()
-    return _connecte(response, request, db, user)
+    return demander_verification(user, db, taches)
+
+
+@router.post("/email/verifier", response_model=ReponseConnexion)
+def verifier_email(data: Code2FA, request: Request, response: Response, db: Session = Depends(get_db)):
+    """Code reçu par e-mail : l'adresse est prouvée, le compte s'active, la connexion continue (2FA éventuelle)."""
+    payload = security.lire_token(data.token_temporaire)
+    if payload.get("etape") != security.ETAPE_EMAIL_A_VERIFIER:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Token non valide pour cette étape")
+    cles = (f"email-code:{payload['sub']}", f"ip:{_ip(request)}")
+    security.limiteur.verifier(*cles)
+    user = db.get(Utilisateur, uuid.UUID(payload["sub"]))
+    if user is None or security.verifier_code_email(db, user, security.BUT_INSCRIPTION, data.code) is None:
+        security.limiteur.echec(*cles)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Code incorrect ou expiré")
+    security.limiteur.reussite(*cles)
+    security.marquer_email_verifie(user)
+    db.commit()
+    if security.est_admin(user):
+        from app.routers.admin import offrir_aux_admins  # import ici : admin importe déjà ce module
+        offrir_aux_admins(db)
+    return apres_identification(user, request, response, db)
+
+
+@router.post("/email/renvoyer")
+def renvoyer_code_inscription(data: TokenTemporaire, request: Request, db: Session = Depends(get_db)):
+    """Nouveau code de confirmation (au plus un toutes les 30 secondes). Même réponse pour une adresse déjà inscrite."""
+    payload = security.lire_token(data.token_temporaire)
+    if payload.get("etape") != security.ETAPE_EMAIL_A_VERIFIER:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Token non valide pour cette étape")
+    user = db.get(Utilisateur, uuid.UUID(payload["sub"]))
+    if user is not None and user.email_verifie_le is None:
+        security.envoyer_code_email(db, user, security.BUT_INSCRIPTION, user.email)
+    return {"ok": True}
 
 
 @router.post("/connexion", response_model=ReponseConnexion)
@@ -86,7 +154,7 @@ def connexion(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, ERREUR_IDENTIFIANTS)
 
     security.limiteur.reussite(*cles)
-    return apres_identification(user, request, response, db)
+    return identifie(user, request, response, db)
 
 
 def apres_identification(user: Utilisateur, request: Request, response: Response, db: Session) -> ReponseConnexion:
@@ -195,6 +263,7 @@ def reinitialiser(data: Reinitialisation, request: Request, db: Session = Depend
         db.rollback()
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Lien expiré ou déjà utilisé. Refaites une demande.")
     user.mot_de_passe = security.hasher_mot_de_passe(data.mot_de_passe)
+    security.marquer_email_verifie(user)  # le lien est arrivé dans sa boîte : l'adresse est prouvée
     db.execute(update(SessionAppareil).where(SessionAppareil.utilisateur_id == user.id).values(revoquee=True))
     db.commit()
     security.limiteur.reussite(f"email:{user.email}")

@@ -72,6 +72,9 @@ class Utilisateur(Base):
     email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
     # hash Argon2 ; vide pour un compte créé avec Google / Microsoft, tant qu'aucun mot de passe n'est défini
     mot_de_passe: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Adresse prouvée (code reçu par e-mail, Google, invitation, lien de réinitialisation). Sans elle, pas de
+    # session, pas de rattachement à Google et pas d'administration : personne ne réserve l'adresse d'un autre.
+    email_verifie_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     role: Mapped[str] = mapped_column(String(20), default="employe")  # patron | employe
     totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)  # chiffré (Fernet)
     totp_actif: Mapped[bool] = mapped_column(Boolean, default=False)  # = double authentification active

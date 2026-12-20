@@ -30,6 +30,24 @@ async function aller(page: Page, chemin: string) {
 let compteur = 0;
 const nouvelEmail = () => `artisan${Date.now()}${compteur++}@exemple.fr`;
 
+/** Code de confirmation reçu par e-mail : en mode dev, l'API l'écrit dans son journal. */
+async function codeRecu(email: string): Promise<string> {
+  let code = "";
+  await expect(async () => {
+    const blocs = readFileSync(JOURNAL_API, "utf8").split("===== E-MAIL").filter((b) => b.includes(`À : ${email}\n`));
+    code = blocs.at(-1)?.match(/Votre code Dicto : (\d{6})/)?.[1] ?? "";
+    expect(code).not.toBe("");
+  }).toPass();
+  return code;
+}
+
+/** Après « Créer mon compte » : saisit le code reçu pour activer le compte. */
+async function confirmerAdresse(page: Page, email: string) {
+  await expect(page.getByRole("heading", { name: "Confirmez votre adresse" })).toBeVisible();
+  await page.getByLabel(/code/i).fill(await codeRecu(email));
+  await page.getByRole("button", { name: "Confirmer" }).click();
+}
+
 async function inscrire(page: Page, email = nouvelEmail(), activite = "Bâtiment et artisanat") {
   await aller(page, "/inscription");
   await page.getByLabel("Nom de l'entreprise").fill(PROFIL.nom);
@@ -38,6 +56,7 @@ async function inscrire(page: Page, email = nouvelEmail(), activite = "Bâtiment
   await page.getByLabel("Confirmer le mot de passe").fill(MDP);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await confirmerAdresse(page, email);
   // Première connexion : le métier se choisit avant tout le reste
   await expect(page.getByRole("heading", { name: "Quel est votre métier ?" })).toBeVisible();
   await pret(page);
@@ -63,7 +82,7 @@ test("inscription : les conditions générales sont obligatoires", async ({ page
   await expect(page).toHaveURL(/\/inscription$/); // la case non cochée bloque l'envoi
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
-  await expect(page.getByRole("heading", { name: "Quel est votre métier ?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Confirmez votre adresse" })).toBeVisible();
 });
 
 test("mot de passe oublié, du lien reçu jusqu'à la connexion", async ({ page, context }) => {
@@ -240,12 +259,14 @@ test("prix fournisseurs : promo trouvée dans les tarifs, prix repris avec le co
 
 test("première connexion : métier « Autre » avec précision, retrouvé dans Mon entreprise", async ({ page }) => {
   await aller(page, "/inscription");
+  const email = nouvelEmail();
   await page.getByLabel("Nom de l'entreprise").fill("Jardins Martin");
-  await page.getByLabel("Adresse e-mail").fill(nouvelEmail());
+  await page.getByLabel("Adresse e-mail").fill(email);
   await page.getByLabel("Mot de passe", { exact: true }).fill(MDP);
   await page.getByLabel("Confirmer le mot de passe").fill(MDP);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await confirmerAdresse(page, email);
   await expect(page.getByRole("heading", { name: "Quel est votre métier ?" })).toBeVisible();
   await pret(page);
   // Tant que le métier n'est pas choisi, les autres pages ramènent ici

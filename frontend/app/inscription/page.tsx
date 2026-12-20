@@ -6,15 +6,17 @@ import { useState, type FormEvent } from "react";
 
 import { BoutonsSSO } from "@/components/BoutonsSSO";
 import { CaseConditions } from "@/components/CaseConditions";
+import { ConfirmationEmail } from "@/components/ConfirmationEmail";
 import { LiensLegaux } from "@/components/PageLegale";
 import { Bouton, Champ, Erreur, Logo } from "@/components/ui";
-import { authApi } from "@/lib/api";
+import { authApi, type ReponseConnexion } from "@/lib/api";
 
 export default function Inscription() {
   const router = useRouter();
   const [mdp, setMdp] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(false);
+  const [aConfirmer, setAConfirmer] = useState<ReponseConnexion | null>(null);
 
   async function creerCompte(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -26,18 +28,33 @@ export default function Inscription() {
     setErreur(null);
     setChargement(true);
     try {
-      await authApi.inscription(
+      const r = await authApi.inscription(
         String(f.get("entreprise")),
         String(f.get("email")),
         String(f.get("mot_de_passe")),
         f.get("accepte_conditions") === "on",
       );
-      router.replace("/metier");
+      if (r.etape === "email" && r.token_temporaire) setAConfirmer(r);
+      else router.replace("/metier");
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Erreur inconnue");
     } finally {
       setChargement(false);
     }
+  }
+
+  if (aConfirmer?.token_temporaire) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-8 bg-white px-6 py-16">
+        <Logo grand />
+        <ConfirmationEmail
+          tokenTemporaire={aConfirmer.token_temporaire}
+          emailMasque={aConfirmer.email_masque ?? ""}
+          suite={(r) => (r.etape === "2fa" ? router.replace("/connexion") : router.replace("/metier"))}
+          retour={() => setAConfirmer(null)}
+        />
+      </main>
+    );
   }
 
   return (

@@ -189,12 +189,17 @@ def accepter(data: Acceptation, request: Request, response: Response, db: Sessio
     except HTTPException:
         security.limiteur.echec(cle)
         raise
-    if db.scalar(select(Utilisateur.id).where(Utilisateur.email == inv.email)):
+    existant = db.scalar(select(Utilisateur).where(Utilisateur.email == inv.email))
+    if existant is not None and security.compte_en_attente(existant):
+        db.delete(existant.entreprise)  # inscription jamais confirmée avec cette adresse : l'invitation l'emporte
+        db.flush()
+    elif existant is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail.")
     user = Utilisateur(
         entreprise_id=inv.entreprise_id, email=inv.email, role="employe",
         mot_de_passe=security.hasher_mot_de_passe(data.mot_de_passe),
     )
+    security.marquer_email_verifie(user)  # le lien d'invitation est arrivé dans sa boîte
     security.enregistrer_acceptation(user, data.accepte_conditions)
     inv.utilisee = True
     db.add(user)

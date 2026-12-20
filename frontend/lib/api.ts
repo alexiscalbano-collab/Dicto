@@ -95,7 +95,7 @@ export type Moi = {
 export type FournisseurSSO = "google" | "microsoft";
 export type CompteLie = { fournisseur: FournisseurSSO; email: string | null };
 export type ReponseConnexion = {
-  etape: "complet" | "2fa" | "inscription";
+  etape: "complet" | "2fa" | "email" | "inscription"; // email : code de confirmation de l'adresse à saisir
   email?: string; // quand etape = "inscription"
   token_temporaire?: string;
   methode?: Methode2FA;
@@ -119,6 +119,11 @@ export const authApi = {
     api<ReponseConnexion>("/auth/verification", { method: "POST", json: { token_temporaire, code } }),
   renvoyerCode: (token_temporaire: string) =>
     api<{ email_masque: string }>("/auth/verification/renvoyer", { method: "POST", json: { token_temporaire } }),
+  // Confirmation de l'adresse e-mail (inscription, ou connexion d'un compte pas encore confirmé)
+  verifierEmail: (token_temporaire: string, code: string) =>
+    api<ReponseConnexion>("/auth/email/verifier", { method: "POST", json: { token_temporaire, code } }),
+  renvoyerCodeEmail: (token_temporaire: string) =>
+    api<{ ok: boolean }>("/auth/email/renvoyer", { method: "POST", json: { token_temporaire } }),
   moi: () => api<Moi>("/auth/moi"),
   deconnexion: () => api("/auth/deconnexion", { method: "POST" }),
 

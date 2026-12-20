@@ -20,7 +20,7 @@ from app import security
 from app.config import settings
 from app.db import get_db
 from app.models import Entreprise, IdentiteExterne, Utilisateur
-from app.routers.auth import _connecte, _ip, apres_identification
+from app.routers.auth import _ip, identifie
 from app.schemas import InscriptionSSO, JetonSSO, ReponseConnexion
 from app.services import sso
 
@@ -143,7 +143,12 @@ def retour(
         lien.email = ident.email or lien.email
     else:
         existant = db.scalar(select(Utilisateur).where(Utilisateur.email == ident.email)) if ident.email else None
-        if existant is not None and ident.email_verifie:
+        if existant is not None and ident.email_verifie and security.compte_en_attente(existant):
+            # Compte jamais confirmé avec cette adresse (peut-être créé par un autre) : remplacé par le titulaire
+            db.delete(existant.entreprise)
+            db.commit()
+            existant = None
+        if existant is not None and ident.email_verifie and existant.email_verifie_le is not None:
             # E-mail vérifié par Google et identique : c'est le même titulaire, on relie les deux
             user = existant
             db.add(IdentiteExterne(utilisateur=user, fournisseur=f.nom, sujet=ident.sujet, email=ident.email))
@@ -153,7 +158,8 @@ def retour(
         elif not ident.email:
             return _vers(page_erreur + "sans_email")
         else:
-            jeton = _jeton(ETAPE_INSCRIPTION, 15, fournisseur=f.nom, sujet=ident.sujet, email=ident.email, nom=ident.nom)
+            jeton = _jeton(ETAPE_INSCRIPTION, 15, fournisseur=f.nom, sujet=ident.sujet, email=ident.email, nom=ident.nom,
+                           verifie=bool(ident.email_verifie))
             return _vers(f"/connexion#sso={jeton}")
     db.commit()
     return _vers(f"/connexion#sso={_jeton(ETAPE_CONNEXION, 2, sub=str(user.id))}")
@@ -175,25 +181,31 @@ def echanger(data: JetonSSO, request: Request, response: Response, db: Session =
     user = db.get(Utilisateur, uuid.UUID(donnees["sub"]))
     if user is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Compte introuvable")
-    return apres_identification(user, request, response, db)
+    return identifie(user, request, response, db)
 
 
 @router.post("/inscription", response_model=ReponseConnexion, status_code=201)
 def inscription(data: InscriptionSSO, request: Request, response: Response, db: Session = Depends(get_db)):
     """Crée l'entreprise et le compte patron à partir d'un compte Google / Microsoft (sans mot de passe)."""
     donnees = _lire(data.jeton, ETAPE_INSCRIPTION)
+    en_attente = db.scalar(select(Utilisateur).where(Utilisateur.email == donnees["email"]))
+    if en_attente is not None and donnees.get("verifie") and security.compte_en_attente(en_attente):
+        db.delete(en_attente.entreprise)
+        db.flush()
     if db.scalar(select(IdentiteExterne).where(
         IdentiteExterne.fournisseur == donnees["fournisseur"], IdentiteExterne.sujet == donnees["sujet"]
     )) or db.scalar(select(Utilisateur).where(Utilisateur.email == donnees["email"])):
         raise HTTPException(status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail")
     entreprise = Entreprise(nom=data.entreprise.strip(), metier=data.metier)
     user = Utilisateur(entreprise=entreprise, email=donnees["email"], mot_de_passe=None, role="patron")
+    if donnees.get("verifie"):
+        security.marquer_email_verifie(user)  # adresse garantie par Google
     security.enregistrer_acceptation(user, data.accepte_conditions)
     _consommer(donnees)
     lien = IdentiteExterne(utilisateur=user, fournisseur=donnees["fournisseur"], sujet=donnees["sujet"], email=donnees["email"])
     db.add_all([entreprise, user, lien])
     db.commit()
-    return _connecte(response, request, db, user)
+    return identifie(user, request, response, db)
 
 
 @router.delete("/{nom}")

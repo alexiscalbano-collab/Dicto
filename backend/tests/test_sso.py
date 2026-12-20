@@ -11,6 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 from app.config import settings
 from app.services import sso
+from tests.test_auth import creer_compte
 
 CLE = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 JWK = {**json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(CLE.public_key())), "kid": "cle-test", "alg": "RS256", "use": "sig"}
@@ -78,9 +79,7 @@ def jeton(adresse: str) -> str:
 
 
 def inscrire_mdp(client, email="paul@exemple.fr"):
-    r = client.post("/auth/inscription", json={"entreprise": "Plomberie Paul", "email": email,
-                                                "mot_de_passe": "motdepasse-solide-123", "accepte_conditions": True})
-    assert r.status_code == 201
+    creer_compte(client, entreprise="Plomberie Paul", email=email, mot_de_passe="motdepasse-solide-123")
     client.cookies.clear()
 
 

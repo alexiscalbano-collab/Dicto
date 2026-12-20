@@ -89,6 +89,7 @@ def envoyer_lien_reinitialisation(destinataire: str, lien: str) -> None:
 def envoyer_code(destinataire: str, code: str, but: str) -> None:
     raisons = {
         "activation": "activer la vérification par e-mail sur votre compte Dicto",
+        "inscription": "confirmer votre adresse e-mail et activer votre compte Dicto",
         "connexion": "vous connecter à Dicto",
         "action": "confirmer une modification de sécurité sur votre compte Dicto",
     }

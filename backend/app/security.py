@@ -12,7 +12,7 @@ import pyotp
 from argon2 import PasswordHasher
 from cryptography.fernet import Fernet, InvalidToken
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
-from fastapi import Depends, HTTPException, Request, Response, status
+from fastapi import BackgroundTasks, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -31,6 +31,8 @@ _HASH_FACTICE = _hasher.hash("mot-de-passe-factice-pour-timing")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/connexion", auto_error=False)
 
 ETAPE_MDP_OK = "mdp_ok"
+ETAPE_EMAIL_A_VERIFIER = "email_a_verifier"  # compte créé, adresse pas encore prouvée
+BUT_INSCRIPTION = "inscription"
 SANS_MOT_DE_PASSE = "Votre compte n'a pas encore de mot de passe : définissez-en un dans Sécurité, puis recommencez."
 ETAPE_COMPLET = "complet"
 
@@ -129,8 +131,24 @@ def emails_admin() -> set[str]:
 
 
 def est_admin(user: Utilisateur) -> bool:
-    """Administrateur de Dicto : son adresse est dans ADMIN_EMAILS (fichier .env du serveur)."""
-    return user.email.lower() in emails_admin()
+    """Administrateur de Dicto : son adresse est dans ADMIN_EMAILS (fichier .env du serveur), et prouvée.
+    Sans la preuve, quelqu'un pourrait s'inscrire avec l'adresse de l'administrateur avant lui."""
+    return user.email_verifie_le is not None and user.email.lower() in emails_admin()
+
+
+def marquer_email_verifie(user: Utilisateur) -> None:
+    if user.email_verifie_le is None:
+        user.email_verifie_le = datetime.now(timezone.utc)
+
+
+def compte_en_attente(user: Utilisateur) -> bool:
+    """Compte jamais confirmé, seul dans une entreprise vide : personne n'a pu s'y connecter ni rien y mettre.
+    Il peut être remplacé par le vrai titulaire de l'adresse (inscription, Google, invitation)."""
+    e = user.entreprise
+    return (
+        user.email_verifie_le is None and user.role == "patron" and len(e.utilisateurs) == 1
+        and not e.documents and not e.devis and not e.factures
+    )
 
 
 def exiger_admin(user: Utilisateur = Depends(utilisateur_courant)) -> Utilisateur:
@@ -220,8 +238,9 @@ def masquer_email(email: str | None) -> str | None:
     return f"{nom[:1]}***@{domaine}"
 
 
-def envoyer_code_email(db: Session, user: Utilisateur, but: str, email: str) -> None:
-    """Génère un code à 6 chiffres, en garde l'empreinte et l'envoie. Les anciens codes du même but sont annulés."""
+def envoyer_code_email(db: Session, user: Utilisateur, but: str, email: str, taches: BackgroundTasks | None = None) -> None:
+    """Génère un code à 6 chiffres, en garde l'empreinte et l'envoie. Les anciens codes du même but sont annulés.
+    Avec `taches`, l'e-mail part après la réponse : sa durée ne trahit rien (inscription)."""
     maintenant = datetime.now(timezone.utc)
     dernier = db.scalar(
         select(CodeEmail)
@@ -248,7 +267,10 @@ def envoyer_code_email(db: Session, user: Utilisateur, but: str, email: str) -> 
         )
     )
     db.commit()
-    email_service.envoyer_code(email, code, but)
+    if taches is not None:
+        taches.add_task(email_service.envoyer_code, email, code, but)
+    else:
+        email_service.envoyer_code(email, code, but)
 
 
 def verifier_code_email(db: Session, user: Utilisateur, but: str, code: str) -> CodeEmail | None:
@@ -397,3 +419,4 @@ class LimiteurTentatives:
 
 
 limiteur = LimiteurTentatives()
+limiteur_inscriptions = LimiteurTentatives(max_echecs=20, fenetre=60 * 60)  # 20 comptes par IP et par heure

@@ -39,8 +39,16 @@ def _get_db_test():
         db.close()
 
 
+CODES_EMAIL: list[tuple[str, str, str]] = []  # (destinataire, code, but) : codes envoyés pendant le test
+
+
 @pytest.fixture
-def client():
+def client(monkeypatch):
+    from app.services import email as email_service
+
+    # Les codes partent dans CODES_EMAIL, pas dans les e-mails comptés par les tests (un test peut le remplacer)
+    CODES_EMAIL.clear()
+    monkeypatch.setattr(email_service, "envoyer_code", lambda dest, code, but: CODES_EMAIL.append((dest, code, but)))
     Base.metadata.drop_all(engine)
     with engine.begin() as conn:  # table d'Alembic : hors des modèles, à vider aussi
         conn.execute(text("DROP TABLE IF EXISTS alembic_version"))
@@ -48,6 +56,7 @@ def client():
     with engine.begin() as conn:  # schéma créé depuis les modèles : déjà à la dernière version
         command.stamp(_config(conn), "head")
     security.limiteur._echecs.clear()
+    security.limiteur_inscriptions._echecs.clear()
     app.dependency_overrides[get_db] = _get_db_test
     with TestClient(app) as c:
         yield c

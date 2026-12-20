@@ -275,7 +275,8 @@ def offrir_aux_admins(db: Session) -> None:
     emails = security.emails_admin()
     if not emails:
         return
-    for u in db.scalars(select(Utilisateur).where(func.lower(Utilisateur.email).in_(emails))).all():
+    for u in db.scalars(select(Utilisateur).where(func.lower(Utilisateur.email).in_(emails),
+                                                  Utilisateur.email_verifie_le.is_not(None))).all():
         e = u.entreprise
         if e.formule != LA_PLUS_COMPLETE or not e.formule_offerte or e.suspendue_le:
             e.formule, e.formule_offerte, e.suspendue_le, e.suspension_motif = LA_PLUS_COMPLETE, True, None, None

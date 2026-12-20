@@ -108,19 +108,24 @@ def main() -> None:
     except httpx.HTTPError:
         stop(f"L'API ne répond pas sur {args.api}. Lancez-la d'abord (uvicorn app.main:app --port 8001).")
 
-    # 1. Compte
-    r = client.post("/auth/inscription", json={"entreprise": PROFIL["nom"], "email": args.email, "mot_de_passe": MOT_DE_PASSE})
-    if r.status_code == 409:
-        r = client.post("/auth/connexion", data={"username": args.email, "password": MOT_DE_PASSE})
-        if r.status_code != 200:
-            stop(f"Le compte {args.email} existe avec un autre mot de passe. Relancez avec --email autre@exemple.fr")
-        if r.json().get("etape") != "complet":
-            stop(f"Le compte {args.email} a la double authentification. Relancez avec --email autre@exemple.fr")
+    # 1. Compte : réutilisé s'il existe, sinon créé. L'adresse se confirme avec le code reçu par e-mail
+    #    (en développement, il s'affiche dans le terminal de l'API).
+    r = client.post("/auth/connexion", data={"username": args.email, "password": MOT_DE_PASSE})
+    if r.status_code == 200:
         print(f"✓ Compte existant réutilisé : {args.email}")
-    elif r.status_code == 201:
-        print(f"✓ Compte créé : {args.email}")
     else:
-        stop(f"Création du compte impossible ({r.status_code}) : {r.text}")
+        r = client.post("/auth/inscription", json={"entreprise": PROFIL["nom"], "email": args.email, "mot_de_passe": MOT_DE_PASSE,
+                                                   "accepte_conditions": True, "metier": "batiment"})
+        if r.status_code != 201:
+            stop(f"Création du compte impossible ({r.status_code}) : {r.text}")
+        print(f"✓ Compte créé : {args.email}")
+    if r.json().get("etape") == "email":
+        code = input("Code de confirmation reçu par e-mail (affiché dans le terminal de l'API) : ").strip()
+        r = client.post("/auth/email/verifier", json={"token_temporaire": r.json()["token_temporaire"], "code": code})
+        if r.status_code != 200:
+            stop("Code incorrect. Si le compte existait déjà avec un autre mot de passe, relancez avec --email autre@exemple.fr")
+    if r.json().get("etape") != "complet":
+        stop(f"Le compte {args.email} a la double authentification. Relancez avec --email autre@exemple.fr")
     client.headers["Authorization"] = f"Bearer {r.json()['access_token']}"
 
     # 2. Mon entreprise + logo

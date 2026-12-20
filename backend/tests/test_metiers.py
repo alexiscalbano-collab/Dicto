@@ -2,7 +2,7 @@
 import pytest
 
 from app.metiers import METIERS, PROFILS, profil
-from tests.test_auth import MDP, auth
+from tests.test_auth import MDP, auth, creer_compte
 from tests.test_generation import faux_ollama, generer  # noqa: F401 (fixture faux_ollama)
 from tests.test_mes_devis import brouillon
 from tests.test_pdf_envoi import PROFIL, texte_pdf
@@ -22,11 +22,7 @@ LIGNES_COMPTABLES = [
 
 
 def inscrire_metier(client, metier, email="cabinet@exemple.fr"):
-    r = client.post("/auth/inscription", json={
-        "entreprise": "Cabinet Durand", "email": email, "mot_de_passe": MDP, "accepte_conditions": True, "metier": metier,
-    })
-    assert r.status_code == 201, r.text
-    return r.json()["access_token"]
+    return creer_compte(client, entreprise="Cabinet Durand", email=email, metier=metier)
 
 
 def devis_comptable(client, token, **profil_en_plus):
