@@ -2,62 +2,1236 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dicto – Maquettes</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#E2E8F0;font-family:Inter,sans-serif;color:#0F172A;padding:40px}
 h1{margin:0 0 8px;font-size:32px}
 h2{margin:40px 0 16px;font-size:20px}
-p{margin:0;color:#475569}
+p{margin:0;color:#475569;max-width:900px;line-height:1.5}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+nav a{background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;color:#1D4ED8;text-decoration:none;font-weight:600}
 .row{display:flex;gap:32px;flex-wrap:wrap}
-figure{margin:0;display:flex;flex-direction:column;gap:8px}
+figure{margin:0;display:flex;flex-direction:column;gap:8px;scroll-margin-top:24px}
 figcaption{font-weight:600;font-size:14px}
-figcaption a{color:#1D4ED8}
+figcaption a{color:#1D4ED8;text-decoration:none}
 iframe{width:390px;height:844px;border:0;border-radius:24px;background:#fff;box-shadow:0 8px 24px rgba(15,23,42,.12)}
+iframe.large{width:1280px;height:900px;max-width:calc(100vw - 80px)}
 </style>
 </head>
 <body>
 <h1>Dicto – Maquettes</h1>
-<p>Devis vocal + IA sur les documents du professionnel : artisans, comptables, juristes, indépendants. Clique sur un titre pour ouvrir l'écran seul (les liens entre écrans marchent).</p>
-
-<h2>Démarrage</h2>
+<p>Devis vocal + IA sur les documents du professionnel : artisans, comptables, juristes et notaires, indépendants.
+Les 17 écrans sont réunis dans ce seul fichier ; les liens et boutons d'un écran font défiler jusqu'à l'écran visé.</p>
+<nav><a href="#confirmation">Inscription et démarrage</a><a href="#accueil">Parcours devis</a><a href="#accepter">Le client et la facturation</a><a href="#entreprise">Entreprise et équipe</a><a href="#connexion">Sécurité des comptes</a><a href="#admin">Administration (ordinateur)</a></nav>
+<h2>Inscription et démarrage</h2>
 <div class="row">
-<figure><figcaption><a href="metier.html">1 · Quel est votre métier ? (première connexion)</a></figcaption><iframe src="metier.html" title="Quel est votre métier ? (première connexion)"></iframe></figure>
-<figure><figcaption><a href="demarrage.html">2 · Bien démarrer (nouveau compte)</a></figcaption><iframe src="demarrage.html" title="Bien démarrer (nouveau compte)"></iframe></figure>
+<figure id="confirmation"><figcaption><a href="#confirmation">1 · Confirmez votre adresse (inscription)</a></figcaption><iframe title="Confirmez votre adresse (inscription)" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Confirmez votre adresse&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+&lt;/style&gt;
+&lt;style&gt;html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div style=&quot;width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; font-family: Inter, sans-serif; color: #0F172A; display: flex; flex-direction: column; padding: 48px 24px 32px; gap: 28px&quot;&gt;
+&lt;a href=&quot;#connexion&quot; target=&quot;_top&quot; aria-label=&quot;Retour&quot; style=&quot;width: 44px; height: 44px; margin-left: -12px; display: flex; align-items: center; justify-content: center; color: #0F172A&quot;&gt;
+&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M15 18l-6-6 6-6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;div style=&quot;display: flex; flex-direction: column; gap: 16px&quot;&gt;
+&lt;span style=&quot;width: 56px; height: 56px; border-radius: 28px; background: #DBEAFE; color: #1D4ED8; display: flex; align-items: center; justify-content: center&quot;&gt;
+&lt;svg width=&quot;28&quot; height=&quot;28&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect x=&quot;3&quot; y=&quot;5&quot; width=&quot;18&quot; height=&quot;14&quot; rx=&quot;2&quot;&gt;&lt;/rect&gt;&lt;path d=&quot;M3 7l9 6 9-6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/span&gt;
+&lt;div style=&quot;display: flex; flex-direction: column; gap: 8px&quot;&gt;
+&lt;h1 style=&quot;margin: 0; font-size: 24px; font-weight: 700&quot;&gt;Confirmez votre adresse&lt;/h1&gt;
+&lt;p style=&quot;margin: 0; font-size: 15px; line-height: 1.5; color: #475569&quot;&gt;Nous avons envoyé un code à 6 chiffres à &lt;strong style=&quot;color:#0F172A&quot;&gt;p•••@plomberie-martin.fr&lt;/strong&gt;. Il est valable 10 minutes. Pensez à regarder dans les indésirables.&lt;/p&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;fieldset style=&quot;border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px&quot;&gt;
+&lt;legend style=&quot;font-size: 14px; font-weight: 600; margin-bottom: 12px&quot;&gt;Code de vérification&lt;/legend&gt;
+&lt;div style=&quot;display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px&quot;&gt;
+&lt;input aria-label=&quot;Chiffre 1&quot; inputmode=&quot;numeric&quot; maxlength=&quot;1&quot; value=&quot;4&quot; style=&quot;min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;input aria-label=&quot;Chiffre 2&quot; inputmode=&quot;numeric&quot; maxlength=&quot;1&quot; value=&quot;8&quot; style=&quot;min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;input aria-label=&quot;Chiffre 3&quot; inputmode=&quot;numeric&quot; maxlength=&quot;1&quot; value=&quot;1&quot; style=&quot;min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;input aria-label=&quot;Chiffre 4&quot; inputmode=&quot;numeric&quot; maxlength=&quot;1&quot; style=&quot;min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 2px solid #1D4ED8; font: 600 22px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;input aria-label=&quot;Chiffre 5&quot; inputmode=&quot;numeric&quot; maxlength=&quot;1&quot; style=&quot;min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;input aria-label=&quot;Chiffre 6&quot; inputmode=&quot;numeric&quot; maxlength=&quot;1&quot; style=&quot;min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;/div&gt;
+&lt;p style=&quot;margin: 0; font-size: 14px; color: #475569&quot;&gt;Pas reçu ? Renvoyer le code dans 24 s&lt;/p&gt;
+&lt;/fieldset&gt;
+&lt;div style=&quot;flex: 1&quot;&gt;&lt;/div&gt;
+&lt;div style=&quot;display: flex; flex-direction: column; gap: 12px&quot;&gt;
+&lt;a href=&quot;#metier&quot; target=&quot;_top&quot; style=&quot;min-height: 56px; border-radius: 12px; background: #1D4ED8; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px&quot;&gt;Confirmer&lt;/a&gt;
+&lt;p style=&quot;margin: 0; font-size: 14px; line-height: 1.5; color: #475569&quot;&gt;Vous avez déjà un compte avec cette adresse ? Aucun code n&#x27;est envoyé dans ce cas : &lt;a href=&quot;#connexion&quot; target=&quot;_top&quot; style=&quot;color:#1D4ED8;font-weight:600&quot;&gt;connectez-vous&lt;/a&gt; ou réinitialisez votre mot de passe.&lt;/p&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
+<figure id="metier"><figcaption><a href="#metier">2 · Quel est votre métier ? (première connexion)</a></figcaption><iframe title="Quel est votre métier ? (première connexion)" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Votre métier&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+.ecran{width:390px;box-sizing:border-box;background:#F8FAFC;font-family:Inter,sans-serif;color:#0F172A;display:flex;flex-direction:column}
+.entete{background:#fff;border-bottom:1px solid #E2E8F0;padding:48px 20px 14px;display:flex;align-items:center;gap:4px}
+.retour{width:44px;height:44px;margin-left:-12px;display:flex;align-items:center;justify-content:center;color:#0F172A}
+.titre{font-size:16px;font-weight:600}
+.contenu{flex:1;display:flex;flex-direction:column;gap:16px;padding:20px}
+.carte{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.carte h2{margin:0;font-size:15px;font-weight:600}
+.doux{color:#475569;font-size:14px;margin:0;line-height:1.45}
+.petit{font-size:13px;color:#475569}
+.btn{min-height:52px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font:600 15px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 16px}
+.btn2{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font:600 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 14px}
+.danger{border-color:#FCA5A5;color:#B91C1C}
+.pastille{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.gris{background:#F1F5F9;color:#334155}.bleu{background:#DBEAFE;color:#1E40AF}.vert{background:#DCFCE7;color:#166534}.orange{background:#FEF3C7;color:#92400E}.rouge{background:#FEE2E2;color:#991B1B}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.ligne&gt;span:last-child{white-space:nowrap}
+.sep{height:1px;background:#E2E8F0}
+.champ{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.champ input,.champ select{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#0F172A}
+.case{display:flex;gap:12px;align-items:flex-start;font-size:14px;min-height:44px}
+.case input{width:20px;height:20px;margin:2px 0 0}
+.nav{background:#fff;border-top:1px solid #E2E8F0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 18px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#64748B;text-decoration:none;min-height:44px;justify-content:center}
+.nav a.actif{color:#1D4ED8;font-weight:600}
+.choix{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid #E2E8F0;border-radius:16px;padding:14px;cursor:pointer;min-height:76px;box-sizing:border-box}
+.choix input{position:absolute;opacity:0}
+.choix.actif{border-color:#1D4ED8;background:#EFF6FF}
+.ico{width:48px;height:48px;border-radius:12px;background:#F1F5F9;color:#1D4ED8;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.actif .ico{background:#1D4ED8;color:#fff}
+.rond{width:22px;height:22px;border-radius:11px;border:2px solid #CBD5E1;flex-shrink:0;box-sizing:border-box}
+.actif .rond{border:7px solid #1D4ED8}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;ecran&quot; style=&quot;min-height:844px;&quot;&gt;
+&lt;div style=&quot;padding:56px 20px 0;display:flex;align-items:center;gap:10px&quot;&gt;&lt;span style=&quot;width:32px;height:32px;border-radius:8px;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700&quot;&gt;D&lt;/span&gt;&lt;span style=&quot;font-weight:700;font-size:18px&quot;&gt;Dicto&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;contenu&quot; style=&quot;gap:20px&quot;&gt;
+&lt;div&gt;&lt;p class=&quot;petit&quot; style=&quot;margin:0 0 6px&quot;&gt;Bienvenue, Plomberie Martin&lt;/p&gt;&lt;h1 style=&quot;margin:0;font-size:24px;line-height:1.25&quot;&gt;Quel est votre métier ?&lt;/h1&gt;
+&lt;p class=&quot;doux&quot; style=&quot;margin-top:8px&quot;&gt;Dicto adapte vos devis à votre activité : vocabulaire, unités, taux de TVA et mentions obligatoires.&lt;/p&gt;&lt;/div&gt;
+&lt;fieldset style=&quot;border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px&quot;&gt;&lt;legend class=&quot;petit&quot; style=&quot;margin-bottom:10px&quot;&gt;Choisissez une activité&lt;/legend&gt;
+&lt;label class=&quot;choix&quot;&gt;&lt;input type=&quot;radio&quot; name=&quot;metier&quot;&gt;&lt;span class=&quot;ico&quot;&gt;&lt;svg width=&quot;24&quot; height=&quot;24&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 21h18&quot;/&gt;&lt;path d=&quot;M5 21V10l7-5 7 5v11&quot;/&gt;&lt;path d=&quot;M10 21v-6h4v6&quot;/&gt;&lt;/svg&gt;&lt;/span&gt;
+&lt;span style=&quot;flex:1;min-width:0&quot;&gt;&lt;span style=&quot;display:block;font-weight:600;font-size:16px&quot;&gt;Bâtiment et artisanat&lt;/span&gt;&lt;span class=&quot;petit&quot; style=&quot;display:block;margin-top:2px&quot;&gt;Plombier, électricien, maçon, peintre, menuisier…&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;rond&quot;&gt;&lt;/span&gt;&lt;/label&gt;
+&lt;label class=&quot;choix&quot;&gt;&lt;input type=&quot;radio&quot; name=&quot;metier&quot;&gt;&lt;span class=&quot;ico&quot;&gt;&lt;svg width=&quot;24&quot; height=&quot;24&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect x=&quot;5&quot; y=&quot;3&quot; width=&quot;14&quot; height=&quot;18&quot; rx=&quot;2&quot;/&gt;&lt;path d=&quot;M8 7h8&quot;/&gt;&lt;path d=&quot;M8 11h2M12 11h2M16 11h0&quot;/&gt;&lt;path d=&quot;M8 15h2M12 15h2&quot;/&gt;&lt;path d=&quot;M8 18h8&quot;/&gt;&lt;/svg&gt;&lt;/span&gt;
+&lt;span style=&quot;flex:1;min-width:0&quot;&gt;&lt;span style=&quot;display:block;font-weight:600;font-size:16px&quot;&gt;Comptabilité&lt;/span&gt;&lt;span class=&quot;petit&quot; style=&quot;display:block;margin-top:2px&quot;&gt;Expert-comptable, gestion, paie…&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;rond&quot;&gt;&lt;/span&gt;&lt;/label&gt;
+&lt;label class=&quot;choix actif&quot;&gt;&lt;input type=&quot;radio&quot; name=&quot;metier&quot; checked&gt;&lt;span class=&quot;ico&quot;&gt;&lt;svg width=&quot;24&quot; height=&quot;24&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 3v18&quot;/&gt;&lt;path d=&quot;M5 21h14&quot;/&gt;&lt;path d=&quot;M4 8h16&quot;/&gt;&lt;path d=&quot;M6 8l-3 6a3 3 0 0 0 6 0z&quot;/&gt;&lt;path d=&quot;M18 8l-3 6a3 3 0 0 0 6 0z&quot;/&gt;&lt;/svg&gt;&lt;/span&gt;
+&lt;span style=&quot;flex:1;min-width:0&quot;&gt;&lt;span style=&quot;display:block;font-weight:600;font-size:16px&quot;&gt;Juridique et notariat&lt;/span&gt;&lt;span class=&quot;petit&quot; style=&quot;display:block;margin-top:2px&quot;&gt;Avocat, notaire, commissaire de justice, juriste…&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;rond&quot;&gt;&lt;/span&gt;&lt;/label&gt;
+&lt;label class=&quot;choix&quot;&gt;&lt;input type=&quot;radio&quot; name=&quot;metier&quot;&gt;&lt;span class=&quot;ico&quot;&gt;&lt;svg width=&quot;24&quot; height=&quot;24&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;circle cx=&quot;5&quot; cy=&quot;12&quot; r=&quot;1.5&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;1.5&quot;/&gt;&lt;circle cx=&quot;19&quot; cy=&quot;12&quot; r=&quot;1.5&quot;/&gt;&lt;/svg&gt;&lt;/span&gt;
+&lt;span style=&quot;flex:1;min-width:0&quot;&gt;&lt;span style=&quot;display:block;font-weight:600;font-size:16px&quot;&gt;Autre activité&lt;/span&gt;&lt;span class=&quot;petit&quot; style=&quot;display:block;margin-top:2px&quot;&gt;Services, conseil, commerce…&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;rond&quot;&gt;&lt;/span&gt;&lt;/label&gt;
+&lt;label class=&quot;champ&quot; id=&quot;precision&quot; style=&quot;margin-top:4px;display:none&quot;&gt;Précisez votre activité &lt;span class=&quot;petit&quot; style=&quot;font-weight:400&quot;&gt;(facultatif)&lt;/span&gt;&lt;input placeholder=&quot;Ex. paysagiste, photographe, formateur&quot;&gt;&lt;/label&gt;
+&lt;/fieldset&gt;
+&lt;p class=&quot;petit&quot; style=&quot;margin:0&quot;&gt;Vous pourrez le changer plus tard dans Mon entreprise.&lt;/p&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn&quot; style=&quot;margin-top:auto&quot;&gt;Continuer&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+// Maquette cliquable : choix d&#x27;une carte, champ « Précisez » pour « Autre activité »
+const cartes = [...document.querySelectorAll(&#x27;.choix&#x27;)];
+cartes.forEach((c, i) =&gt; c.addEventListener(&#x27;click&#x27;, () =&gt; {
+  cartes.forEach(x =&gt; x.classList.toggle(&#x27;actif&#x27;, x === c));
+  document.getElementById(&#x27;precision&#x27;).style.display = i === cartes.length - 1 ? &#x27;flex&#x27; : &#x27;none&#x27;;
+}));
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
+<figure id="demarrage"><figcaption><a href="#demarrage">3 · Bien démarrer (nouveau compte)</a></figcaption><iframe title="Bien démarrer (nouveau compte)" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Bien démarrer&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+.ecran{width:390px;box-sizing:border-box;background:#F8FAFC;font-family:Inter,sans-serif;color:#0F172A;display:flex;flex-direction:column}
+.entete{background:#fff;border-bottom:1px solid #E2E8F0;padding:48px 20px 14px;display:flex;align-items:center;gap:4px}
+.retour{width:44px;height:44px;margin-left:-12px;display:flex;align-items:center;justify-content:center;color:#0F172A}
+.titre{font-size:16px;font-weight:600}
+.contenu{flex:1;display:flex;flex-direction:column;gap:16px;padding:20px}
+.carte{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.carte h2{margin:0;font-size:15px;font-weight:600}
+.doux{color:#475569;font-size:14px;margin:0;line-height:1.45}
+.petit{font-size:13px;color:#475569}
+.btn{min-height:52px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font:600 15px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 16px}
+.btn2{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font:600 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 14px}
+.danger{border-color:#FCA5A5;color:#B91C1C}
+.pastille{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.gris{background:#F1F5F9;color:#334155}.bleu{background:#DBEAFE;color:#1E40AF}.vert{background:#DCFCE7;color:#166534}.orange{background:#FEF3C7;color:#92400E}.rouge{background:#FEE2E2;color:#991B1B}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.ligne&gt;span:last-child{white-space:nowrap}
+.sep{height:1px;background:#E2E8F0}
+.champ{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.champ input,.champ select{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#0F172A}
+.case{display:flex;gap:12px;align-items:flex-start;font-size:14px;min-height:44px}
+.case input{width:20px;height:20px;margin:2px 0 0}
+.nav{background:#fff;border-top:1px solid #E2E8F0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 18px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#64748B;text-decoration:none;min-height:44px;justify-content:center}
+.nav a.actif{color:#1D4ED8;font-weight:600}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;ecran&quot; style=&quot;min-height:844px;&quot;&gt;
+&lt;header style=&quot;display:flex;align-items:center;justify-content:space-between;padding:52px 20px 12px;background:#fff;border-bottom:1px solid #E2E8F0&quot;&gt;
+&lt;div style=&quot;display:flex;align-items:center;gap:10px&quot;&gt;&lt;span style=&quot;width:32px;height:32px;border-radius:8px;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700&quot;&gt;D&lt;/span&gt;&lt;span style=&quot;font-weight:700;font-size:18px&quot;&gt;Dicto&lt;/span&gt;&lt;/div&gt;
+&lt;a href=&quot;#securite&quot; target=&quot;_top&quot; aria-label=&quot;Mon compte et sécurité&quot; style=&quot;width:44px;height:44px;box-sizing:border-box;border-radius:22px;border:1px solid #E2E8F0;background:#F8FAFC;color:#0F172A;font-size:14px;font-weight:600;text-decoration:none;display:flex;align-items:center;justify-content:center&quot;&gt;PM&lt;/a&gt;
+&lt;/header&gt;
+&lt;div class=&quot;contenu&quot;&gt;
+&lt;div&gt;&lt;p class=&quot;doux&quot;&gt;Bonjour, Plomberie Martin&lt;/p&gt;&lt;h1 style=&quot;margin:0;font-size:24px&quot;&gt;Que voulez-vous faire ?&lt;/h1&gt;&lt;/div&gt;
+&lt;section class=&quot;carte&quot; style=&quot;border-color:#1D4ED8;gap:14px&quot; aria-labelledby=&quot;dem&quot;&gt;
+&lt;div style=&quot;display:flex;justify-content:space-between;align-items:flex-start;gap:12px&quot;&gt;
+&lt;div&gt;&lt;h2 id=&quot;dem&quot; style=&quot;font-size:17px&quot;&gt;Bien démarrer&lt;/h2&gt;&lt;p class=&quot;petit&quot; style=&quot;margin:2px 0 0&quot;&gt;1 étape sur 3&lt;/p&gt;&lt;/div&gt;
+&lt;button type=&quot;button&quot; style=&quot;min-height:44px;border:0;background:none;color:#475569;text-decoration:underline;font:14px Inter,sans-serif&quot;&gt;Masquer&lt;/button&gt;
+&lt;/div&gt;
+&lt;div style=&quot;display:flex;gap:6px&quot; aria-hidden=&quot;true&quot;&gt;&lt;span style=&quot;height:6px;flex:1;border-radius:3px;background:#1D4ED8&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:6px;flex:1;border-radius:3px;background:#E2E8F0&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:6px;flex:1;border-radius:3px;background:#E2E8F0&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;ol style=&quot;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px&quot;&gt;
+&lt;li style=&quot;display:flex;align-items:center;gap:12px&quot;&gt;&lt;span style=&quot;width:32px;height:32px;border-radius:16px;background:#DCFCE7;color:#166534;display:flex;align-items:center;justify-content:center;flex-shrink:0&quot;&gt;&lt;svg width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;3&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M5 12l5 5 9-10&quot;&gt;&lt;/path&gt;&lt;/svg&gt;&lt;/span&gt;&lt;span style=&quot;flex:1;min-width:0&quot;&gt;&lt;span style=&quot;display:block;font-weight:600;font-size:15px&quot;&gt;Votre entreprise&lt;/span&gt;&lt;span class=&quot;petit&quot; style=&quot;display:block&quot;&gt;Les mentions de vos devis sont complètes.&lt;/span&gt;&lt;/span&gt;&lt;/li&gt;
+&lt;li style=&quot;display:flex;align-items:center;gap:12px&quot;&gt;&lt;span style=&quot;width:32px;height:32px;border-radius:16px;background:#EFF6FF;color:#1D4ED8;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0&quot;&gt;2&lt;/span&gt;&lt;span style=&quot;flex:1;min-width:0&quot;&gt;&lt;span style=&quot;display:block;font-weight:600;font-size:15px&quot;&gt;Vos documents de prix&lt;/span&gt;&lt;span class=&quot;petit&quot; style=&quot;display:block&quot;&gt;Votre catalogue ou vos tarifs : c&#x27;est là que Dicto trouve vos prix.&lt;/span&gt;&lt;/span&gt;&lt;a href=&quot;#documents&quot; target=&quot;_top&quot; class=&quot;btn2&quot; style=&quot;min-height:44px;font-size:13px&quot;&gt;Ajouter&lt;/a&gt;&lt;/li&gt;
+&lt;li style=&quot;display:flex;align-items:center;gap:12px&quot;&gt;&lt;span style=&quot;width:32px;height:32px;border-radius:16px;background:#EFF6FF;color:#1D4ED8;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0&quot;&gt;3&lt;/span&gt;&lt;span style=&quot;flex:1;min-width:0&quot;&gt;&lt;span style=&quot;display:block;font-weight:600;font-size:15px&quot;&gt;Votre premier devis&lt;/span&gt;&lt;span class=&quot;petit&quot; style=&quot;display:block&quot;&gt;Parlez : Dicto prépare le devis avec vos prix.&lt;/span&gt;&lt;/span&gt;&lt;a href=&quot;#dictee&quot; target=&quot;_top&quot; class=&quot;btn2&quot; style=&quot;min-height:44px;font-size:13px&quot;&gt;Dicter&lt;/a&gt;&lt;/li&gt;
+&lt;/ol&gt;
+&lt;div style=&quot;background:#F8FAFC;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px&quot;&gt;
+&lt;p class=&quot;doux&quot; style=&quot;color:#0F172A&quot;&gt;Pas vos documents sous la main ? Essayez Dicto avec des tarifs d&#x27;exemple.&lt;/p&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn2&quot;&gt;Charger des documents d&#x27;exemple&lt;/button&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;section class=&quot;carte&quot;&gt;&lt;h2 style=&quot;font-size:17px&quot;&gt;Créer un devis&lt;/h2&gt;&lt;p class=&quot;doux&quot;&gt;Décrivez le chantier à l&#x27;oral. Le devis est prêt en moins d&#x27;une minute.&lt;/p&gt;
+&lt;a href=&quot;#dictee&quot; target=&quot;_top&quot; class=&quot;btn&quot;&gt;&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect x=&quot;9&quot; y=&quot;3&quot; width=&quot;6&quot; height=&quot;11&quot; rx=&quot;3&quot;&gt;&lt;/rect&gt;&lt;path d=&quot;M5 11a7 7 0 0 0 14 0&quot;&gt;&lt;/path&gt;&lt;path d=&quot;M12 18v3&quot;&gt;&lt;/path&gt;&lt;/svg&gt; Dicter un nouveau devis&lt;/a&gt;&lt;/section&gt;
+&lt;/div&gt;
+&lt;nav class=&quot;nav&quot; aria-label=&quot;Navigation&quot;&gt;&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot; class=&quot;actif&quot; aria-current=&quot;page&quot;&gt;Accueil&lt;/a&gt;&lt;a href=&quot;#devis&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Devis&lt;/a&gt;&lt;a href=&quot;#documents&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Documents&lt;/a&gt;&lt;a href=&quot;#securite&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Compte&lt;/a&gt;&lt;/nav&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
 </div>
-
 <h2>Parcours devis</h2>
 <div class="row">
-<figure><figcaption><a href="accueil.html">3 · Accueil</a></figcaption><iframe src="accueil.html" title="Accueil"></iframe></figure>
-<figure><figcaption><a href="dictee.html">4 · Dictée</a></figcaption><iframe src="dictee.html" title="Dictée"></iframe></figure>
-<figure><figcaption><a href="devis.html">5 · Devis : TVA par ligne, envoi, factures</a></figcaption><iframe src="devis.html" title="Devis : TVA par ligne, envoi, factures"></iframe></figure>
-<figure><figcaption><a href="prix.html">6 · Prix fournisseurs et promos</a></figcaption><iframe src="prix.html" title="Prix fournisseurs et promos"></iframe></figure>
-<figure><figcaption><a href="documents.html">7 · Documents (RAG, scans, photos)</a></figcaption><iframe src="documents.html" title="Documents (RAG, scans, photos)"></iframe></figure>
-<figure><figcaption><a href="assistant.html">8 · Assistant IA</a></figcaption><iframe src="assistant.html" title="Assistant IA"></iframe></figure>
+<figure id="accueil"><figcaption><a href="#accueil">4 · Accueil</a></figcaption><iframe title="Accueil" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Accueil&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+&lt;/style&gt;
+&lt;style&gt;html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div style=&quot;width: 390px; height: 844px; box-sizing: border-box; background: #F8FAFC; font-family: Inter, sans-serif; color: #0F172A; display: flex; flex-direction: column&quot;&gt;
+&lt;header style=&quot;display: flex; align-items: center; justify-content: space-between; padding: 52px 20px 12px; background: #FFFFFF; border-bottom: 1px solid #E2E8F0&quot;&gt;
+&lt;div style=&quot;display: flex; align-items: center; gap: 10px&quot;&gt;
+&lt;span style=&quot;width: 32px; height: 32px; border-radius: 8px; background: #1D4ED8; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px&quot;&gt;D&lt;/span&gt;
+&lt;span style=&quot;font-weight: 700; font-size: 18px&quot;&gt;Dicto&lt;/span&gt;
+&lt;/div&gt;
+&lt;a href=&quot;#securite&quot; target=&quot;_top&quot; aria-label=&quot;Mon compte et sécurité&quot; style=&quot;width: 44px; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #E2E8F0; background: #F8FAFC; color: #0F172A; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center&quot;&gt;PM&lt;/a&gt;
+&lt;/header&gt;
+&lt;div style=&quot;flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 20px; overflow: hidden&quot;&gt;
+&lt;div style=&quot;display: flex; flex-direction: column; gap: 4px&quot;&gt;
+&lt;p style=&quot;margin: 0; font-size: 14px; color: #475569&quot;&gt;Bonjour, Plomberie Martin&lt;/p&gt;
+&lt;h1 style=&quot;margin: 0; font-size: 24px; font-weight: 700&quot;&gt;Que voulez-vous faire ?&lt;/h1&gt;
+&lt;/div&gt;
+&lt;section style=&quot;background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px&quot;&gt;
+&lt;div style=&quot;display: flex; flex-direction: column; gap: 6px&quot;&gt;
+&lt;h2 style=&quot;margin: 0; font-size: 17px; font-weight: 600&quot;&gt;Créer un devis&lt;/h2&gt;
+&lt;p style=&quot;margin: 0; font-size: 14px; line-height: 1.45; color: #475569&quot;&gt;Décrivez le chantier à l&#x27;oral. Le devis est prêt en moins d&#x27;une minute.&lt;/p&gt;
+&lt;/div&gt;
+&lt;ol style=&quot;list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px&quot;&gt;
+&lt;li style=&quot;display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500&quot;&gt;&lt;span style=&quot;width: 24px; height: 24px; border-radius: 12px; background: #DBEAFE; color: #1E40AF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700&quot;&gt;1&lt;/span&gt;Dictez&lt;/li&gt;
+&lt;li style=&quot;display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500&quot;&gt;&lt;span style=&quot;width: 24px; height: 24px; border-radius: 12px; background: #DBEAFE; color: #1E40AF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700&quot;&gt;2&lt;/span&gt;Vérifiez&lt;/li&gt;
+&lt;li style=&quot;display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500&quot;&gt;&lt;span style=&quot;width: 24px; height: 24px; border-radius: 12px; background: #DBEAFE; color: #1E40AF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700&quot;&gt;3&lt;/span&gt;Envoyez&lt;/li&gt;
+&lt;/ol&gt;
+&lt;a href=&quot;#dictee&quot; target=&quot;_top&quot; style=&quot;min-height: 56px; border-radius: 12px; background: #1D4ED8; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 600; font-size: 16px&quot;&gt;
+&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect x=&quot;9&quot; y=&quot;3&quot; width=&quot;6&quot; height=&quot;11&quot; rx=&quot;3&quot;&gt;&lt;/rect&gt;&lt;path d=&quot;M5 11a7 7 0 0 0 14 0&quot;&gt;&lt;/path&gt;&lt;path d=&quot;M12 18v3&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+Dicter un nouveau devis&lt;/a&gt;
+&lt;/section&gt;
+&lt;section style=&quot;display: flex; flex-direction: column; gap: 12px&quot;&gt;
+&lt;div style=&quot;display: flex; justify-content: space-between; align-items: center&quot;&gt;
+&lt;h2 style=&quot;margin: 0; font-size: 17px; font-weight: 600&quot;&gt;Devis récents&lt;/h2&gt;
+&lt;a href=&quot;#devis&quot; target=&quot;_top&quot; style=&quot;font-size: 14px; font-weight: 600; min-height: 44px; display: flex; align-items: center&quot;&gt;Tout voir&lt;/a&gt;
+&lt;/div&gt;
+&lt;div style=&quot;background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden&quot;&gt;
+&lt;a href=&quot;#devis&quot; target=&quot;_top&quot; style=&quot;text-decoration: none; color: #0F172A; padding: 14px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #E2E8F0&quot;&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;SDB – douche italienne&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;M. Martin · aujourd&#x27;hui&lt;/span&gt;&lt;/span&gt;
+&lt;span style=&quot;display: flex; flex-direction: column; align-items: flex-end; gap: 6px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;1 833,70 €&lt;/span&gt;&lt;span style=&quot;font-size: 12px; font-weight: 600; background: #F1F5F9; color: #334155; padding: 2px 8px; border-radius: 6px&quot;&gt;Brouillon&lt;/span&gt;&lt;/span&gt;
+&lt;svg width=&quot;18&quot; height=&quot;18&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#64748B&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M9 6l6 6-6 6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;div style=&quot;padding: 14px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #E2E8F0&quot;&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 4px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Remplacement chauffe-eau&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;Mme Roux · hier&lt;/span&gt;&lt;/span&gt;
+&lt;span style=&quot;display: flex; flex-direction: column; align-items: flex-end; gap: 6px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;1 240,00 €&lt;/span&gt;&lt;span style=&quot;font-size: 12px; font-weight: 600; background: #DBEAFE; color: #1E40AF; padding: 2px 8px; border-radius: 6px&quot;&gt;Envoyé&lt;/span&gt;&lt;/span&gt;
+&lt;svg width=&quot;18&quot; height=&quot;18&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#64748B&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M9 6l6 6-6 6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/div&gt;
+&lt;div style=&quot;padding: 14px 16px; display: flex; align-items: center; gap: 12px&quot;&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 4px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Fuite sous évier&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;M. Leroy · 18 nov.&lt;/span&gt;&lt;/span&gt;
+&lt;span style=&quot;display: flex; flex-direction: column; align-items: flex-end; gap: 6px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;185,00 €&lt;/span&gt;&lt;span style=&quot;font-size: 12px; font-weight: 600; background: #DCFCE7; color: #166534; padding: 2px 8px; border-radius: 6px&quot;&gt;Accepté&lt;/span&gt;&lt;/span&gt;
+&lt;svg width=&quot;18&quot; height=&quot;18&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#64748B&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M9 6l6 6-6 6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;nav aria-label=&quot;Navigation principale&quot; style=&quot;display: flex; justify-content: space-around; border-top: 1px solid #E2E8F0; background: #FFFFFF; padding: 8px 0 28px&quot;&gt;
+&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot; style=&quot;display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 48px; text-decoration: none; color: #1D4ED8; font-size: 12px; font-weight: 600&quot;&gt;
+&lt;svg width=&quot;24&quot; height=&quot;24&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+Accueil&lt;/a&gt;
+&lt;a href=&quot;#documents&quot; target=&quot;_top&quot; style=&quot;display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 48px; text-decoration: none; color: #475569; font-size: 12px; font-weight: 500&quot;&gt;
+&lt;svg width=&quot;24&quot; height=&quot;24&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z&quot;&gt;&lt;/path&gt;&lt;path d=&quot;M14 3v5h5&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+Documents&lt;/a&gt;
+&lt;a href=&quot;#assistant&quot; target=&quot;_top&quot; style=&quot;display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 48px; text-decoration: none; color: #475569; font-size: 12px; font-weight: 500&quot;&gt;
+&lt;svg width=&quot;24&quot; height=&quot;24&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+Assistant&lt;/a&gt;
+&lt;/nav&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
+<figure id="dictee"><figcaption><a href="#dictee">5 · Dictée</a></figcaption><iframe title="Dictée" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Dictée du chantier&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+&lt;/style&gt;
+&lt;style&gt;html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div style=&quot;width: 390px; height: 844px; box-sizing: border-box; background: #F8FAFC; font-family: Inter, sans-serif; color: #0F172A; display: flex; flex-direction: column&quot;&gt;
+&lt;header style=&quot;background: #FFFFFF; border-bottom: 1px solid #E2E8F0; padding: 48px 20px 16px; display: flex; flex-direction: column; gap: 12px&quot;&gt;
+&lt;div style=&quot;display: flex; align-items: center; justify-content: space-between&quot;&gt;
+&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot; style=&quot;font-size: 15px; font-weight: 500; text-decoration: none; min-height: 44px; min-width: 64px; display: flex; align-items: center&quot;&gt;Annuler&lt;/a&gt;
+&lt;span style=&quot;font-size: 16px; font-weight: 600&quot;&gt;Nouveau devis&lt;/span&gt;
+&lt;span style=&quot;min-width: 64px&quot;&gt;&lt;/span&gt;
+&lt;/div&gt;
+&lt;ol aria-label=&quot;Étapes&quot; style=&quot;list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px&quot;&gt;
+&lt;li style=&quot;display: flex; flex-direction: column; gap: 6px&quot;&gt;&lt;span style=&quot;height: 4px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;&lt;span style=&quot;font-size: 12px; font-weight: 600; color: #1D4ED8&quot;&gt;1. Dicter&lt;/span&gt;&lt;/li&gt;
+&lt;li style=&quot;display: flex; flex-direction: column; gap: 6px&quot;&gt;&lt;span style=&quot;height: 4px; border-radius: 2px; background: #E2E8F0&quot;&gt;&lt;/span&gt;&lt;span style=&quot;font-size: 12px; font-weight: 500; color: #64748B&quot;&gt;2. Vérifier&lt;/span&gt;&lt;/li&gt;
+&lt;li style=&quot;display: flex; flex-direction: column; gap: 6px&quot;&gt;&lt;span style=&quot;height: 4px; border-radius: 2px; background: #E2E8F0&quot;&gt;&lt;/span&gt;&lt;span style=&quot;font-size: 12px; font-weight: 500; color: #64748B&quot;&gt;3. Envoyer&lt;/span&gt;&lt;/li&gt;
+&lt;/ol&gt;
+&lt;/header&gt;
+&lt;div style=&quot;flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 20px&quot;&gt;
+&lt;div style=&quot;display: flex; flex-direction: column; align-items: center; gap: 8px&quot;&gt;
+&lt;span style=&quot;font-size: 13px; font-weight: 600; color: #B91C1C; display: flex; align-items: center; gap: 8px&quot;&gt;&lt;span style=&quot;width: 8px; height: 8px; border-radius: 4px; background: #DC2626&quot;&gt;&lt;/span&gt;Enregistrement en cours&lt;/span&gt;
+&lt;span style=&quot;font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums&quot;&gt;00:42&lt;/span&gt;
+&lt;div aria-hidden=&quot;true&quot; style=&quot;display: flex; align-items: center; gap: 4px; height: 44px&quot;&gt;
+&lt;span style=&quot;width: 4px; height: 12px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;
+&lt;span style=&quot;width: 4px; height: 24px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;
+&lt;span style=&quot;width: 4px; height: 38px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;
+&lt;span style=&quot;width: 4px; height: 20px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;
+&lt;span style=&quot;width: 4px; height: 42px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;
+&lt;span style=&quot;width: 4px; height: 28px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;
+&lt;span style=&quot;width: 4px; height: 16px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;
+&lt;span style=&quot;width: 4px; height: 34px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;
+&lt;span style=&quot;width: 4px; height: 40px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;
+&lt;span style=&quot;width: 4px; height: 22px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;
+&lt;span style=&quot;width: 4px; height: 12px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;
+&lt;span style=&quot;width: 4px; height: 30px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;
+&lt;span style=&quot;width: 4px; height: 18px; border-radius: 2px; background: #1D4ED8&quot;&gt;&lt;/span&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;section style=&quot;background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px&quot;&gt;
+&lt;h2 style=&quot;margin: 0; font-size: 14px; font-weight: 600&quot;&gt;Pensez à préciser&lt;/h2&gt;
+&lt;ul style=&quot;list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px&quot;&gt;
+&lt;li style=&quot;display: flex; align-items: center; gap: 8px; font-size: 14px&quot;&gt;&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#15803D&quot; stroke-width=&quot;2.4&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; role=&quot;img&quot; aria-label=&quot;Détecté&quot;&gt;&lt;path d=&quot;M5 12l5 5 9-10&quot;&gt;&lt;/path&gt;&lt;/svg&gt;Pièce&lt;/li&gt;
+&lt;li style=&quot;display: flex; align-items: center; gap: 8px; font-size: 14px&quot;&gt;&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#15803D&quot; stroke-width=&quot;2.4&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; role=&quot;img&quot; aria-label=&quot;Détecté&quot;&gt;&lt;path d=&quot;M5 12l5 5 9-10&quot;&gt;&lt;/path&gt;&lt;/svg&gt;Travaux&lt;/li&gt;
+&lt;li style=&quot;display: flex; align-items: center; gap: 8px; font-size: 14px&quot;&gt;&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#15803D&quot; stroke-width=&quot;2.4&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; role=&quot;img&quot; aria-label=&quot;Détecté&quot;&gt;&lt;path d=&quot;M5 12l5 5 9-10&quot;&gt;&lt;/path&gt;&lt;/svg&gt;Dimensions&lt;/li&gt;
+&lt;li style=&quot;display: flex; align-items: center; gap: 8px; font-size: 14px; color: #64748B&quot;&gt;&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#64748B&quot; stroke-width=&quot;2&quot; role=&quot;img&quot; aria-label=&quot;À préciser&quot;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;8&quot;&gt;&lt;/circle&gt;&lt;/svg&gt;Matériaux&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section style=&quot;background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px&quot;&gt;
+&lt;h2 style=&quot;margin: 0; font-size: 14px; font-weight: 600&quot;&gt;Transcription&lt;/h2&gt;
+&lt;p style=&quot;margin: 0; font-size: 16px; line-height: 1.5; color: #334155&quot;&gt;« Salle de bain chez M. Martin. On retire la baignoire, on pose une douche italienne, receveur 120 par 90. Six mètres carrés de faïence au mur, une journée de plomberie… »&lt;/p&gt;
+&lt;/section&gt;
+&lt;div style=&quot;flex: 1&quot;&gt;&lt;/div&gt;
+&lt;div style=&quot;display: flex; gap: 12px&quot;&gt;
+&lt;button type=&quot;button&quot; style=&quot;flex: 1; min-height: 56px; border-radius: 12px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; font: 600 15px Inter, sans-serif&quot;&gt;Pause&lt;/button&gt;
+&lt;a href=&quot;#devis&quot; target=&quot;_top&quot; style=&quot;flex: 2; min-height: 56px; border-radius: 12px; background: #1D4ED8; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px&quot;&gt;Terminer et générer&lt;/a&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
+<figure id="devis"><figcaption><a href="#devis">6 · Devis : TVA par ligne, envoi, factures</a></figcaption><iframe title="Devis : TVA par ligne, envoi, factures" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Devis&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+.ecran{width:390px;box-sizing:border-box;background:#F8FAFC;font-family:Inter,sans-serif;color:#0F172A;display:flex;flex-direction:column}
+.entete{background:#fff;border-bottom:1px solid #E2E8F0;padding:48px 20px 14px;display:flex;align-items:center;gap:4px}
+.retour{width:44px;height:44px;margin-left:-12px;display:flex;align-items:center;justify-content:center;color:#0F172A}
+.titre{font-size:16px;font-weight:600}
+.contenu{flex:1;display:flex;flex-direction:column;gap:16px;padding:20px}
+.carte{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.carte h2{margin:0;font-size:15px;font-weight:600}
+.doux{color:#475569;font-size:14px;margin:0;line-height:1.45}
+.petit{font-size:13px;color:#475569}
+.btn{min-height:52px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font:600 15px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 16px}
+.btn2{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font:600 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 14px}
+.danger{border-color:#FCA5A5;color:#B91C1C}
+.pastille{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.gris{background:#F1F5F9;color:#334155}.bleu{background:#DBEAFE;color:#1E40AF}.vert{background:#DCFCE7;color:#166534}.orange{background:#FEF3C7;color:#92400E}.rouge{background:#FEE2E2;color:#991B1B}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.ligne&gt;span:last-child{white-space:nowrap}
+.sep{height:1px;background:#E2E8F0}
+.champ{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.champ input,.champ select{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#0F172A}
+.case{display:flex;gap:12px;align-items:flex-start;font-size:14px;min-height:44px}
+.case input{width:20px;height:20px;margin:2px 0 0}
+.nav{background:#fff;border-top:1px solid #E2E8F0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 18px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#64748B;text-decoration:none;min-height:44px;justify-content:center}
+.nav a.actif{color:#1D4ED8;font-weight:600}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;ecran&quot; style=&quot;min-height:1300px;&quot;&gt;
+&lt;header class=&quot;entete&quot;&gt;&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot; class=&quot;retour&quot; aria-label=&quot;Retour&quot;&gt;&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M15 18l-6-6 6-6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;&lt;/a&gt;&lt;span class=&quot;titre&quot;&gt;Devis n° 2026-047&lt;/span&gt;&lt;span class=&quot;pastille bleu&quot; style=&quot;margin-left:auto&quot;&gt;Envoyé&lt;/span&gt;&lt;/header&gt;
+&lt;div class=&quot;contenu&quot;&gt;
+&lt;section class=&quot;carte&quot; style=&quot;flex-direction:row;justify-content:space-between&quot;&gt;
+&lt;div style=&quot;display:flex;flex-direction:column;gap:4px&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:.04em&quot;&gt;Client&lt;/span&gt;&lt;span style=&quot;font-weight:600&quot;&gt;Mme Durand&lt;/span&gt;&lt;span class=&quot;doux&quot;&gt;Remplacement chaudière + salle de bain&lt;/span&gt;&lt;/div&gt;
+&lt;a href=&quot;#&quot; style=&quot;font-size:14px;font-weight:600;min-height:44px;display:flex;align-items:center&quot;&gt;Modifier&lt;/a&gt;&lt;/section&gt;
+&lt;section style=&quot;background:#fff;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden&quot;&gt;
+&lt;h2 style=&quot;margin:0;padding:14px 16px;font-size:14px;font-weight:600;border-bottom:1px solid #E2E8F0&quot;&gt;Prestations (4)&lt;/h2&gt;
+&lt;div style=&quot;padding:12px 16px;border-bottom:1px solid #E2E8F0;display:flex;align-items:center;gap:10px&quot;&gt;
+&lt;span style=&quot;flex:1;display:flex;flex-direction:column;gap:4px;min-width:0&quot;&gt;&lt;span style=&quot;font-weight:600;font-size:15px&quot;&gt;Chaudière gaz à condensation&lt;/span&gt;&lt;span class=&quot;petit&quot;&gt;1 u × 2 900,00 € · Catalogue&lt;/span&gt;
+&lt;span style=&quot;display:flex;gap:6px;flex-wrap:wrap&quot;&gt;&lt;span class=&quot;pastille gris&quot;&gt;TVA 5,5 %&lt;/span&gt;&lt;span class=&quot;pastille vert&quot;&gt;Prix vérifié&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;
+&lt;span style=&quot;font-weight:600;font-size:15px&quot;&gt;2 900,00 €&lt;/span&gt;&lt;/div&gt;
+&lt;div style=&quot;padding:12px 16px;border-bottom:1px solid #E2E8F0;display:flex;align-items:center;gap:10px&quot;&gt;
+&lt;span style=&quot;flex:1;display:flex;flex-direction:column;gap:4px;min-width:0&quot;&gt;&lt;span style=&quot;font-weight:600;font-size:15px&quot;&gt;Pose et mise en service&lt;/span&gt;&lt;span class=&quot;petit&quot;&gt;1 forfait · Mes tarifs&lt;/span&gt;
+&lt;span style=&quot;display:flex;gap:6px;flex-wrap:wrap&quot;&gt;&lt;span class=&quot;pastille gris&quot;&gt;TVA 5,5 %&lt;/span&gt;&lt;span class=&quot;pastille vert&quot;&gt;Prix vérifié&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;
+&lt;span style=&quot;font-weight:600;font-size:15px&quot;&gt;650,00 €&lt;/span&gt;&lt;/div&gt;
+&lt;div style=&quot;padding:12px 16px;border-bottom:1px solid #E2E8F0;display:flex;align-items:center;gap:10px&quot;&gt;
+&lt;span style=&quot;flex:1;display:flex;flex-direction:column;gap:4px;min-width:0&quot;&gt;&lt;span style=&quot;font-weight:600;font-size:15px&quot;&gt;Receveur extra-plat 120×90&lt;/span&gt;&lt;span class=&quot;petit&quot;&gt;1 u × 389,00 € · Catalogue&lt;/span&gt;
+&lt;span style=&quot;display:flex;gap:6px;flex-wrap:wrap&quot;&gt;&lt;span class=&quot;pastille gris&quot;&gt;TVA 10 %&lt;/span&gt;&lt;span class=&quot;pastille vert&quot;&gt;Prix vérifié&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;
+&lt;span style=&quot;font-weight:600;font-size:15px&quot;&gt;389,00 €&lt;/span&gt;&lt;/div&gt;
+&lt;div style=&quot;padding:12px 16px;border-bottom:1px solid #E2E8F0;display:flex;align-items:center;gap:10px&quot;&gt;
+&lt;span style=&quot;flex:1;display:flex;flex-direction:column;gap:4px;min-width:0&quot;&gt;&lt;span style=&quot;font-weight:600;font-size:15px&quot;&gt;Main d&#x27;œuvre salle de bain&lt;/span&gt;&lt;span class=&quot;petit&quot;&gt;8 h × 52,00 €&lt;/span&gt;
+&lt;span style=&quot;display:flex;gap:6px;flex-wrap:wrap&quot;&gt;&lt;span class=&quot;pastille gris&quot;&gt;TVA 10 %&lt;/span&gt;&lt;span class=&quot;pastille orange&quot;&gt;À vérifier&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;
+&lt;span style=&quot;font-weight:600;font-size:15px&quot;&gt;416,00 €&lt;/span&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;section class=&quot;carte&quot; style=&quot;gap:8px&quot;&gt;
+&lt;div class=&quot;ligne&quot;&gt;&lt;span class=&quot;doux&quot;&gt;Total HT&lt;/span&gt;&lt;span&gt;4 355,00 €&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;ligne&quot;&gt;&lt;span class=&quot;doux&quot;&gt;TVA 5,5 % (sur 3 550,00 €)&lt;/span&gt;&lt;span&gt;195,25 €&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;ligne&quot;&gt;&lt;span class=&quot;doux&quot;&gt;TVA 10 % (sur 805,00 €)&lt;/span&gt;&lt;span&gt;80,50 €&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;sep&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;ligne&quot;&gt;&lt;span style=&quot;font-weight:600&quot;&gt;Total TTC&lt;/span&gt;&lt;span style=&quot;font-weight:700;font-size:24px&quot;&gt;4 630,75 €&lt;/span&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;section class=&quot;carte&quot;&gt;
+&lt;h2&gt;Envoyer au client&lt;/h2&gt;
+&lt;p class=&quot;doux&quot;&gt;Envoyé à mme.durand@exemple.fr le 18 déc. Relancé automatiquement le 25 déc.&lt;/p&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn&quot;&gt;Envoyer à nouveau par e-mail&lt;/button&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn2&quot;&gt;&lt;svg width=&quot;18&quot; height=&quot;18&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1&quot;&gt;&lt;/path&gt;&lt;path d=&quot;M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1&quot;&gt;&lt;/path&gt;&lt;/svg&gt; Copier le lien d&#x27;acceptation en ligne&lt;/button&gt;
+&lt;p class=&quot;petit&quot; style=&quot;margin:0&quot;&gt;Le client accepte en un clic, sans compte. À envoyer par SMS ou messagerie.&lt;/p&gt;
+&lt;/section&gt;
+&lt;section class=&quot;carte&quot;&gt;
+&lt;h2&gt;Factures&lt;/h2&gt;
+&lt;div class=&quot;ligne&quot; style=&quot;font-size:14px&quot;&gt;&lt;span&gt;F-2026-0031 · Acompte 30 %&lt;/span&gt;&lt;span class=&quot;pastille vert&quot;&gt;Payée&lt;/span&gt;&lt;/div&gt;
+&lt;div style=&quot;display:flex;gap:8px&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;btn2&quot; style=&quot;flex:1&quot;&gt;Facture d&#x27;acompte&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;btn&quot; style=&quot;flex:1;min-height:48px&quot;&gt;Facture du solde&lt;/button&gt;&lt;/div&gt;
+&lt;p class=&quot;petit&quot; style=&quot;margin:0&quot;&gt;L&#x27;acompte déjà facturé sera déduit : reste à payer 3 241,52 €.&lt;/p&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;nav class=&quot;nav&quot; aria-label=&quot;Navigation&quot;&gt;&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Accueil&lt;/a&gt;&lt;a href=&quot;#devis&quot; target=&quot;_top&quot; class=&quot;actif&quot; aria-current=&quot;page&quot;&gt;Devis&lt;/a&gt;&lt;a href=&quot;#documents&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Documents&lt;/a&gt;&lt;a href=&quot;#securite&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Compte&lt;/a&gt;&lt;/nav&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
+<figure id="prix"><figcaption><a href="#prix">7 · Prix fournisseurs et promos</a></figcaption><iframe title="Prix fournisseurs et promos" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Prix fournisseurs&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+.ecran{width:390px;box-sizing:border-box;background:#F8FAFC;font-family:Inter,sans-serif;color:#0F172A;display:flex;flex-direction:column}
+.entete{background:#fff;border-bottom:1px solid #E2E8F0;padding:48px 20px 14px;display:flex;align-items:center;gap:4px}
+.retour{width:44px;height:44px;margin-left:-12px;display:flex;align-items:center;justify-content:center;color:#0F172A}
+.titre{font-size:16px;font-weight:600}
+.contenu{flex:1;display:flex;flex-direction:column;gap:16px;padding:20px}
+.carte{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.carte h2{margin:0;font-size:15px;font-weight:600}
+.doux{color:#475569;font-size:14px;margin:0;line-height:1.45}
+.petit{font-size:13px;color:#475569}
+.btn{min-height:52px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font:600 15px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 16px}
+.btn2{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font:600 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 14px}
+.danger{border-color:#FCA5A5;color:#B91C1C}
+.pastille{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.gris{background:#F1F5F9;color:#334155}.bleu{background:#DBEAFE;color:#1E40AF}.vert{background:#DCFCE7;color:#166534}.orange{background:#FEF3C7;color:#92400E}.rouge{background:#FEE2E2;color:#991B1B}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.ligne&gt;span:last-child{white-space:nowrap}
+.sep{height:1px;background:#E2E8F0}
+.champ{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.champ input,.champ select{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#0F172A}
+.case{display:flex;gap:12px;align-items:flex-start;font-size:14px;min-height:44px}
+.case input{width:20px;height:20px;margin:2px 0 0}
+.nav{background:#fff;border-top:1px solid #E2E8F0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 18px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#64748B;text-decoration:none;min-height:44px;justify-content:center}
+.nav a.actif{color:#1D4ED8;font-weight:600}
+.offre{border:1px solid #E2E8F0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.offre.top{border-color:#86EFAC;background:#F0FDF4}
+.barre{color:#64748B;text-decoration:line-through;margin-left:8px;font-weight:400}
+.utiliser{align-self:flex-start;margin-top:4px;min-height:44px;border-radius:10px;border:1px solid #CBD5E1;background:#fff;font:600 13px Inter,sans-serif;padding:0 12px;color:#0F172A}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;ecran&quot; style=&quot;min-height:844px;&quot;&gt;
+&lt;header class=&quot;entete&quot;&gt;&lt;a href=&quot;#devis&quot; target=&quot;_top&quot; class=&quot;retour&quot; aria-label=&quot;Retour&quot;&gt;&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M15 18l-6-6 6-6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;&lt;/a&gt;&lt;span class=&quot;titre&quot;&gt;Devis n° 2026-047&lt;/span&gt;&lt;span class=&quot;pastille gris&quot; style=&quot;margin-left:auto&quot;&gt;Brouillon&lt;/span&gt;&lt;/header&gt;
+&lt;div class=&quot;contenu&quot;&gt;
+&lt;section class=&quot;carte&quot; aria-labelledby=&quot;prix&quot;&gt;&lt;h2 id=&quot;prix&quot; style=&quot;font-size:17px&quot;&gt;Prix fournisseurs&lt;/h2&gt;
+&lt;p class=&quot;doux&quot;&gt;Comparez vos fournitures avec vos tarifs fournisseurs et les prix en ligne : meilleur prix et promotions en cours.&lt;/p&gt;
+&lt;label class=&quot;case&quot;&gt;&lt;input type=&quot;checkbox&quot; checked&gt;&lt;span&gt;Chercher aussi sur internet&lt;span class=&quot;petit&quot; style=&quot;display:block&quot;&gt;147 recherches restantes ce mois-ci&lt;/span&gt;&lt;/span&gt;&lt;/label&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn2&quot;&gt;Comparer les prix&lt;/button&gt;
+&lt;div class=&quot;sep&quot;&gt;&lt;/div&gt;
+&lt;div style=&quot;display:flex;flex-direction:column;gap:8px&quot;&gt;&lt;p style=&quot;margin:0;font-size:15px&quot;&gt;&lt;strong&gt;Receveur extra-plat 120×90&lt;/strong&gt;&lt;span class=&quot;petit&quot; style=&quot;display:block&quot;&gt;Dans le devis : 389,00 € HT&lt;/span&gt;&lt;/p&gt;
+&lt;ul style=&quot;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px&quot;&gt;
+&lt;li class=&quot;offre top&quot;&gt;&lt;div style=&quot;display:flex;flex-wrap:wrap;gap:6px;align-items:center&quot;&gt;&lt;strong style=&quot;font-size:15px&quot;&gt;Cedeo&lt;/strong&gt;&lt;span class=&quot;pastille vert&quot;&gt;Moins cher&lt;/span&gt;&lt;span class=&quot;pastille orange&quot;&gt;Promo −14 % jusqu&#x27;au 31/01&lt;/span&gt;&lt;/div&gt;
+&lt;p style=&quot;margin:0;font-size:14px&quot;&gt;&lt;strong&gt;229,00 € HT&lt;/strong&gt;&lt;span class=&quot;barre&quot;&gt;265,00 €&lt;/span&gt;&lt;/p&gt;&lt;p class=&quot;petit&quot; style=&quot;margin:0;font-size:12px&quot;&gt;Votre tarif « Tarif Cedeo décembre.csv »&lt;/p&gt;
+&lt;button type=&quot;button&quot; class=&quot;utiliser&quot;&gt;Utiliser : 297,70 € HT &lt;span style=&quot;font-weight:400;color:#475569&quot;&gt;(× 1,3)&lt;/span&gt;&lt;/button&gt;&lt;/li&gt;
+&lt;li class=&quot;offre&quot;&gt;&lt;div style=&quot;display:flex;flex-wrap:wrap;gap:6px;align-items:center&quot;&gt;&lt;strong style=&quot;font-size:15px&quot;&gt;Leroy Merlin&lt;/strong&gt;&lt;span class=&quot;pastille orange&quot;&gt;Promo −14 % jusqu&#x27;au 15/01&lt;/span&gt;&lt;/div&gt;
+&lt;p style=&quot;margin:0;font-size:14px&quot;&gt;&lt;strong&gt;299,90 € TTC &lt;span style=&#x27;font-weight:400;color:#475569&#x27;&gt;(249,92 € HT)&lt;/span&gt;&lt;/strong&gt;&lt;span class=&quot;barre&quot;&gt;349,90 €&lt;/span&gt;&lt;/p&gt;&lt;p class=&quot;petit&quot; style=&quot;margin:0;font-size:12px&quot;&gt;Prix public relevé le 20/12 sur &lt;a href=&quot;#&quot;&gt;leroymerlin.fr&lt;/a&gt; : indicatif, à vérifier&lt;/p&gt;
+&lt;button type=&quot;button&quot; class=&quot;utiliser&quot;&gt;Utiliser : 324,90 € HT &lt;span style=&quot;font-weight:400;color:#475569&quot;&gt;(× 1,3)&lt;/span&gt;&lt;/button&gt;&lt;/li&gt;
+&lt;/ul&gt;&lt;/div&gt;
+&lt;div class=&quot;sep&quot;&gt;&lt;/div&gt;
+&lt;div style=&quot;display:flex;flex-direction:column;gap:8px&quot;&gt;&lt;p style=&quot;margin:0;font-size:15px&quot;&gt;&lt;strong&gt;Mitigeur thermostatique&lt;/strong&gt;&lt;span class=&quot;petit&quot; style=&quot;display:block&quot;&gt;Dans le devis : 185,00 € HT&lt;/span&gt;&lt;/p&gt;
+&lt;ul style=&quot;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px&quot;&gt;
+&lt;li class=&quot;offre top&quot;&gt;&lt;div style=&quot;display:flex;flex-wrap:wrap;gap:6px;align-items:center&quot;&gt;&lt;strong style=&quot;font-size:15px&quot;&gt;ManoMano&lt;/strong&gt;&lt;span class=&quot;pastille vert&quot;&gt;Moins cher&lt;/span&gt;&lt;/div&gt;
+&lt;p style=&quot;margin:0;font-size:14px&quot;&gt;&lt;strong&gt;164,90 € TTC &lt;span style=&#x27;font-weight:400;color:#475569&#x27;&gt;(137,42 € HT)&lt;/span&gt;&lt;/strong&gt;&lt;/p&gt;&lt;p class=&quot;petit&quot; style=&quot;margin:0;font-size:12px&quot;&gt;Prix public relevé le 20/12 sur &lt;a href=&quot;#&quot;&gt;manomano.fr&lt;/a&gt; : indicatif, à vérifier&lt;/p&gt;
+&lt;button type=&quot;button&quot; class=&quot;utiliser&quot;&gt;Utiliser : 178,65 € HT &lt;span style=&quot;font-weight:400;color:#475569&quot;&gt;(× 1,3)&lt;/span&gt;&lt;/button&gt;&lt;/li&gt;
+&lt;li class=&quot;offre&quot;&gt;&lt;div style=&quot;display:flex;flex-wrap:wrap;gap:6px;align-items:center&quot;&gt;&lt;strong style=&quot;font-size:15px&quot;&gt;Cedeo&lt;/strong&gt;&lt;/div&gt;
+&lt;p style=&quot;margin:0;font-size:14px&quot;&gt;&lt;strong&gt;142,00 € HT&lt;/strong&gt;&lt;/p&gt;&lt;p class=&quot;petit&quot; style=&quot;margin:0;font-size:12px&quot;&gt;Votre tarif « Tarif Cedeo décembre.csv »&lt;/p&gt;
+&lt;button type=&quot;button&quot; class=&quot;utiliser&quot;&gt;Utiliser : 184,60 € HT &lt;span style=&quot;font-weight:400;color:#475569&quot;&gt;(× 1,3)&lt;/span&gt;&lt;/button&gt;&lt;/li&gt;
+&lt;/ul&gt;&lt;/div&gt;
+&lt;p class=&quot;petit&quot; style=&quot;margin:0;font-size:12px&quot;&gt;« Utiliser » applique votre coefficient (× 1,3) au prix d&#x27;achat. Réglage dans &lt;a href=&quot;#entreprise&quot; target=&quot;_top&quot;&gt;Mon entreprise&lt;/a&gt;.&lt;/p&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;nav class=&quot;nav&quot; aria-label=&quot;Navigation&quot;&gt;&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot;&gt;Accueil&lt;/a&gt;&lt;a href=&quot;#devis&quot; target=&quot;_top&quot; class=&quot;actif&quot; aria-current=&quot;page&quot;&gt;Devis&lt;/a&gt;&lt;a href=&quot;#documents&quot; target=&quot;_top&quot;&gt;Documents&lt;/a&gt;&lt;a href=&quot;#securite&quot; target=&quot;_top&quot;&gt;Compte&lt;/a&gt;&lt;/nav&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
+<figure id="documents"><figcaption><a href="#documents">8 · Documents (RAG, scans, photos)</a></figcaption><iframe title="Documents (RAG, scans, photos)" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Documents&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+&lt;/style&gt;
+&lt;style&gt;html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div style=&quot;width: 390px; height: 844px; box-sizing: border-box; background: #F8FAFC; font-family: Inter, sans-serif; color: #0F172A; display: flex; flex-direction: column&quot;&gt;
+&lt;header style=&quot;background: #FFFFFF; border-bottom: 1px solid #E2E8F0; padding: 52px 20px 16px; display: flex; flex-direction: column; gap: 4px&quot;&gt;
+&lt;h1 style=&quot;margin: 0; font-size: 22px; font-weight: 700&quot;&gt;Documents&lt;/h1&gt;
+&lt;p style=&quot;margin: 0; font-size: 14px; color: #475569&quot;&gt;51 documents · tous pris en compte par l&#x27;IA&lt;/p&gt;
+&lt;/header&gt;
+&lt;div style=&quot;flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 20px; overflow: hidden&quot;&gt;
+&lt;div style=&quot;display: flex; gap: 10px&quot;&gt;
+&lt;label for=&quot;recherche-doc&quot; style=&quot;position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)&quot;&gt;Rechercher un document&lt;/label&gt;
+&lt;input id=&quot;recherche-doc&quot; type=&quot;search&quot; placeholder=&quot;Rechercher un document&quot; style=&quot;flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid #CBD5E1; background: #FFFFFF; padding: 0 14px; font: 15px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;button type=&quot;button&quot; aria-label=&quot;Ajouter un document&quot; style=&quot;width: 48px; height: 48px; flex-shrink: 0; border-radius: 12px; border: 0; background: #1D4ED8; color: #FFFFFF; display: flex; align-items: center; justify-content: center&quot;&gt;
+&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 5v14M5 12h14&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;section style=&quot;display: flex; flex-direction: column; gap: 8px&quot;&gt;
+&lt;h2 style=&quot;margin: 0; font-size: 13px; font-weight: 600; color: #475569&quot;&gt;Tarifs et catalogues&lt;/h2&gt;
+&lt;div style=&quot;background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden&quot;&gt;
+&lt;div style=&quot;display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #E2E8F0&quot;&gt;
+&lt;span style=&quot;width: 40px; height: 40px; border-radius: 8px; background: #DCFCE7; color: #166534; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700&quot;&gt;XLS&lt;/span&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 2px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Catalogue fournisseur 2026&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;1 240 articles&lt;/span&gt;&lt;/span&gt;
+&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#15803D&quot; stroke-width=&quot;2.4&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; role=&quot;img&quot; aria-label=&quot;Pris en compte&quot;&gt;&lt;path d=&quot;M5 12l5 5 9-10&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/div&gt;
+&lt;div style=&quot;display: flex; align-items: center; gap: 12px; padding: 12px 16px&quot;&gt;
+&lt;span style=&quot;width: 40px; height: 40px; border-radius: 8px; background: #FEE2E2; color: #991B1B; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700&quot;&gt;PDF&lt;/span&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 2px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Tarifs main d&#x27;œuvre&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;Mis à jour en janvier&lt;/span&gt;&lt;/span&gt;
+&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#15803D&quot; stroke-width=&quot;2.4&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; role=&quot;img&quot; aria-label=&quot;Pris en compte&quot;&gt;&lt;path d=&quot;M5 12l5 5 9-10&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;section style=&quot;display: flex; flex-direction: column; gap: 8px&quot;&gt;
+&lt;h2 style=&quot;margin: 0; font-size: 13px; font-weight: 600; color: #475569&quot;&gt;Anciens devis&lt;/h2&gt;
+&lt;div style=&quot;background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; display: flex; align-items: center; gap: 12px; padding: 12px 16px&quot;&gt;
+&lt;span style=&quot;width: 40px; height: 40px; border-radius: 8px; background: #DBEAFE; color: #1E40AF; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700&quot;&gt;47&lt;/span&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 2px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Devis importés&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;Servent d&#x27;exemples à l&#x27;IA&lt;/span&gt;&lt;/span&gt;
+&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#15803D&quot; stroke-width=&quot;2.4&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; role=&quot;img&quot; aria-label=&quot;Pris en compte&quot;&gt;&lt;path d=&quot;M5 12l5 5 9-10&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;section style=&quot;display: flex; flex-direction: column; gap: 8px&quot;&gt;
+&lt;h2 style=&quot;margin: 0; font-size: 13px; font-weight: 600; color: #475569&quot;&gt;Documents légaux&lt;/h2&gt;
+&lt;div style=&quot;background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden&quot;&gt;
+&lt;div style=&quot;display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #E2E8F0&quot;&gt;
+&lt;span style=&quot;width: 40px; height: 40px; border-radius: 8px; background: #FEE2E2; color: #991B1B; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700&quot;&gt;PDF&lt;/span&gt;
+&lt;span style=&quot;flex: 1; font-weight: 600; font-size: 15px&quot;&gt;Conditions générales de vente&lt;/span&gt;
+&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#15803D&quot; stroke-width=&quot;2.4&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; role=&quot;img&quot; aria-label=&quot;Pris en compte&quot;&gt;&lt;path d=&quot;M5 12l5 5 9-10&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/div&gt;
+&lt;div style=&quot;display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #FFFBEB&quot;&gt;
+&lt;span style=&quot;width: 40px; height: 40px; border-radius: 8px; background: #FEE2E2; color: #991B1B; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700&quot;&gt;PDF&lt;/span&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 2px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Attestation décennale&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #92400E&quot;&gt;Expire dans 12 jours&lt;/span&gt;&lt;/span&gt;
+&lt;a href=&quot;#&quot; style=&quot;font-size: 14px; font-weight: 600; min-height: 44px; display: flex; align-items: center&quot;&gt;Mettre à jour&lt;/a&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;nav aria-label=&quot;Navigation principale&quot; style=&quot;display: flex; justify-content: space-around; border-top: 1px solid #E2E8F0; background: #FFFFFF; padding: 8px 0 28px&quot;&gt;
+&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot; style=&quot;display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 48px; text-decoration: none; color: #475569; font-size: 12px; font-weight: 500&quot;&gt;
+&lt;svg width=&quot;24&quot; height=&quot;24&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+Accueil&lt;/a&gt;
+&lt;a href=&quot;#documents&quot; target=&quot;_top&quot; style=&quot;display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 48px; text-decoration: none; color: #1D4ED8; font-size: 12px; font-weight: 600&quot;&gt;
+&lt;svg width=&quot;24&quot; height=&quot;24&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z&quot;&gt;&lt;/path&gt;&lt;path d=&quot;M14 3v5h5&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+Documents&lt;/a&gt;
+&lt;a href=&quot;#assistant&quot; target=&quot;_top&quot; style=&quot;display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 48px; text-decoration: none; color: #475569; font-size: 12px; font-weight: 500&quot;&gt;
+&lt;svg width=&quot;24&quot; height=&quot;24&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+Assistant&lt;/a&gt;
+&lt;/nav&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
+<figure id="assistant"><figcaption><a href="#assistant">9 · Assistant IA</a></figcaption><iframe title="Assistant IA" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Assistant IA&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+&lt;/style&gt;
+&lt;style&gt;html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div style=&quot;width: 390px; height: 844px; box-sizing: border-box; background: #F8FAFC; font-family: Inter, sans-serif; color: #0F172A; display: flex; flex-direction: column&quot;&gt;
+&lt;header style=&quot;background: #FFFFFF; border-bottom: 1px solid #E2E8F0; padding: 52px 20px 16px; display: flex; flex-direction: column; gap: 4px&quot;&gt;
+&lt;h1 style=&quot;margin: 0; font-size: 22px; font-weight: 700&quot;&gt;Assistant&lt;/h1&gt;
+&lt;p style=&quot;margin: 0; font-size: 14px; color: #475569&quot;&gt;Répond à partir de vos documents et devis.&lt;/p&gt;
+&lt;/header&gt;
+&lt;div style=&quot;flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 20px; overflow: hidden&quot;&gt;
+&lt;div style=&quot;align-self: flex-end; max-width: 80%; background: #1D4ED8; color: #FFFFFF; border-radius: 16px 16px 4px 16px; padding: 12px 14px; font-size: 15px; line-height: 1.45&quot;&gt;Combien avais-je facturé la douche chez Durand ?&lt;/div&gt;
+&lt;div style=&quot;align-self: flex-start; max-width: 88%; display: flex; flex-direction: column; gap: 8px&quot;&gt;
+&lt;div style=&quot;background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px 16px 16px 4px; padding: 12px 14px; font-size: 15px; line-height: 1.45&quot;&gt;1 920 € TTC en mars (devis n° 2026-018). La paroi vitrée était incluse.&lt;/div&gt;
+&lt;a href=&quot;#devis&quot; target=&quot;_top&quot; style=&quot;align-self: flex-start; font-size: 13px; font-weight: 600; background: #FFFFFF; border: 1px solid #CBD5E1; padding: 0 12px; min-height: 36px; border-radius: 8px; display: flex; align-items: center; gap: 6px; text-decoration: none&quot;&gt;
+&lt;svg width=&quot;14&quot; height=&quot;14&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z&quot;&gt;&lt;/path&gt;&lt;path d=&quot;M14 3v5h5&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+Ouvrir le devis 2026-018&lt;/a&gt;
+&lt;/div&gt;
+&lt;div style=&quot;align-self: flex-end; max-width: 80%; background: #1D4ED8; color: #FFFFFF; border-radius: 16px 16px 4px 16px; padding: 12px 14px; font-size: 15px; line-height: 1.45&quot;&gt;Quelle TVA pour une rénovation de salle de bain ?&lt;/div&gt;
+&lt;div style=&quot;align-self: flex-start; max-width: 88%; display: flex; flex-direction: column; gap: 8px&quot;&gt;
+&lt;div style=&quot;background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px 16px 16px 4px; padding: 12px 14px; font-size: 15px; line-height: 1.45&quot;&gt;10 % si le logement a plus de 2 ans. Le taux de 5,5 % est réservé à la rénovation énergétique. Le devis 2026-047 est déjà à 10 %.&lt;/div&gt;
+&lt;span style=&quot;align-self: flex-start; font-size: 13px; color: #475569&quot;&gt;Source : Guide TVA bâtiment&lt;/span&gt;
+&lt;/div&gt;
+&lt;div style=&quot;flex: 1&quot;&gt;&lt;/div&gt;
+&lt;div style=&quot;display: flex; flex-wrap: wrap; gap: 8px&quot;&gt;
+&lt;button type=&quot;button&quot; style=&quot;min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; font: 500 14px Inter, sans-serif&quot;&gt;Devis à relancer&lt;/button&gt;
+&lt;button type=&quot;button&quot; style=&quot;min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; font: 500 14px Inter, sans-serif&quot;&gt;Prix d&#x27;un receveur 140×90&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div style=&quot;padding: 12px 20px; background: #FFFFFF; border-top: 1px solid #E2E8F0; display: flex; gap: 10px; align-items: center&quot;&gt;
+&lt;label for=&quot;question&quot; style=&quot;position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)&quot;&gt;Votre question&lt;/label&gt;
+&lt;input id=&quot;question&quot; type=&quot;text&quot; placeholder=&quot;Posez votre question…&quot; style=&quot;flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid #CBD5E1; background: #F8FAFC; padding: 0 14px; font: 15px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;button type=&quot;button&quot; aria-label=&quot;Dicter la question&quot; style=&quot;width: 48px; height: 48px; flex-shrink: 0; border-radius: 12px; border: 0; background: #1D4ED8; color: #FFFFFF; display: flex; align-items: center; justify-content: center&quot;&gt;
+&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect x=&quot;9&quot; y=&quot;3&quot; width=&quot;6&quot; height=&quot;11&quot; rx=&quot;3&quot;&gt;&lt;/rect&gt;&lt;path d=&quot;M5 11a7 7 0 0 0 14 0&quot;&gt;&lt;/path&gt;&lt;path d=&quot;M12 18v3&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;nav aria-label=&quot;Navigation principale&quot; style=&quot;display: flex; justify-content: space-around; border-top: 1px solid #E2E8F0; background: #FFFFFF; padding: 8px 0 28px&quot;&gt;
+&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot; style=&quot;display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 48px; text-decoration: none; color: #475569; font-size: 12px; font-weight: 500&quot;&gt;
+&lt;svg width=&quot;24&quot; height=&quot;24&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+Accueil&lt;/a&gt;
+&lt;a href=&quot;#documents&quot; target=&quot;_top&quot; style=&quot;display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 48px; text-decoration: none; color: #475569; font-size: 12px; font-weight: 500&quot;&gt;
+&lt;svg width=&quot;24&quot; height=&quot;24&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z&quot;&gt;&lt;/path&gt;&lt;path d=&quot;M14 3v5h5&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+Documents&lt;/a&gt;
+&lt;a href=&quot;#assistant&quot; target=&quot;_top&quot; style=&quot;display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 88px; min-height: 48px; text-decoration: none; color: #1D4ED8; font-size: 12px; font-weight: 600&quot;&gt;
+&lt;svg width=&quot;24&quot; height=&quot;24&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+Assistant&lt;/a&gt;
+&lt;/nav&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
 </div>
-
 <h2>Le client et la facturation</h2>
 <div class="row">
-<figure><figcaption><a href="accepter.html">9 · Le client accepte en ligne</a></figcaption><iframe src="accepter.html" title="Le client accepte en ligne"></iframe></figure>
-<figure><figcaption><a href="facture.html">10 · Facture, relances, avoir</a></figcaption><iframe src="facture.html" title="Facture, relances, avoir"></iframe></figure>
+<figure id="accepter"><figcaption><a href="#accepter">10 · Le client accepte en ligne</a></figcaption><iframe title="Le client accepte en ligne" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Accepter le devis&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+.ecran{width:390px;box-sizing:border-box;background:#F8FAFC;font-family:Inter,sans-serif;color:#0F172A;display:flex;flex-direction:column}
+.entete{background:#fff;border-bottom:1px solid #E2E8F0;padding:48px 20px 14px;display:flex;align-items:center;gap:4px}
+.retour{width:44px;height:44px;margin-left:-12px;display:flex;align-items:center;justify-content:center;color:#0F172A}
+.titre{font-size:16px;font-weight:600}
+.contenu{flex:1;display:flex;flex-direction:column;gap:16px;padding:20px}
+.carte{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.carte h2{margin:0;font-size:15px;font-weight:600}
+.doux{color:#475569;font-size:14px;margin:0;line-height:1.45}
+.petit{font-size:13px;color:#475569}
+.btn{min-height:52px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font:600 15px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 16px}
+.btn2{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font:600 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 14px}
+.danger{border-color:#FCA5A5;color:#B91C1C}
+.pastille{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.gris{background:#F1F5F9;color:#334155}.bleu{background:#DBEAFE;color:#1E40AF}.vert{background:#DCFCE7;color:#166534}.orange{background:#FEF3C7;color:#92400E}.rouge{background:#FEE2E2;color:#991B1B}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.ligne&gt;span:last-child{white-space:nowrap}
+.sep{height:1px;background:#E2E8F0}
+.champ{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.champ input,.champ select{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#0F172A}
+.case{display:flex;gap:12px;align-items:flex-start;font-size:14px;min-height:44px}
+.case input{width:20px;height:20px;margin:2px 0 0}
+.nav{background:#fff;border-top:1px solid #E2E8F0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 18px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#64748B;text-decoration:none;min-height:44px;justify-content:center}
+.nav a.actif{color:#1D4ED8;font-weight:600}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;ecran&quot; style=&quot;min-height:844px;&quot;&gt;
+&lt;div style=&quot;padding:40px 20px 16px;background:#fff;border-bottom:1px solid #E2E8F0&quot;&gt;
+&lt;p class=&quot;doux&quot;&gt;Plomberie Martin EI&lt;/p&gt;
+&lt;h1 style=&quot;margin:4px 0;font-size:22px&quot;&gt;Devis n° 2026-047&lt;/h1&gt;
+&lt;p class=&quot;doux&quot;&gt;Remplacement chaudière + salle de bain · pour Mme Durand&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class=&quot;contenu&quot;&gt;
+&lt;section class=&quot;carte&quot; style=&quot;gap:10px&quot;&gt;
+&lt;div class=&quot;ligne&quot; style=&quot;font-size:14px&quot;&gt;&lt;span&gt;Chaudière gaz à condensation&lt;/span&gt;&lt;span&gt;2 900,00 €&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;ligne&quot; style=&quot;font-size:14px&quot;&gt;&lt;span&gt;Pose et mise en service&lt;/span&gt;&lt;span&gt;650,00 €&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;ligne&quot; style=&quot;font-size:14px&quot;&gt;&lt;span&gt;Receveur extra-plat 120×90&lt;/span&gt;&lt;span&gt;389,00 €&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;ligne&quot; style=&quot;font-size:14px&quot;&gt;&lt;span&gt;Main d&#x27;œuvre salle de bain&lt;/span&gt;&lt;span&gt;416,00 €&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;sep&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;ligne&quot;&gt;&lt;span style=&quot;font-weight:600&quot;&gt;Total TTC&lt;/span&gt;&lt;span style=&quot;font-weight:700;font-size:22px&quot;&gt;4 630,75 €&lt;/span&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn2&quot;&gt;Voir le devis complet (PDF)&lt;/button&gt;
+&lt;p class=&quot;petit&quot; style=&quot;margin:0&quot;&gt;Valable jusqu&#x27;au 17 janvier 2027. Acompte de 30 % à la commande.&lt;/p&gt;
+&lt;div class=&quot;champ&quot;&gt;&lt;label for=&quot;nom&quot;&gt;Votre nom et prénom&lt;/label&gt;&lt;input id=&quot;nom&quot; value=&quot;Claire Durand&quot;&gt;&lt;/div&gt;
+&lt;label class=&quot;case&quot;&gt;&lt;input type=&quot;checkbox&quot; checked&gt;&lt;span&gt;« Bon pour accord ». J&#x27;accepte ce devis de 4 630,75 € TTC et les conditions qui y figurent.&lt;/span&gt;&lt;/label&gt;
+&lt;p class=&quot;petit&quot; style=&quot;margin:0&quot;&gt;Votre nom, la date, votre adresse IP et votre navigateur sont enregistrés comme preuve de l&#x27;accord.&lt;/p&gt;
+&lt;div style=&quot;display:flex;gap:8px&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;btn&quot; style=&quot;flex:2&quot;&gt;Accepter le devis&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;btn2&quot; style=&quot;flex:1&quot;&gt;Refuser&lt;/button&gt;&lt;/div&gt;
+&lt;p class=&quot;petit&quot; style=&quot;margin:0;text-align:center&quot;&gt;&lt;a href=&quot;#&quot;&gt;Mentions légales&lt;/a&gt; · &lt;a href=&quot;#&quot;&gt;Confidentialité&lt;/a&gt;&lt;/p&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
+<figure id="facture"><figcaption><a href="#facture">11 · Facture Factur-X, relances, avoir</a></figcaption><iframe title="Facture Factur-X, relances, avoir" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Facture&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+.ecran{width:390px;box-sizing:border-box;background:#F8FAFC;font-family:Inter,sans-serif;color:#0F172A;display:flex;flex-direction:column}
+.entete{background:#fff;border-bottom:1px solid #E2E8F0;padding:48px 20px 14px;display:flex;align-items:center;gap:4px}
+.retour{width:44px;height:44px;margin-left:-12px;display:flex;align-items:center;justify-content:center;color:#0F172A}
+.titre{font-size:16px;font-weight:600}
+.contenu{flex:1;display:flex;flex-direction:column;gap:16px;padding:20px}
+.carte{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.carte h2{margin:0;font-size:15px;font-weight:600}
+.doux{color:#475569;font-size:14px;margin:0;line-height:1.45}
+.petit{font-size:13px;color:#475569}
+.btn{min-height:52px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font:600 15px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 16px}
+.btn2{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font:600 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 14px}
+.danger{border-color:#FCA5A5;color:#B91C1C}
+.pastille{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.gris{background:#F1F5F9;color:#334155}.bleu{background:#DBEAFE;color:#1E40AF}.vert{background:#DCFCE7;color:#166534}.orange{background:#FEF3C7;color:#92400E}.rouge{background:#FEE2E2;color:#991B1B}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.ligne&gt;span:last-child{white-space:nowrap}
+.sep{height:1px;background:#E2E8F0}
+.champ{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.champ input,.champ select{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#0F172A}
+.case{display:flex;gap:12px;align-items:flex-start;font-size:14px;min-height:44px}
+.case input{width:20px;height:20px;margin:2px 0 0}
+.nav{background:#fff;border-top:1px solid #E2E8F0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 18px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#64748B;text-decoration:none;min-height:44px;justify-content:center}
+.nav a.actif{color:#1D4ED8;font-weight:600}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;ecran&quot; style=&quot;min-height:900px;&quot;&gt;
+&lt;header class=&quot;entete&quot;&gt;&lt;a href=&quot;#devis&quot; target=&quot;_top&quot; class=&quot;retour&quot; aria-label=&quot;Retour&quot;&gt;&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M15 18l-6-6 6-6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;&lt;/a&gt;&lt;span class=&quot;titre&quot;&gt;Facture F-2026-0032&lt;/span&gt;&lt;span class=&quot;pastille orange&quot; style=&quot;margin-left:auto&quot;&gt;En retard&lt;/span&gt;&lt;/header&gt;
+&lt;div class=&quot;contenu&quot;&gt;
+&lt;section class=&quot;carte&quot; style=&quot;gap:8px&quot;&gt;
+&lt;p class=&quot;doux&quot;&gt;Facture du solde · Devis 2026-047 · Mme Durand&lt;/p&gt;
+&lt;div class=&quot;ligne&quot;&gt;&lt;span class=&quot;doux&quot;&gt;Total TTC&lt;/span&gt;&lt;span&gt;4 630,75 €&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;ligne&quot;&gt;&lt;span class=&quot;doux&quot;&gt;Acompte F-2026-0031 déjà payé&lt;/span&gt;&lt;span&gt;− 1 389,23 €&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;sep&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;ligne&quot;&gt;&lt;span style=&quot;font-weight:600&quot;&gt;Reste à payer&lt;/span&gt;&lt;span style=&quot;font-weight:700;font-size:24px&quot;&gt;3 241,52 €&lt;/span&gt;&lt;/div&gt;
+&lt;p class=&quot;petit&quot; style=&quot;margin:0&quot;&gt;À régler avant le 17 janvier 2027.&lt;/p&gt;
+&lt;/section&gt;
+&lt;section class=&quot;carte&quot;&gt;
+&lt;h2&gt;Suivi&lt;/h2&gt;
+&lt;p class=&quot;doux&quot;&gt;Envoyée à mme.durand@exemple.fr le 18 déc.&lt;br&gt;Relancée 1 fois, la dernière le 18 janv.&lt;/p&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn&quot;&gt;Marquer comme payée&lt;/button&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn2&quot;&gt;Relancer le client maintenant&lt;/button&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn2&quot;&gt;Voir le PDF&lt;/button&gt;
+&lt;p class=&quot;petit&quot; style=&quot;margin:0&quot;&gt;PDF Factur-X : les données de la facture sont jointes au fichier, lisibles par les logiciels comptables (facture électronique).&lt;/p&gt;
+&lt;/section&gt;
+&lt;section class=&quot;carte&quot;&gt;
+&lt;h2&gt;Corriger une erreur&lt;/h2&gt;
+&lt;p class=&quot;doux&quot;&gt;Une facture émise ne se modifie pas. Annulez-la par un avoir, puis refaites-la depuis le devis.&lt;/p&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn2 danger&quot;&gt;Annuler par un avoir&lt;/button&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;nav class=&quot;nav&quot; aria-label=&quot;Navigation&quot;&gt;&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Accueil&lt;/a&gt;&lt;a href=&quot;#devis&quot; target=&quot;_top&quot; class=&quot;actif&quot; aria-current=&quot;page&quot;&gt;Devis&lt;/a&gt;&lt;a href=&quot;#documents&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Documents&lt;/a&gt;&lt;a href=&quot;#securite&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Compte&lt;/a&gt;&lt;/nav&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
 </div>
-
 <h2>Entreprise et équipe</h2>
 <div class="row">
-<figure><figcaption><a href="entreprise.html">11 · Mon entreprise</a></figcaption><iframe src="entreprise.html" title="Mon entreprise"></iframe></figure>
-<figure><figcaption><a href="equipe.html">12 · Mon équipe</a></figcaption><iframe src="equipe.html" title="Mon équipe"></iframe></figure>
+<figure id="entreprise"><figcaption><a href="#entreprise">12 · Mon entreprise</a></figcaption><iframe title="Mon entreprise" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Mon entreprise&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+.ecran{width:390px;box-sizing:border-box;background:#F8FAFC;font-family:Inter,sans-serif;color:#0F172A;display:flex;flex-direction:column}
+.entete{background:#fff;border-bottom:1px solid #E2E8F0;padding:48px 20px 14px;display:flex;align-items:center;gap:4px}
+.retour{width:44px;height:44px;margin-left:-12px;display:flex;align-items:center;justify-content:center;color:#0F172A}
+.titre{font-size:16px;font-weight:600}
+.contenu{flex:1;display:flex;flex-direction:column;gap:16px;padding:20px}
+.carte{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.carte h2{margin:0;font-size:15px;font-weight:600}
+.doux{color:#475569;font-size:14px;margin:0;line-height:1.45}
+.petit{font-size:13px;color:#475569}
+.btn{min-height:52px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font:600 15px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 16px}
+.btn2{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font:600 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 14px}
+.danger{border-color:#FCA5A5;color:#B91C1C}
+.pastille{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.gris{background:#F1F5F9;color:#334155}.bleu{background:#DBEAFE;color:#1E40AF}.vert{background:#DCFCE7;color:#166534}.orange{background:#FEF3C7;color:#92400E}.rouge{background:#FEE2E2;color:#991B1B}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.ligne&gt;span:last-child{white-space:nowrap}
+.sep{height:1px;background:#E2E8F0}
+.champ{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.champ input,.champ select{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#0F172A}
+.case{display:flex;gap:12px;align-items:flex-start;font-size:14px;min-height:44px}
+.case input{width:20px;height:20px;margin:2px 0 0}
+.nav{background:#fff;border-top:1px solid #E2E8F0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 18px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#64748B;text-decoration:none;min-height:44px;justify-content:center}
+.nav a.actif{color:#1D4ED8;font-weight:600}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;ecran&quot; style=&quot;min-height:1150px;&quot;&gt;
+&lt;header class=&quot;entete&quot;&gt;&lt;a href=&quot;#securite&quot; target=&quot;_top&quot; class=&quot;retour&quot; aria-label=&quot;Retour&quot;&gt;&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M15 18l-6-6 6-6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;&lt;/a&gt;&lt;span class=&quot;titre&quot;&gt;Mon entreprise&lt;/span&gt;&lt;/header&gt;
+&lt;div class=&quot;contenu&quot;&gt;
+&lt;section class=&quot;carte&quot;&gt;
+&lt;h2&gt;Identité&lt;/h2&gt;
+&lt;div class=&quot;champ&quot;&gt;&lt;label for=&quot;n&quot;&gt;Nom&lt;/label&gt;&lt;input id=&quot;n&quot; value=&quot;Plomberie Martin&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;champ&quot;&gt;&lt;label for=&quot;m&quot;&gt;Activité&lt;/label&gt;&lt;select id=&quot;m&quot;&gt;&lt;option&gt;Bâtiment et artisanat&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
+&lt;div class=&quot;champ&quot;&gt;&lt;label for=&quot;s&quot;&gt;SIRET&lt;/label&gt;&lt;input id=&quot;s&quot; value=&quot;123 456 789 00012&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;champ&quot;&gt;&lt;label for=&quot;t&quot;&gt;N° de TVA&lt;/label&gt;&lt;input id=&quot;t&quot; value=&quot;FR12 123456789&quot;&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;section class=&quot;carte&quot;&gt;
+&lt;h2&gt;Devis et factures&lt;/h2&gt;
+&lt;div class=&quot;champ&quot;&gt;&lt;label for=&quot;v&quot;&gt;Validité des devis&lt;/label&gt;&lt;input id=&quot;v&quot; value=&quot;30 jours&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;champ&quot;&gt;&lt;label for=&quot;p&quot;&gt;Délai de paiement&lt;/label&gt;&lt;input id=&quot;p&quot; value=&quot;30 jours&quot;&gt;&lt;/div&gt;
+&lt;label class=&quot;case&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span&gt;Franchise de TVA (auto-entrepreneur)&lt;/span&gt;&lt;/label&gt;
+&lt;label class=&quot;case&quot;&gt;&lt;input type=&quot;checkbox&quot; checked&gt;&lt;span&gt;Je travaille aussi pour des particuliers&lt;/span&gt;&lt;/label&gt;
+&lt;label class=&quot;case&quot;&gt;&lt;input type=&quot;checkbox&quot; checked&gt;&lt;span&gt;Relancer mes clients automatiquement par e-mail&lt;span class=&quot;petit&quot; style=&quot;display:block&quot;&gt;Facture non payée : le lendemain de l&#x27;échéance, puis tous les 7 jours (3 fois au plus). Devis sans réponse : une fois, après 7 jours.&lt;/span&gt;&lt;/span&gt;&lt;/label&gt;
+&lt;/section&gt;
+&lt;section class=&quot;carte&quot;&gt;
+&lt;h2&gt;Logo&lt;/h2&gt;
+&lt;div style=&quot;display:flex;align-items:center;gap:12px&quot;&gt;&lt;span style=&quot;width:56px;height:56px;border-radius:12px;background:#EFF6FF;color:#1D4ED8;display:flex;align-items:center;justify-content:center;font-weight:700&quot;&gt;PM&lt;/span&gt;&lt;button type=&quot;button&quot; class=&quot;btn2&quot; style=&quot;flex:1&quot;&gt;Changer le logo&lt;/button&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn&quot;&gt;Enregistrer&lt;/button&gt;
+&lt;/div&gt;
+&lt;nav class=&quot;nav&quot; aria-label=&quot;Navigation&quot;&gt;&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Accueil&lt;/a&gt;&lt;a href=&quot;#devis&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Devis&lt;/a&gt;&lt;a href=&quot;#documents&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Documents&lt;/a&gt;&lt;a href=&quot;#securite&quot; target=&quot;_top&quot; class=&quot;actif&quot; aria-current=&quot;page&quot;&gt;Compte&lt;/a&gt;&lt;/nav&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
+<figure id="equipe"><figcaption><a href="#equipe">13 · Mon équipe</a></figcaption><iframe title="Mon équipe" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Mon équipe&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+.ecran{width:390px;box-sizing:border-box;background:#F8FAFC;font-family:Inter,sans-serif;color:#0F172A;display:flex;flex-direction:column}
+.entete{background:#fff;border-bottom:1px solid #E2E8F0;padding:48px 20px 14px;display:flex;align-items:center;gap:4px}
+.retour{width:44px;height:44px;margin-left:-12px;display:flex;align-items:center;justify-content:center;color:#0F172A}
+.titre{font-size:16px;font-weight:600}
+.contenu{flex:1;display:flex;flex-direction:column;gap:16px;padding:20px}
+.carte{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.carte h2{margin:0;font-size:15px;font-weight:600}
+.doux{color:#475569;font-size:14px;margin:0;line-height:1.45}
+.petit{font-size:13px;color:#475569}
+.btn{min-height:52px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font:600 15px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 16px}
+.btn2{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font:600 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 14px}
+.danger{border-color:#FCA5A5;color:#B91C1C}
+.pastille{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.gris{background:#F1F5F9;color:#334155}.bleu{background:#DBEAFE;color:#1E40AF}.vert{background:#DCFCE7;color:#166534}.orange{background:#FEF3C7;color:#92400E}.rouge{background:#FEE2E2;color:#991B1B}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.ligne&gt;span:last-child{white-space:nowrap}
+.sep{height:1px;background:#E2E8F0}
+.champ{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.champ input,.champ select{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#0F172A}
+.case{display:flex;gap:12px;align-items:flex-start;font-size:14px;min-height:44px}
+.case input{width:20px;height:20px;margin:2px 0 0}
+.nav{background:#fff;border-top:1px solid #E2E8F0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 18px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#64748B;text-decoration:none;min-height:44px;justify-content:center}
+.nav a.actif{color:#1D4ED8;font-weight:600}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;ecran&quot; style=&quot;min-height:844px;&quot;&gt;
+&lt;header class=&quot;entete&quot;&gt;&lt;a href=&quot;#securite&quot; target=&quot;_top&quot; class=&quot;retour&quot; aria-label=&quot;Retour&quot;&gt;&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M15 18l-6-6 6-6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;&lt;/a&gt;&lt;span class=&quot;titre&quot;&gt;Mon équipe&lt;/span&gt;&lt;/header&gt;
+&lt;div class=&quot;contenu&quot;&gt;
+&lt;section class=&quot;carte&quot; style=&quot;gap:0&quot;&gt;
+&lt;h2 style=&quot;margin-bottom:4px&quot;&gt;Personnes (3)&lt;/h2&gt;
+&lt;div style=&quot;display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #E2E8F0&quot;&gt;&lt;span style=&quot;flex:1;min-width:0&quot;&gt;&lt;span style=&quot;display:block;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis&quot;&gt;pierre@plomberie-martin.fr&lt;/span&gt;&lt;span class=&quot;petit&quot;&gt;Patron · vous&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;div style=&quot;display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #E2E8F0&quot;&gt;&lt;span style=&quot;flex:1;min-width:0&quot;&gt;&lt;span style=&quot;display:block;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis&quot;&gt;lucas@plomberie-martin.fr&lt;/span&gt;&lt;span class=&quot;petit&quot;&gt;Employé · depuis le 2 déc.&lt;/span&gt;&lt;/span&gt;&lt;button type=&quot;button&quot; class=&quot;btn2 danger&quot; style=&quot;min-height:44px;font-size:13px&quot;&gt;Retirer&lt;/button&gt;&lt;/div&gt;
+&lt;div style=&quot;display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #E2E8F0&quot;&gt;&lt;span style=&quot;flex:1;min-width:0&quot;&gt;&lt;span style=&quot;display:block;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis&quot;&gt;emma@plomberie-martin.fr&lt;/span&gt;&lt;span class=&quot;petit&quot;&gt;Invitation envoyée · expire dans 5 jours&lt;/span&gt;&lt;/span&gt;&lt;button type=&quot;button&quot; class=&quot;btn2&quot; style=&quot;min-height:44px;font-size:13px&quot;&gt;Annuler&lt;/button&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;section class=&quot;carte&quot;&gt;
+&lt;h2&gt;Inviter un employé&lt;/h2&gt;
+&lt;div class=&quot;champ&quot;&gt;&lt;label for=&quot;e&quot;&gt;Adresse e-mail&lt;/label&gt;&lt;input id=&quot;e&quot; placeholder=&quot;prenom@exemple.fr&quot;&gt;&lt;/div&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn&quot;&gt;Envoyer l&#x27;invitation&lt;/button&gt;
+&lt;p class=&quot;petit&quot; style=&quot;margin:0&quot;&gt;Il reçoit un lien valable 7 jours pour choisir son mot de passe. Un employé fait des devis et ajoute des documents ; seul vous modifiez « Mon entreprise ».&lt;/p&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;nav class=&quot;nav&quot; aria-label=&quot;Navigation&quot;&gt;&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Accueil&lt;/a&gt;&lt;a href=&quot;#devis&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Devis&lt;/a&gt;&lt;a href=&quot;#documents&quot; target=&quot;_top&quot; class=&quot;&quot;&gt;Documents&lt;/a&gt;&lt;a href=&quot;#securite&quot; target=&quot;_top&quot; class=&quot;actif&quot; aria-current=&quot;page&quot;&gt;Compte&lt;/a&gt;&lt;/nav&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
 </div>
-
 <h2>Sécurité des comptes</h2>
 <div class="row">
-<figure><figcaption><a href="connexion.html">13 · Connexion</a></figcaption><iframe src="connexion.html" title="Connexion"></iframe></figure>
-<figure><figcaption><a href="verification.html">14 · Double authentification</a></figcaption><iframe src="verification.html" title="Double authentification"></iframe></figure>
-<figure><figcaption><a href="securite.html">15 · Mon compte et sécurité</a></figcaption><iframe src="securite.html" title="Mon compte et sécurité"></iframe></figure>
+<figure id="connexion"><figcaption><a href="#connexion">14 · Connexion</a></figcaption><iframe title="Connexion" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Connexion&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+&lt;/style&gt;
+&lt;style&gt;html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div style=&quot;width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; font-family: Inter, sans-serif; color: #0F172A; display: flex; flex-direction: column; padding: 88px 24px 32px; gap: 32px&quot;&gt;
+&lt;div style=&quot;display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center&quot;&gt;
+&lt;span style=&quot;width: 56px; height: 56px; border-radius: 14px; background: #1D4ED8; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 26px&quot;&gt;D&lt;/span&gt;
+&lt;div style=&quot;display: flex; flex-direction: column; gap: 6px&quot;&gt;
+&lt;h1 style=&quot;margin: 0; font-size: 24px; font-weight: 700&quot;&gt;Connexion à Dicto&lt;/h1&gt;
+&lt;p style=&quot;margin: 0; font-size: 14px; color: #475569&quot;&gt;Accédez à vos devis et documents.&lt;/p&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;form style=&quot;display: flex; flex-direction: column; gap: 16px&quot;&gt;
+&lt;div style=&quot;display: flex; flex-direction: column; gap: 6px&quot;&gt;
+&lt;label for=&quot;email&quot; style=&quot;font-size: 14px; font-weight: 600&quot;&gt;Adresse e-mail&lt;/label&gt;
+&lt;input id=&quot;email&quot; type=&quot;email&quot; value=&quot;contact@plomberie-martin.fr&quot; style=&quot;min-height: 52px; box-sizing: border-box; border-radius: 12px; border: 1px solid #CBD5E1; background: #FFFFFF; padding: 0 14px; font: 16px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;/div&gt;
+&lt;div style=&quot;display: flex; flex-direction: column; gap: 6px&quot;&gt;
+&lt;div style=&quot;display: flex; justify-content: space-between; align-items: center&quot;&gt;
+&lt;label for=&quot;mdp&quot; style=&quot;font-size: 14px; font-weight: 600&quot;&gt;Mot de passe&lt;/label&gt;
+&lt;a href=&quot;#&quot; style=&quot;font-size: 14px; font-weight: 500&quot;&gt;Mot de passe oublié ?&lt;/a&gt;
+&lt;/div&gt;
+&lt;div style=&quot;display: flex; align-items: center; border-radius: 12px; border: 1px solid #CBD5E1; background: #FFFFFF&quot;&gt;
+&lt;input id=&quot;mdp&quot; type=&quot;password&quot; value=&quot;motdepasse12&quot; style=&quot;flex: 1; min-width: 0; min-height: 50px; border: 0; background: transparent; padding: 0 14px; font: 16px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;button type=&quot;button&quot; aria-label=&quot;Afficher le mot de passe&quot; style=&quot;width: 48px; height: 48px; border: 0; background: transparent; color: #475569; display: flex; align-items: center; justify-content: center&quot;&gt;
+&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z&quot;&gt;&lt;/path&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;3&quot;&gt;&lt;/circle&gt;&lt;/svg&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;a href=&quot;#verification&quot; target=&quot;_top&quot; style=&quot;min-height: 56px; border-radius: 12px; background: #1D4ED8; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px; margin-top: 8px&quot;&gt;Se connecter&lt;/a&gt;
+&lt;/form&gt;
+&lt;div style=&quot;display: flex; align-items: center; gap: 12px; color: #64748B; font-size: 13px&quot;&gt;&lt;span style=&quot;flex: 1; height: 1px; background: #E2E8F0&quot;&gt;&lt;/span&gt;ou&lt;span style=&quot;flex: 1; height: 1px; background: #E2E8F0&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot; style=&quot;min-height: 56px; border-radius: 12px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 600; font-size: 15px&quot;&gt;
+&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M7 3H5a2 2 0 0 0-2 2v2M17 3h2a2 2 0 0 1 2 2v2M7 21H5a2 2 0 0 1-2-2v-2M17 21h2a2 2 0 0 0 2-2v-2&quot;&gt;&lt;/path&gt;&lt;path d=&quot;M9 9v1M15 9v1M12 9v4h-1M9 16c1.5 1 4.5 1 6 0&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+Connexion avec Face ID&lt;/a&gt;
+&lt;div style=&quot;flex: 1&quot;&gt;&lt;/div&gt;
+&lt;p style=&quot;margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: #475569&quot;&gt;
+&lt;svg width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect x=&quot;5&quot; y=&quot;11&quot; width=&quot;14&quot; height=&quot;10&quot; rx=&quot;2&quot;&gt;&lt;/rect&gt;&lt;path d=&quot;M8 11V7a4 4 0 0 1 8 0v4&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+Connexion chiffrée · données hébergées en France&lt;/p&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
+<figure id="verification"><figcaption><a href="#verification">15 · Double authentification</a></figcaption><iframe title="Double authentification" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Double authentification&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+&lt;/style&gt;
+&lt;style&gt;html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div style=&quot;width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; font-family: Inter, sans-serif; color: #0F172A; display: flex; flex-direction: column; padding: 48px 24px 32px; gap: 28px&quot;&gt;
+&lt;a href=&quot;#connexion&quot; target=&quot;_top&quot; aria-label=&quot;Retour&quot; style=&quot;width: 44px; height: 44px; margin-left: -12px; display: flex; align-items: center; justify-content: center; color: #0F172A&quot;&gt;
+&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M15 18l-6-6 6-6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;div style=&quot;display: flex; flex-direction: column; gap: 16px&quot;&gt;
+&lt;span style=&quot;width: 56px; height: 56px; border-radius: 28px; background: #DBEAFE; color: #1D4ED8; display: flex; align-items: center; justify-content: center&quot;&gt;
+&lt;svg width=&quot;28&quot; height=&quot;28&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z&quot;&gt;&lt;/path&gt;&lt;path d=&quot;M9 12l2 2 4-4&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/span&gt;
+&lt;div style=&quot;display: flex; flex-direction: column; gap: 8px&quot;&gt;
+&lt;h1 style=&quot;margin: 0; font-size: 24px; font-weight: 700&quot;&gt;Vérification en 2 étapes&lt;/h1&gt;
+&lt;p style=&quot;margin: 0; font-size: 15px; line-height: 1.5; color: #475569&quot;&gt;Nous avons envoyé un code à 6 chiffres à &lt;strong style=&quot;color:#0F172A&quot;&gt;p•••@plomberie-martin.fr&lt;/strong&gt;. Il est valable 10 minutes. (Avec une appli d&#x27;authentification : le code affiché pour Dicto.)&lt;/p&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;fieldset style=&quot;border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px&quot;&gt;
+&lt;legend style=&quot;font-size: 14px; font-weight: 600; margin-bottom: 12px&quot;&gt;Code de vérification&lt;/legend&gt;
+&lt;div style=&quot;display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px&quot;&gt;
+&lt;input aria-label=&quot;Chiffre 1&quot; inputmode=&quot;numeric&quot; maxlength=&quot;1&quot; value=&quot;4&quot; style=&quot;min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;input aria-label=&quot;Chiffre 2&quot; inputmode=&quot;numeric&quot; maxlength=&quot;1&quot; value=&quot;8&quot; style=&quot;min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;input aria-label=&quot;Chiffre 3&quot; inputmode=&quot;numeric&quot; maxlength=&quot;1&quot; value=&quot;1&quot; style=&quot;min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;input aria-label=&quot;Chiffre 4&quot; inputmode=&quot;numeric&quot; maxlength=&quot;1&quot; style=&quot;min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 2px solid #1D4ED8; font: 600 22px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;input aria-label=&quot;Chiffre 5&quot; inputmode=&quot;numeric&quot; maxlength=&quot;1&quot; style=&quot;min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;input aria-label=&quot;Chiffre 6&quot; inputmode=&quot;numeric&quot; maxlength=&quot;1&quot; style=&quot;min-height: 56px; min-width: 0; box-sizing: border-box; text-align: center; border-radius: 12px; border: 1px solid #CBD5E1; font: 600 22px Inter, sans-serif; color: #0F172A&quot;&gt;
+&lt;/div&gt;
+&lt;p style=&quot;margin: 0; font-size: 14px; color: #475569&quot;&gt;Pas reçu ? Renvoyer le code dans 24 s&lt;/p&gt;
+&lt;/fieldset&gt;
+&lt;div style=&quot;flex: 1&quot;&gt;&lt;/div&gt;
+&lt;div style=&quot;display: flex; flex-direction: column; gap: 12px&quot;&gt;
+&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot; style=&quot;min-height: 56px; border-radius: 12px; background: #1D4ED8; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px&quot;&gt;Vérifier&lt;/a&gt;
+&lt;a href=&quot;#connexion&quot; target=&quot;_top&quot; style=&quot;min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; color: #1D4ED8; text-decoration: none&quot;&gt;Retour&lt;/a&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
+<figure id="securite"><figcaption><a href="#securite">16 · Mon compte et sécurité</a></figcaption><iframe title="Mon compte et sécurité" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Sécurité du compte&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+&lt;/style&gt;
+&lt;style&gt;html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div style=&quot;width: 390px; min-height: 1300px; box-sizing: border-box; background: #F8FAFC; font-family: Inter, sans-serif; color: #0F172A; display: flex; flex-direction: column&quot;&gt;
+&lt;header style=&quot;background: #FFFFFF; border-bottom: 1px solid #E2E8F0; padding: 48px 20px 12px; display: flex; align-items: center; gap: 4px&quot;&gt;
+&lt;a href=&quot;#accueil&quot; target=&quot;_top&quot; aria-label=&quot;Retour&quot; style=&quot;width: 44px; height: 44px; margin-left: -12px; display: flex; align-items: center; justify-content: center; color: #0F172A&quot;&gt;
+&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M15 18l-6-6 6-6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;h1 style=&quot;margin: 0; font-size: 17px; font-weight: 600&quot;&gt;Sécurité du compte&lt;/h1&gt;
+&lt;/header&gt;
+&lt;div style=&quot;flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 20px&quot;&gt;
+&lt;section style=&quot;background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 16px; display: flex; align-items: center; gap: 14px&quot;&gt;
+&lt;span style=&quot;width: 48px; height: 48px; flex-shrink: 0; border-radius: 24px; background: #DCFCE7; color: #15803D; display: flex; align-items: center; justify-content: center&quot;&gt;
+&lt;svg width=&quot;26&quot; height=&quot;26&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z&quot;&gt;&lt;/path&gt;&lt;path d=&quot;M9 12l2 2 4-4&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/span&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 6px&quot;&gt;
+&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Niveau de sécurité : élevé&lt;/span&gt;
+&lt;span aria-hidden=&quot;true&quot; style=&quot;height: 6px; border-radius: 3px; background: #E2E8F0; display: flex&quot;&gt;&lt;span style=&quot;width: 90%; border-radius: 3px; background: #15803D&quot;&gt;&lt;/span&gt;&lt;/span&gt;
+&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;Double authentification et Face ID actifs&lt;/span&gt;
+&lt;/span&gt;
+&lt;/section&gt;
+&lt;section style=&quot;display: flex; flex-direction: column; gap: 8px&quot;&gt;
+&lt;h2 style=&quot;margin: 0; font-size: 13px; font-weight: 600; color: #475569&quot;&gt;Mon entreprise · formule Pro&lt;/h2&gt;
+&lt;div style=&quot;background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden&quot;&gt;
+&lt;a href=&quot;#entreprise&quot; target=&quot;_top&quot; style=&quot;text-decoration: none; color: #0F172A; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #E2E8F0&quot;&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 2px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Mon entreprise&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;Mentions, TVA, relances automatiques, logo&lt;/span&gt;&lt;/span&gt;
+&lt;svg width=&quot;18&quot; height=&quot;18&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#64748B&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M9 6l6 6-6 6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;a href=&quot;#equipe&quot; target=&quot;_top&quot; style=&quot;text-decoration: none; color: #0F172A; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #E2E8F0&quot;&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 2px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Mon équipe&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;Inviter des employés, retirer un accès&lt;/span&gt;&lt;/span&gt;
+&lt;svg width=&quot;18&quot; height=&quot;18&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#64748B&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M9 6l6 6-6 6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;a href=&quot;#admin&quot; target=&quot;_top&quot; style=&quot;text-decoration: none; color: #0F172A; display: flex; align-items: center; gap: 12px; padding: 14px 16px&quot;&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 2px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Administration de Dicto&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;Visible seulement pour l&#x27;administrateur&lt;/span&gt;&lt;/span&gt;
+&lt;svg width=&quot;18&quot; height=&quot;18&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#64748B&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M9 6l6 6-6 6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;section style=&quot;display: flex; flex-direction: column; gap: 8px&quot;&gt;
+&lt;h2 style=&quot;margin: 0; font-size: 13px; font-weight: 600; color: #475569&quot;&gt;Connexion&lt;/h2&gt;
+&lt;div style=&quot;background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden&quot;&gt;
+&lt;a href=&quot;#&quot; style=&quot;text-decoration: none; color: #0F172A; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #E2E8F0&quot;&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 2px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Mot de passe&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;Modifié il y a 2 mois&lt;/span&gt;&lt;/span&gt;
+&lt;svg width=&quot;18&quot; height=&quot;18&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#64748B&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M9 6l6 6-6 6&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;/a&gt;
+&lt;div style=&quot;display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #E2E8F0&quot;&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 2px&quot;&gt;&lt;span id=&quot;l2fa&quot; style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Double authentification&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;Code par appli ou par e-mail&lt;/span&gt;&lt;/span&gt;
+&lt;button type=&quot;button&quot; role=&quot;switch&quot; aria-checked=&quot;true&quot; aria-labelledby=&quot;l2fa&quot; style=&quot;width: 52px; height: 32px; flex-shrink: 0; border-radius: 16px; border: 0; background: #1D4ED8; padding: 3px; display: flex; justify-content: flex-end&quot;&gt;&lt;span style=&quot;width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF&quot;&gt;&lt;/span&gt;&lt;/button&gt;
+&lt;/div&gt;
+&lt;div style=&quot;display: flex; align-items: center; gap: 12px; padding: 14px 16px&quot;&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 2px&quot;&gt;&lt;span id=&quot;lbio&quot; style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Face ID / empreinte&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;Connexion rapide et sécurisée&lt;/span&gt;&lt;/span&gt;
+&lt;button type=&quot;button&quot; role=&quot;switch&quot; aria-checked=&quot;true&quot; aria-labelledby=&quot;lbio&quot; style=&quot;width: 52px; height: 32px; flex-shrink: 0; border-radius: 16px; border: 0; background: #1D4ED8; padding: 3px; display: flex; justify-content: flex-end&quot;&gt;&lt;span style=&quot;width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF&quot;&gt;&lt;/span&gt;&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;section style=&quot;display: flex; flex-direction: column; gap: 8px&quot;&gt;
+&lt;h2 style=&quot;margin: 0; font-size: 13px; font-weight: 600; color: #475569&quot;&gt;Appareils connectés&lt;/h2&gt;
+&lt;div style=&quot;background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; overflow: hidden&quot;&gt;
+&lt;div style=&quot;display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #E2E8F0&quot;&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 2px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;iPhone · cet appareil&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;Toulouse · actif maintenant&lt;/span&gt;&lt;/span&gt;
+&lt;/div&gt;
+&lt;div style=&quot;display: flex; align-items: center; gap: 12px; padding: 14px 16px&quot;&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 2px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;PC · Chrome&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;Toulouse · il y a 2 jours&lt;/span&gt;&lt;/span&gt;
+&lt;a href=&quot;#&quot; style=&quot;font-size: 14px; font-weight: 600; min-height: 44px; display: flex; align-items: center&quot;&gt;Déconnecter&lt;/a&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;section style=&quot;display: flex; flex-direction: column; gap: 8px&quot;&gt;
+&lt;h2 style=&quot;margin: 0; font-size: 13px; font-weight: 600; color: #475569&quot;&gt;Activité récente&lt;/h2&gt;
+&lt;div style=&quot;background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 16px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start&quot;&gt;
+&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#B45309&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot; style=&quot;flex-shrink: 0; margin-top: 2px&quot;&gt;&lt;path d=&quot;M12 3l9 16H3z&quot;&gt;&lt;/path&gt;&lt;path d=&quot;M12 10v4M12 17v.5&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+&lt;span style=&quot;flex: 1; display: flex; flex-direction: column; gap: 4px&quot;&gt;&lt;span style=&quot;font-weight: 600; font-size: 15px&quot;&gt;Connexion depuis un nouvel appareil&lt;/span&gt;&lt;span style=&quot;font-size: 13px; color: #475569&quot;&gt;PC · Chrome · 21 nov. Ce n&#x27;était pas vous ?&lt;/span&gt;&lt;a href=&quot;#&quot; style=&quot;font-size: 14px; font-weight: 600; min-height: 32px; display: flex; align-items: center&quot;&gt;Sécuriser mon compte&lt;/a&gt;&lt;/span&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;div style=&quot;flex: 1&quot;&gt;&lt;/div&gt;
+&lt;button type=&quot;button&quot; style=&quot;min-height: 52px; border-radius: 12px; border: 1px solid #FCA5A5; background: #FFFFFF; color: #B91C1C; font: 600 15px Inter, sans-serif&quot;&gt;Déconnecter tous les appareils&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
 </div>
-
 <h2>Administration (ordinateur)</h2>
 <div class="row">
-<figure><figcaption><a href="admin.html">16 · Administration de Dicto</a></figcaption><iframe src="admin.html" title="Administration de Dicto" style="width:1280px;height:900px"></iframe></figure>
+<figure id="admin"><figcaption><a href="#admin">17 · Administration de Dicto</a></figcaption><iframe class="large" title="Administration de Dicto" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Dicto – Administration&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+body{margin:0}
+html{background:#E2E8F0}body{display:flex;justify-content:center;padding:24px 0}
+a{color:#1D4ED8}a:hover{color:#1E3A8A}
+.ecran{width:390px;box-sizing:border-box;background:#F8FAFC;font-family:Inter,sans-serif;color:#0F172A;display:flex;flex-direction:column}
+.entete{background:#fff;border-bottom:1px solid #E2E8F0;padding:48px 20px 14px;display:flex;align-items:center;gap:4px}
+.retour{width:44px;height:44px;margin-left:-12px;display:flex;align-items:center;justify-content:center;color:#0F172A}
+.titre{font-size:16px;font-weight:600}
+.contenu{flex:1;display:flex;flex-direction:column;gap:16px;padding:20px}
+.carte{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.carte h2{margin:0;font-size:15px;font-weight:600}
+.doux{color:#475569;font-size:14px;margin:0;line-height:1.45}
+.petit{font-size:13px;color:#475569}
+.btn{min-height:52px;border-radius:12px;border:0;background:#1D4ED8;color:#fff;font:600 15px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 16px}
+.btn2{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font:600 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:0 14px}
+.danger{border-color:#FCA5A5;color:#B91C1C}
+.pastille{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.gris{background:#F1F5F9;color:#334155}.bleu{background:#DBEAFE;color:#1E40AF}.vert{background:#DCFCE7;color:#166534}.orange{background:#FEF3C7;color:#92400E}.rouge{background:#FEE2E2;color:#991B1B}
+.ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.ligne&gt;span:last-child{white-space:nowrap}
+.sep{height:1px;background:#E2E8F0}
+.champ{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+.champ input,.champ select{min-height:48px;border-radius:12px;border:1px solid #CBD5E1;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#0F172A}
+.case{display:flex;gap:12px;align-items:flex-start;font-size:14px;min-height:44px}
+.case input{width:20px;height:20px;margin:2px 0 0}
+.nav{background:#fff;border-top:1px solid #E2E8F0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 18px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#64748B;text-decoration:none;min-height:44px;justify-content:center}
+.nav a.actif{color:#1D4ED8;font-weight:600}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;ecran&quot; style=&quot;min-height:900px;width:1280px;&quot;&gt;
+&lt;header style=&quot;background:#fff;border-bottom:1px solid #E2E8F0;padding:20px 32px;display:flex;align-items:center;justify-content:space-between&quot;&gt;
+&lt;div style=&quot;display:flex;align-items:center;gap:10px&quot;&gt;&lt;span style=&quot;width:32px;height:32px;border-radius:8px;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700&quot;&gt;D&lt;/span&gt;&lt;h1 style=&quot;margin:0;font-size:20px&quot;&gt;Administration de Dicto&lt;/h1&gt;&lt;/div&gt;
+&lt;nav style=&quot;display:flex;gap:8px&quot;&gt;&lt;a href=&quot;#&quot; class=&quot;btn&quot; style=&quot;min-height:44px&quot;&gt;Comptes&lt;/a&gt;&lt;a href=&quot;#&quot; class=&quot;btn2&quot; style=&quot;min-height:44px&quot;&gt;Journal&lt;/a&gt;&lt;/nav&gt;
+&lt;/header&gt;
+&lt;div style=&quot;padding:24px 32px;display:flex;flex-direction:column;gap:20px&quot;&gt;
+&lt;div style=&quot;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px&quot;&gt;
+&lt;div class=&quot;carte&quot; style=&quot;gap:2px;padding:14px&quot;&gt;&lt;span class=&quot;petit&quot;&gt;Revenu mensuel estimé&lt;/span&gt;&lt;span style=&quot;font-size:24px;font-weight:700&quot;&gt;690 €&lt;/span&gt;&lt;span class=&quot;petit&quot; style=&quot;font-size:12px&quot;&gt;HT, formules payantes&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;carte&quot; style=&quot;gap:2px;padding:14px&quot;&gt;&lt;span class=&quot;petit&quot;&gt;Entreprises&lt;/span&gt;&lt;span style=&quot;font-size:24px;font-weight:700&quot;&gt;31&lt;/span&gt;&lt;span class=&quot;petit&quot; style=&quot;font-size:12px&quot;&gt;+6 en 30 jours&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;carte&quot; style=&quot;gap:2px;padding:14px&quot;&gt;&lt;span class=&quot;petit&quot;&gt;Actives&lt;/span&gt;&lt;span style=&quot;font-size:24px;font-weight:700&quot;&gt;24&lt;/span&gt;&lt;span class=&quot;petit&quot; style=&quot;font-size:12px&quot;&gt;un devis en 30 jours&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;carte&quot; style=&quot;gap:2px;padding:14px&quot;&gt;&lt;span class=&quot;petit&quot;&gt;Utilisateurs&lt;/span&gt;&lt;span style=&quot;font-size:24px;font-weight:700&quot;&gt;42&lt;/span&gt;&lt;span class=&quot;petit&quot; style=&quot;font-size:12px&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;carte&quot; style=&quot;gap:2px;padding:14px&quot;&gt;&lt;span class=&quot;petit&quot;&gt;Devis&lt;/span&gt;&lt;span style=&quot;font-size:24px;font-weight:700&quot;&gt;518&lt;/span&gt;&lt;span class=&quot;petit&quot; style=&quot;font-size:12px&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;carte&quot; style=&quot;gap:2px;padding:14px&quot;&gt;&lt;span class=&quot;petit&quot;&gt;Factures&lt;/span&gt;&lt;span style=&quot;font-size:24px;font-weight:700&quot;&gt;203&lt;/span&gt;&lt;span class=&quot;petit&quot; style=&quot;font-size:12px&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;p class=&quot;doux&quot;&gt;Découverte : 6 · Solo : 8 · Pro : 12 · Équipe : 4 · Entreprise : 1 · offertes : 1 · suspendues : 0&lt;/p&gt;
+&lt;div style=&quot;display:flex;gap:20px;align-items:flex-start&quot;&gt;
+&lt;div style=&quot;flex:1;display:flex;flex-direction:column;gap:12px&quot;&gt;
+&lt;div style=&quot;display:flex;gap:8px&quot;&gt;&lt;div class=&quot;champ&quot; style=&quot;flex:1&quot;&gt;&lt;input aria-label=&quot;Chercher une entreprise ou un e-mail&quot; placeholder=&quot;Nom de l&#x27;entreprise ou e-mail&quot;&gt;&lt;/div&gt;&lt;button type=&quot;button&quot; class=&quot;btn&quot; style=&quot;min-height:48px&quot;&gt;Chercher&lt;/button&gt;&lt;/div&gt;
+&lt;div style=&quot;background:#fff;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden&quot;&gt;
+&lt;table style=&quot;width:100%;border-collapse:collapse;font-size:14px;text-align:left&quot;&gt;
+&lt;thead style=&quot;background:#F8FAFC;color:#475569&quot;&gt;&lt;tr&gt;&lt;th style=&quot;padding:12px&quot;&gt;Entreprise&lt;/th&gt;&lt;th style=&quot;padding:12px&quot;&gt;Formule&lt;/th&gt;&lt;th style=&quot;padding:12px;text-align:right&quot;&gt;Devis&lt;/th&gt;&lt;th style=&quot;padding:12px;text-align:right&quot;&gt;Factures&lt;/th&gt;&lt;th style=&quot;padding:12px&quot;&gt;Dernière activité&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr style=&quot;border-top:1px solid #E2E8F0;background:#EFF6FF;&quot;&gt;&lt;td style=&quot;padding:12px&quot;&gt;&lt;a href=&quot;#&quot; style=&quot;font-weight:600&quot;&gt;Plomberie Martin&lt;/a&gt;&lt;span class=&quot;petit&quot; style=&quot;display:block;font-size:12px&quot;&gt;bâtiment · 2 pers.&lt;/span&gt;&lt;/td&gt;
+&lt;td style=&quot;padding:12px&quot;&gt;&lt;span style=&quot;display:flex;gap:4px;flex-wrap:wrap&quot;&gt;&lt;span class=&quot;pastille bleu&quot;&gt;Pro&lt;/span&gt;&lt;/span&gt;&lt;/td&gt;&lt;td style=&quot;padding:12px;text-align:right&quot;&gt;64&lt;/td&gt;&lt;td style=&quot;padding:12px;text-align:right&quot;&gt;22&lt;/td&gt;&lt;td style=&quot;padding:12px&quot;&gt;18 déc. 2026&lt;/td&gt;&lt;/tr&gt;
+&lt;tr style=&quot;border-top:1px solid #E2E8F0;&quot;&gt;&lt;td style=&quot;padding:12px&quot;&gt;&lt;a href=&quot;#&quot; style=&quot;font-weight:600&quot;&gt;Cabinet Rivière&lt;/a&gt;&lt;span class=&quot;petit&quot; style=&quot;display:block;font-size:12px&quot;&gt;comptabilité · 5 pers.&lt;/span&gt;&lt;/td&gt;
+&lt;td style=&quot;padding:12px&quot;&gt;&lt;span style=&quot;display:flex;gap:4px;flex-wrap:wrap&quot;&gt;&lt;span class=&quot;pastille bleu&quot;&gt;Équipe&lt;/span&gt;&lt;/span&gt;&lt;/td&gt;&lt;td style=&quot;padding:12px;text-align:right&quot;&gt;41&lt;/td&gt;&lt;td style=&quot;padding:12px;text-align:right&quot;&gt;37&lt;/td&gt;&lt;td style=&quot;padding:12px&quot;&gt;17 déc. 2026&lt;/td&gt;&lt;/tr&gt;
+&lt;tr style=&quot;border-top:1px solid #E2E8F0;&quot;&gt;&lt;td style=&quot;padding:12px&quot;&gt;&lt;a href=&quot;#&quot; style=&quot;font-weight:600&quot;&gt;Atelier Bois &amp; Co&lt;/a&gt;&lt;span class=&quot;petit&quot; style=&quot;display:block;font-size:12px&quot;&gt;bâtiment · 1 pers.&lt;/span&gt;&lt;/td&gt;
+&lt;td style=&quot;padding:12px&quot;&gt;&lt;span style=&quot;display:flex;gap:4px;flex-wrap:wrap&quot;&gt;&lt;span class=&quot;pastille bleu&quot;&gt;Solo&lt;/span&gt;&lt;/span&gt;&lt;/td&gt;&lt;td style=&quot;padding:12px;text-align:right&quot;&gt;12&lt;/td&gt;&lt;td style=&quot;padding:12px;text-align:right&quot;&gt;4&lt;/td&gt;&lt;td style=&quot;padding:12px&quot;&gt;2 déc. 2026&lt;/td&gt;&lt;/tr&gt;
+&lt;tr style=&quot;border-top:1px solid #E2E8F0;&quot;&gt;&lt;td style=&quot;padding:12px&quot;&gt;&lt;a href=&quot;#&quot; style=&quot;font-weight:600&quot;&gt;Dicto (vous)&lt;/a&gt;&lt;span class=&quot;petit&quot; style=&quot;display:block;font-size:12px&quot;&gt;autre · 1 pers.&lt;/span&gt;&lt;/td&gt;
+&lt;td style=&quot;padding:12px&quot;&gt;&lt;span style=&quot;display:flex;gap:4px;flex-wrap:wrap&quot;&gt;&lt;span class=&quot;pastille bleu&quot;&gt;Entreprise&lt;/span&gt;&lt;span class=&quot;pastille vert&quot;&gt;Offerte&lt;/span&gt;&lt;/span&gt;&lt;/td&gt;&lt;td style=&quot;padding:12px;text-align:right&quot;&gt;3&lt;/td&gt;&lt;td style=&quot;padding:12px;text-align:right&quot;&gt;0&lt;/td&gt;&lt;td style=&quot;padding:12px&quot;&gt;18 déc. 2026&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;aside class=&quot;carte&quot; style=&quot;width:360px;flex-shrink:0;padding:20px&quot;&gt;
+&lt;h2 style=&quot;font-size:18px&quot;&gt;Plomberie Martin&lt;/h2&gt;&lt;p class=&quot;petit&quot; style=&quot;margin:0&quot;&gt;Toulouse · SIRET 123 456 789 00012&lt;/p&gt;
+&lt;div style=&quot;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center&quot;&gt;
+&lt;div style=&quot;background:#F8FAFC;border-radius:10px;padding:8px&quot;&gt;&lt;span class=&quot;petit&quot;&gt;Devis&lt;/span&gt;&lt;b style=&quot;display:block;font-size:18px&quot;&gt;64&lt;/b&gt;&lt;/div&gt;
+&lt;div style=&quot;background:#F8FAFC;border-radius:10px;padding:8px&quot;&gt;&lt;span class=&quot;petit&quot;&gt;En 30 j&lt;/span&gt;&lt;b style=&quot;display:block;font-size:18px&quot;&gt;9&lt;/b&gt;&lt;/div&gt;
+&lt;div style=&quot;background:#F8FAFC;border-radius:10px;padding:8px&quot;&gt;&lt;span class=&quot;petit&quot;&gt;Documents&lt;/span&gt;&lt;b style=&quot;display:block;font-size:18px&quot;&gt;14&lt;/b&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;champ&quot;&gt;&lt;label for=&quot;f&quot;&gt;Formule&lt;/label&gt;&lt;select id=&quot;f&quot;&gt;&lt;option&gt;Pro&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
+&lt;label class=&quot;case&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span&gt;Offerte (gratuite, sans limite de durée)&lt;/span&gt;&lt;/label&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn&quot;&gt;Enregistrer la formule&lt;/button&gt;
+&lt;div style=&quot;border:1px solid #E2E8F0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px&quot;&gt;
+&lt;b style=&quot;font-size:14px&quot;&gt;pierre@plomberie-martin.fr&lt;/b&gt;&lt;span class=&quot;petit&quot;&gt;patron · 2FA active · vu le 18 déc. · 2 appareils&lt;/span&gt;
+&lt;div style=&quot;display:flex;gap:8px&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;btn2&quot; style=&quot;min-height:44px;font-size:13px&quot;&gt;Déconnecter&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;btn2 danger&quot; style=&quot;min-height:44px;font-size:13px&quot;&gt;Retirer la 2FA&lt;/button&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn2 danger&quot;&gt;Suspendre le compte&lt;/button&gt;
+&lt;p class=&quot;petit&quot; style=&quot;margin:0;font-size:12px&quot;&gt;Le contenu des clients (devis, factures, documents, dictées) reste privé : l&#x27;administration n&#x27;y donne pas accès.&lt;/p&gt;
+&lt;/aside&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></figure>
 </div>
 </body>
 </html>

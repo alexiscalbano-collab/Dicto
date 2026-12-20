@@ -10,7 +10,7 @@ Artisans du bâtiment, cabinets d'expertise comptable, avocats, notaires et juri
 
 - 🎤 Dictée vocale et transcription automatique
 - 📂 Envoi de ses documents (PDF même scannés, Excel, Word, CSV, photos) et lecture automatique du texte
-- 📄 Devis généré à partir de ses propres prix (RAG), TVA par ligne, puis facture, acompte ou avoir en un clic
+- 📄 Devis généré à partir de ses propres prix (RAG), TVA par ligne, puis facture, acompte ou avoir en un clic, au format Factur-X (facture électronique)
 - ✍️ Le client accepte le devis en ligne, sans compte ; relances automatiques des devis et des factures
 - 👥 Plusieurs personnes par entreprise (le patron invite ses employés)
 - 🧰 Adapté au métier, choisi à la première connexion : bâtiment, comptabilité, juridique et notariat, ou toute autre activité
@@ -18,7 +18,7 @@ Artisans du bâtiment, cabinets d'expertise comptable, avocats, notaires et juri
 - 💡 Suggestion des postes oubliés, à partir des anciens devis
 - 🏷️ Prix fournisseurs : meilleur prix d'achat et promos en cours, dans ses tarifs fournisseurs et sur internet
 - 💬 Assistant qui répond aux questions sur ses documents
-- 🔐 Connexion avec Google ou Microsoft, double authentification (appli ou e-mail), gestion des appareils connectés
+- 🔐 Adresse e-mail confirmée par un code à l'inscription, connexion avec Google ou Microsoft, double authentification (appli ou e-mail), gestion des appareils connectés
 - 🛡️ Données isolées par entreprise, chiffrées, jamais utilisées pour entraîner une IA
 - 🧑‍💼 Administration de la plateforme et formules d'abonnement (Découverte, Solo, Pro, Équipe, Entreprise)
 
@@ -60,11 +60,22 @@ dicto/
 │   ├── components/
 │   └── lib/                  # client de l'API (lib/api/, un fichier par domaine), calculs des devis
 ├── deploiement/              # Caddyfile et scripts du serveur
-├── maquettes/                # Maquettes HTML (ouvrir maquettes/index.html)
+├── docs/                     # Manuel d'utilisation (Word)
+├── maquettes/index.html      # les 17 écrans réunis dans un seul fichier, à ouvrir dans le navigateur
 ├── db/init.sql               # Extensions PostgreSQL (pgvector)
 ├── docker-compose.yml        # PostgreSQL pour le développement
 └── docker-compose.prod.yml   # production
 ```
+
+## Maquettes et manuel
+
+- **`maquettes/index.html`** : les 17 écrans de l'application dans un seul fichier, à ouvrir dans un navigateur
+  (aucune installation). Rangés par parcours : inscription et démarrage (confirmation de l'adresse, choix du
+  métier, Bien démarrer), devis (accueil, dictée, devis, prix fournisseurs, documents, assistant), client et
+  facturation (acceptation en ligne, facture Factur-X), entreprise et équipe, sécurité, administration. Les liens
+  et boutons d'un écran mènent à l'écran visé.
+- **`docs/Manuel-utilisation-Dicto.docx`** : le manuel pour les utilisateurs (14 parties, version 1.1), de la
+  création du compte à la facturation, avec un tableau de résolution des problèmes.
 
 ## Lancer en local
 
