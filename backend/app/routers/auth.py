@@ -14,6 +14,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app import security
+from app.config import settings
 from app.db import get_db
 from app.models import Entreprise, SessionAppareil, Utilisateur
 from app.schemas import (
@@ -51,6 +52,14 @@ ERREUR_IDENTIFIANTS = "E-mail ou mot de passe incorrect"
 # ---------- Inscription / connexion ----------
 
 
+def _prevenir_titulaire(email: str) -> None:
+    """Après la réponse : le vrai titulaire reçoit « vous avez déjà un compte » (connexion, mot de passe oublié)."""
+    try:
+        email_service.envoyer_compte_existant(email, settings.frontend_url)
+    except email_service.EnvoiImpossible:
+        pass  # rien à montrer : l'écran est le même que l'adresse soit libre ou non
+
+
 @router.post("/inscription", response_model=ReponseConnexion, status_code=201)
 def inscription(data: Inscription, request: Request, taches: BackgroundTasks, db: Session = Depends(get_db)):
     """Crée l'entreprise et le compte patron, puis envoie un code : le compte s'active avec ce code.
@@ -69,8 +78,11 @@ def inscription(data: Inscription, request: Request, taches: BackgroundTasks, db
         db.delete(existant.entreprise)
         db.flush()
         existant = None
-    if existant is not None:
-        return demande_de_code(str(uuid.uuid4()), email)  # adresse déjà inscrite : aucun code ne marchera
+    if existant is not None:  # adresse déjà inscrite : aucun code ne marchera, rien ne paraît à l'écran
+        if security.limiteur_avis_compte.disponible(email):
+            security.limiteur_avis_compte.echec(email)
+            taches.add_task(_prevenir_titulaire, email)
+        return demande_de_code(str(uuid.uuid4()), email)
     entreprise = Entreprise(nom=data.entreprise, metier=data.metier)
     user = Utilisateur(entreprise=entreprise, email=email, mot_de_passe=mot_de_passe, role="patron")
     security.enregistrer_acceptation(user, data.accepte_conditions)

@@ -435,6 +435,10 @@ class LimiteurTentatives:
         for cle in cles:
             self._echecs[cle].append(time.monotonic())
 
+    def disponible(self, cle: str) -> bool:
+        """Comme verifier(), sans erreur : pour limiter un envoi sans rien laisser paraître."""
+        return self._recents(cle) < self.max_echecs
+
     def reussite(self, *cles: str) -> None:
         for cle in cles:
             self._echecs.pop(cle, None)
@@ -442,3 +446,4 @@ class LimiteurTentatives:
 
 limiteur = LimiteurTentatives()
 limiteur_inscriptions = LimiteurTentatives(max_echecs=20, fenetre=60 * 60)  # 20 comptes par IP et par heure
+limiteur_avis_compte = LimiteurTentatives(max_echecs=1, fenetre=60 * 60)  # 1 « compte déjà existant » par adresse et par heure

@@ -75,6 +75,19 @@ def envoyer_invitation(destinataire: str, entreprise: str, invite_par: str, lien
     )
 
 
+def envoyer_compte_existant(destinataire: str, site: str) -> None:
+    """Inscription avec une adresse déjà inscrite : l'écran n'en dit rien, mais le titulaire est guidé."""
+    envoyer(
+        destinataire,
+        "Vous avez déjà un compte Dicto",
+        "Bonjour,\n\nQuelqu'un vient de vouloir créer un compte Dicto avec votre adresse e-mail, "
+        "qui a déjà un compte. Si c'est vous :\n\n"
+        f"- pour vous connecter : {site}/connexion\n"
+        f"- si vous avez oublié votre mot de passe : {site}/mot-de-passe-oublie\n\n"
+        "Si ce n'est pas vous, ignorez ce message : votre compte n'a pas changé.\n\nL'équipe Dicto",
+    )
+
+
 def envoyer_lien_reinitialisation(destinataire: str, lien: str) -> None:
     envoyer(
         destinataire,

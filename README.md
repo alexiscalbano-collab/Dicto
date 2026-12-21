@@ -74,7 +74,7 @@ dicto/
   métier, Bien démarrer), devis (accueil, dictée, devis, prix fournisseurs, documents, assistant), client et
   facturation (acceptation en ligne, facture Factur-X), entreprise et équipe, sécurité, administration. Les liens
   et boutons d'un écran mènent à l'écran visé.
-- **`docs/Manuel-utilisation-Dicto.docx`** : le manuel pour les utilisateurs (14 parties, version 1.1), de la
+- **`docs/Manuel-utilisation-Dicto.docx`** : le manuel pour les utilisateurs (14 parties, version 1.2), de la
   création du compte à la facturation, avec un tableau de résolution des problèmes.
 
 ## Lancer en local
@@ -115,7 +115,7 @@ Les tests utilisent SQLite en mémoire. Pour les lancer sur PostgreSQL, comme en
 
 | Route | Rôle |
 |---|---|
-| `POST /auth/inscription` | Crée l'entreprise et le compte patron, puis envoie un code (`etape: "email"`) ; même réponse si l'adresse a déjà un compte |
+| `POST /auth/inscription` | Crée l'entreprise et le compte patron, puis envoie un code (`etape: "email"`) ; même réponse si l'adresse a déjà un compte, dont le titulaire reçoit « Vous avez déjà un compte » (une fois par heure au plus) |
 | `POST /auth/email/verifier` · `/auth/email/renvoyer` | Code reçu par e-mail : l'adresse est prouvée, le compte s'active |
 | `POST /auth/connexion` | E-mail + mot de passe. Ouvre la session, ou demande le code (`etape: "2fa"`) |
 | `POST /auth/verification` | Code à 6 chiffres (appli ou e-mail) → session ouverte |
@@ -287,12 +287,23 @@ les heures (`RELANCES_ACTIVES=false` pour la couper) ; une relance est réservé
 jamais envoyée deux fois. Sur PostgreSQL, un verrou (`pg_try_advisory_lock`) fait en plus qu'un seul processus
 fait le passage, même avec plusieurs workers ou serveurs.
 
-**Factur-X** : le PDF de chaque facture, acompte et avoir porte ses données en XML (norme CII, profil EN 16931,
-`services/facturx.py`) : SIREN et TVA du vendeur, SIREN du client, lignes, TVA par taux, échéance, acomptes
-déduits, facture annulée par un avoir. Le XML est vérifié contre le schéma officiel avant d'être joint ; les tests
-vérifient aussi les règles de calcul EN 16931. La facture électronique est obligatoire entre entreprises en France
-(réception depuis septembre 2026, émission pour les PME et TPE en septembre 2027). Restent : embarquer les
-polices pour un PDF/A-3 complet (contrôle veraPDF), puis la transmission par une plateforme agréée.
+**Factur-X** : le PDF de chaque facture, acompte et avoir est un PDF/A-3 qui porte ses données en XML (norme CII,
+profil EN 16931, `services/facturx.py`) : SIREN et TVA du vendeur, SIREN du client, lignes, TVA par taux
+(franchise en base : catégorie E, code `VATEX-FR-FRANCHISE`), échéance, acomptes déduits, facture annulée par un
+avoir. Les polices sont embarquées (Liberation Sans, licence SIL OFL, `app/polices/`) et un profil de couleur sRGB
+est déclaré. Contrôles :
+
+- le XML est vérifié contre le schéma officiel (XSD) avant d'être joint ;
+- les tests le passent au **Schematron officiel EN 16931** de la Commission européenne (règles BR-xx, celles
+  qu'applique une plateforme agréée ; `tests/en16931/`, licence EUPL, exécuté avec Saxon) ;
+- la CI passe chaque facture, acompte et avoir à **veraPDF** (PDF/A-3b).
+
+Le **n° de TVA intracommunautaire** est obligatoire pour émettre une facture (sauf franchise en base) : sans lui,
+une plateforme agréée la refuserait (règle BR-S-02). En franchise sans n° de TVA, la facture part en PDF simple.
+La mention de franchise suit la date du document : « TVA non applicable, art. 293 B du CGI » jusqu'au
+31 décembre 2026, puis « art. L. 223-3 du CIBS » (recodification de la TVA ; l'ancienne mention reste admise
+jusqu'au 30 juin 2028). La facture électronique est obligatoire entre entreprises en France (réception depuis
+septembre 2026, émission pour les PME et TPE en septembre 2027). Reste : la transmission par une plateforme agréée.
 
 ## Recherche dans les documents (RAG)
 
@@ -484,7 +495,7 @@ l'employé choisit son mot de passe. L'employé fait des devis et ajoute des doc
 - **Tests** : `cd backend && python -m pytest -q` (SQLite en mémoire) ; sur PostgreSQL avec `TEST_DATABASE_URL`.
 - **Front** : `cd frontend && npm run lint && npm run typecheck`.
 - **Parcours dans le navigateur** : `cd frontend && npm run build && npm run e2e` (Playwright : inscription et choix du métier, mot de passe oublié, pages légales, démarrage guidé, devis → facture, prix fournisseurs). L'API et le front sont lancés tout seuls, sur une base jetable.
-- **CI** : GitHub Actions lance tout ça à chaque push et à chaque pull request (tests sur SQLite et PostgreSQL, lint, types, build, parcours).
+- **CI** : GitHub Actions lance tout ça à chaque push et à chaque pull request (tests sur SQLite et PostgreSQL, lint, types, build, parcours, facture électronique contrôlée par veraPDF).
 - **Documents Word** (`docs/*.docx`) : pour voir leur texte dans `git diff`, une fois par machine :
   `git config diff.docx.textconv "pandoc --to=plain"` (avec pandoc installé).
 - **Branche `main`** : sur GitHub, Settings → Branches → protéger `main` et interdire le force-push, dès qu'une
@@ -552,4 +563,5 @@ docker compose -f docker-compose.prod.yml up -d --build
 - [ ] Tests avec de vrais utilisateurs (artisans, comptables, juristes…)
 - [ ] Abonnements (Stripe)
 - [x] Factur-X (profil EN 16931) sur les factures, acomptes et avoirs
-- [ ] PDF/A-3 complet (polices embarquées) et transmission par une plateforme agréée
+- [x] PDF/A-3 (polices embarquées, profil sRGB), Schematron EN 16931 dans les tests, veraPDF dans la CI
+- [ ] Transmission par une plateforme agréée (à choisir et tester dans son environnement de démonstration)

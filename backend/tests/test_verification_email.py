@@ -56,7 +56,10 @@ def test_renvoyer_le_code(client):
     assert CODES_EMAIL == []
 
 
-def test_adresse_deja_inscrite_rien_ne_change_et_rien_ne_fuit(client):
+def test_adresse_deja_inscrite_rien_ne_change_et_rien_ne_fuit(client, monkeypatch):
+    from app.services import email as email_service
+    avis = []
+    monkeypatch.setattr(email_service, "envoyer_compte_existant", lambda dest, site: avis.append(dest))
     creer_compte(client, email=ADRESSE)
     CODES_EMAIL.clear()
     r = inscription(client, mdp="MotDePasseDeLAttaquant1", entreprise="Pirate")
@@ -64,6 +67,10 @@ def test_adresse_deja_inscrite_rien_ne_change_et_rien_ne_fuit(client):
     assert client.post("/auth/email/verifier", json={"token_temporaire": r["token_temporaire"], "code": "123456"}).status_code == 401
     assert client.post("/auth/email/renvoyer", json={"token_temporaire": r["token_temporaire"]}).json() == {"ok": True}
     assert nb_comptes() == 1 and connecter(client, ADRESSE, "MotDePasseDeLAttaquant1").status_code == 401
+    # Le vrai titulaire est guidé par e-mail (connexion, mot de passe oublié), une fois par heure au plus
+    assert avis == [ADRESSE]
+    inscription(client, mdp="MotDePasseDeLAttaquant1", entreprise="Pirate")
+    assert avis == [ADRESSE]
 
 
 def test_un_compte_jamais_confirme_ne_bloque_pas_le_vrai_titulaire(client):

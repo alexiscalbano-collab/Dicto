@@ -57,6 +57,7 @@ def client(monkeypatch):
         command.stamp(_config(conn), "head")
     security.limiteur._echecs.clear()
     security.limiteur_inscriptions._echecs.clear()
+    security.limiteur_avis_compte._echecs.clear()
     app.dependency_overrides[get_db] = _get_db_test
     with TestClient(app) as c:
         yield c

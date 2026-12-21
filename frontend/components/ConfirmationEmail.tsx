@@ -76,7 +76,7 @@ export function ConfirmationEmail({ tokenTemporaire, emailMasque, suite, retour 
           {attente > 0 ? `Renvoyer le code dans ${attente} s` : "Renvoyer le code"}
         </button>
         <p className="text-sm text-texte-doux">
-          Vous avez déjà un compte avec cette adresse ? Aucun code n&apos;est envoyé dans ce cas :{" "}
+          Vous avez déjà un compte avec cette adresse ? Vous recevez alors un e-mail pour vous y retrouver :{" "}
           <Link href="/connexion" className="font-semibold text-primaire">connectez-vous</Link> ou{" "}
           <Link href="/mot-de-passe-oublie" className="font-semibold text-primaire">réinitialisez votre mot de passe</Link>.
         </p>
