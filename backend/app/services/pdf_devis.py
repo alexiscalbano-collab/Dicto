@@ -65,7 +65,7 @@ def texte(s: str | None) -> str:
 
 
 def p(contenu: str, style=STYLE) -> Paragraph:
-    return Paragraph(contenu, style)
+    return Paragraph(polices.lisible(contenu), style)
 
 
 def denomination(nom: str | None, forme: str | None) -> str:
@@ -181,7 +181,7 @@ def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, 
         canvas.saveState()
         canvas.setFont(polices.NORMAL, 7)
         canvas.setFillColor(DOUX)
-        canvas.drawString(MARGE, 8 * mm, pied[:160])
+        canvas.drawString(MARGE, 8 * mm, polices.lisible(pied)[:160])
         canvas.drawRightString(A4[0] - MARGE, 8 * mm, f"Devis {devis.numero} · page {doc.page}")
         if apercu is not None:
             # Filigrane : un aperçu incomplet ne doit jamais passer pour le vrai devis

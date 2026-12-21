@@ -315,6 +315,12 @@ class Facture(Base):
     relances: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # relances de paiement envoyées
     relance_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
+    # PDF archivé à l'émission (fichier figé : un nouveau logo ou une nouvelle version de Dicto ne le change pas),
+    # avec son empreinte SHA-256 ; version « acquittée » archivée au paiement. facturx : XML Factur-X joint ou non.
+    pdf_chemin: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    pdf_empreinte: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    pdf_acquitte_chemin: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    facturx: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
     entreprise: Mapped[Entreprise] = relationship(back_populates="factures")
 

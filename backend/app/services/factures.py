@@ -4,6 +4,7 @@ présentation, PDF avec Factur-X. Les routes sont dans app/routers/factures.py.
 Une facture émise ne se modifie ni ne se supprime (numérotation continue, conservation 10 ans) :
 tout ce qu'elle affiche est copié au moment de l'émission. Seuls changent ensuite le paiement et l'envoi.
 """
+import hashlib
 import logging
 import uuid
 from datetime import date, datetime, timedelta
@@ -123,6 +124,7 @@ class FactureDetail(FactureResume):
     origine: dict | None  # avoir : {"id", "numero"} de la facture annulée
     annulee_par: dict | None  # facture annulée : {"id", "numero"} de l'avoir
     acomptes_deduits: list[AcompteDeduit]
+    electronique: bool  # PDF avec le XML Factur-X (facture électronique) ; sinon PDF simple
 
 
 def avoir_de(db: Session, f: Facture) -> Facture | None:
@@ -184,6 +186,7 @@ def detail(f: Facture, db: Session) -> FactureDetail:
         ],
         total_ht=f.total_ht_centimes / 100, total_tva=f.total_tva_centimes / 100, detail_tva=detail_de(f),
         relances=f.relances or 0, relance_le=f.relance_le, envoye_le=f.envoye_le, envoye_a=f.envoye_a,
+        electronique=f.facturx if f.facturx is not None else bool(f.emetteur.get("tva_intracom")),
     )
 
 
@@ -278,7 +281,12 @@ def figer_acompte(d: Devis, pourcentage: float, aujourd_hui: date) -> dict:
 
 
 def inserer(db: Session, entreprise_id: uuid.UUID, champs: dict) -> Facture:
-    """Attribue le numéro suivant et enregistre (en réessayant si deux émissions visent le même numéro)."""
+    """Attribue le numéro suivant, enregistre (en réessayant si deux émissions visent le même numéro), puis archive
+    le PDF : c'est ce fichier-là, figé, que l'on téléchargera, enverra et conservera."""
+    essai = Facture(**champs)
+    if facturx.autoliquidation(essai) and not (champs.get("client_siren") or "").strip():
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            "Autoliquidation de la TVA : indiquez le SIREN du client, obligatoire sur cette facture.")
     for _ in range(3):
         f = Facture(entreprise_id=entreprise_id, numero=_prochain_numero(db, entreprise_id, champs["date_emission"].year), **champs)
         db.add(f)
@@ -288,6 +296,7 @@ def inserer(db: Session, entreprise_id: uuid.UUID, champs: dict) -> Facture:
             db.rollback()
             continue
         db.refresh(f)
+        archiver(f, db)
         return f
     raise HTTPException(status.HTTP_409_CONFLICT, "Réessayez dans un instant.")
 
@@ -310,7 +319,8 @@ class FacturesDuDevis(BaseModel):
     acomptes_pourcentage: float  # déjà facturés (hors acomptes annulés)
 
 
-def pdf_de_facture(f: Facture, db: Session) -> bytes:
+def generer_pdf(f: Facture, db: Session) -> tuple[bytes, bool]:
+    """Fabrique le PDF (Factur-X si possible). Renvoie (PDF, Factur-X joint ou non)."""
     e = f.entreprise
     logo = None
     if e.logo and stockage.chemin_absolu(e.logo).exists():
@@ -320,13 +330,49 @@ def pdf_de_facture(f: Facture, db: Session) -> bytes:
     pdf_simple = pdf_facture.generer(f, logo, detail_tva_euros, origine=origine)
     try:  # Factur-X : les données de la facture jointes au PDF, pour la facturation électronique
         xml = facturx.xml_cii(f, detail_tva_euros, origine=origine)
-        return facturx.joindre(pdf_simple, xml, nom_fichier(f).removesuffix(".pdf"))
+        return facturx.joindre(pdf_simple, xml, nom_fichier(f).removesuffix(".pdf")), True
     except facturx.FacturXImpossible as raison:
         log.info("Facture %s sans Factur-X (%s) : PDF simple", f.numero, raison)
-        return pdf_simple
     except Exception:
-        log.exception("Factur-X impossible pour la facture %s : PDF simple envoyé", f.numero)
-        return pdf_simple
+        log.exception("Factur-X impossible pour la facture %s : PDF simple", f.numero)
+    return pdf_simple, False
+
+
+def _chemin(f: Facture, suffixe: str = "") -> str:
+    return f"{f.entreprise_id}/factures/{f.id}{suffixe}.pdf"
+
+
+def archiver(f: Facture, db: Session) -> None:
+    """Archive le PDF de la facture telle qu'émise, avec son empreinte."""
+    contenu, avec_xml = generer_pdf(f, db)
+    f.pdf_chemin = _chemin(f)
+    stockage.enregistrer(f.pdf_chemin, contenu)
+    f.pdf_empreinte = hashlib.sha256(contenu).hexdigest()
+    f.facturx = avec_xml
+    db.commit()
+
+
+def archiver_acquittee(f: Facture, db: Session) -> None:
+    """Paiement enregistré : archive la version « Payée le … » ; paiement annulé : la retire."""
+    if f.pdf_acquitte_chemin:
+        stockage.supprimer(f.pdf_acquitte_chemin)
+        f.pdf_acquitte_chemin = None
+    if f.statut == "payee":
+        f.pdf_acquitte_chemin = _chemin(f, "-acquittee")
+        stockage.enregistrer(f.pdf_acquitte_chemin, generer_pdf(f, db)[0])
+    db.commit()
+
+
+def pdf_de_facture(f: Facture, db: Session) -> bytes:
+    """Le PDF archivé (version acquittée si la facture est payée). Facture d'avant l'archivage : archivée au passage."""
+    if not f.pdf_chemin or not stockage.chemin_absolu(f.pdf_chemin).exists():
+        archiver(f, db)
+    if f.statut == "payee" and f.pdf_acquitte_chemin and stockage.chemin_absolu(f.pdf_acquitte_chemin).exists():
+        return stockage.chemin_absolu(f.pdf_acquitte_chemin).read_bytes()
+    contenu = stockage.chemin_absolu(f.pdf_chemin).read_bytes()
+    if f.pdf_empreinte and hashlib.sha256(contenu).hexdigest() != f.pdf_empreinte:
+        log.error("PDF archivé de la facture %s modifié sur le disque (empreinte différente)", f.numero)
+    return contenu
 
 
 def nom_fichier(f: Facture) -> str:

@@ -70,7 +70,7 @@ def generer(facture, logo: bytes | None, detail: list[tuple[float, float, float]
         canvas.saveState()
         canvas.setFont(polices.NORMAL, 7)
         canvas.setFillColor(DOUX)
-        canvas.drawString(MARGE, 8 * mm, pied[:160])
+        canvas.drawString(MARGE, 8 * mm, polices.lisible(pied)[:160])
         canvas.drawRightString(A4[0] - MARGE, 8 * mm, f"{nom_document} {facture.numero} · page {doc.page}")
         canvas.restoreState()
 

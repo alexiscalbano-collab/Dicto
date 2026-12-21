@@ -115,7 +115,7 @@ Les tests utilisent SQLite en mémoire. Pour les lancer sur PostgreSQL, comme en
 
 | Route | Rôle |
 |---|---|
-| `POST /auth/inscription` | Crée l'entreprise et le compte patron, puis envoie un code (`etape: "email"`) ; même réponse si l'adresse a déjà un compte, dont le titulaire reçoit « Vous avez déjà un compte » (une fois par heure au plus) |
+| `POST /auth/inscription` | Crée l'entreprise et le compte patron, puis envoie un code (`etape: "email"`) ; même réponse si l'adresse a déjà un compte, dont le titulaire reçoit « Vous avez déjà un compte » (une fois par heure au plus). Le renvoi du code suit le même délai de 30 s dans les deux cas |
 | `POST /auth/email/verifier` · `/auth/email/renvoyer` | Code reçu par e-mail : l'adresse est prouvée, le compte s'active |
 | `POST /auth/connexion` | E-mail + mot de passe. Ouvre la session, ou demande le code (`etape: "2fa"`) |
 | `POST /auth/verification` | Code à 6 chiffres (appli ou e-mail) → session ouverte |
@@ -299,9 +299,17 @@ est déclaré. Contrôles :
 - la CI passe chaque facture, acompte et avoir à **veraPDF** (PDF/A-3b).
 
 Le **n° de TVA intracommunautaire** est obligatoire pour émettre une facture (sauf franchise en base) : sans lui,
-une plateforme agréée la refuserait (règle BR-S-02). En franchise sans n° de TVA, la facture part en PDF simple.
+une plateforme agréée la refuserait (règle BR-S-02). En franchise, il reste facultatif dans Mon entreprise ; sans
+lui, la facture part en PDF simple, et la page de la facture le dit (`electronique` dans l'API). En
+**autoliquidation**, le SIREN du client est exigé (règle BR-AE-02).
+
+**Archivage** : le PDF de chaque facture, acompte et avoir est enregistré à l'émission, avec son empreinte SHA-256
+(`<entreprise>/factures/<id>.pdf`), puis une version « Payée le … » au paiement. Le téléchargement, l'envoi et
+les relances utilisent ces fichiers figés : un nouveau logo ou une nouvelle version de Dicto ne change pas une
+facture émise. Les factures d'avant l'archivage le sont à leur premier téléchargement. Les caractères que la
+police ne sait pas dessiner (émojis…) sont retirés des PDF : une case vide est interdite en PDF/A.
 La mention de franchise suit la date du document : « TVA non applicable, art. 293 B du CGI » jusqu'au
-31 décembre 2026, puis « art. L. 223-3 du CIBS » (recodification de la TVA ; l'ancienne mention reste admise
+31 décembre 2026, puis « art. L. 233-3 du CIBS » (recodification de la TVA ; l'ancienne mention reste admise
 jusqu'au 30 juin 2028). La facture électronique est obligatoire entre entreprises en France (réception depuis
 septembre 2026, émission pour les PME et TPE en septembre 2027). Reste : la transmission par une plateforme agréée.
 

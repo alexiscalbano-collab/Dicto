@@ -171,6 +171,19 @@ function Fiche({ id }: { id: string }) {
       >
         Voir le PDF
       </a>
+      {facture.electronique ? (
+        <p className="text-sm text-texte-doux">
+          <strong className="text-green-800">Facture électronique</strong> : le PDF contient les données Factur-X, lisibles
+          par les logiciels comptables.
+        </p>
+      ) : (
+        <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          <strong>PDF simple, sans Factur-X</strong> : il manquait votre n° de TVA intracommunautaire à l&apos;émission.
+          Ajoutez-le dans{" "}
+          <Link href="/entreprise" className="font-semibold underline">Mon entreprise</Link> pour que vos prochaines
+          factures soient électroniques.
+        </p>
+      )}
       {facture.type !== "avoir" && !facture.annulee_par && (
         facture.statut === "payee" ? (
           <Bouton variante="secondaire" chargement={chargement} onClick={() => marquer(false)}>

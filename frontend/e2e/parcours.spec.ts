@@ -178,6 +178,7 @@ test("devis → facture → payée", async ({ page }) => {
   await page.locator("form").getByRole("button", { name: "Créer la facture" }).click();
   await expect(page).toHaveURL(/\/factures\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: /Facture F-\d{4}-0001/ })).toBeVisible();
+  await expect(page.getByText("Facture électronique", { exact: true })).toBeVisible(); // Factur-X joint
   await expect(page.getByText("1 087,90 €", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Marquer comme payée" }).click();

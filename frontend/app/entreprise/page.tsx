@@ -248,7 +248,17 @@ function Formulaire() {
           <input type="checkbox" checked={profil.franchise_tva} onChange={(e) => changer({ franchise_tva: e.target.checked })} disabled={lectureSeule} className="h-5 w-5" />
           Franchise en base de TVA (pas de TVA facturée : « {mentionFranchise()} »)
         </label>
-        {!profil.franchise_tva && <Champ label="N° de TVA intracommunautaire" {...texte("tva_intracom")} placeholder="FR + 11 caractères" maxLength={20} />}
+        <Champ
+          label={profil.franchise_tva ? "N° de TVA intracommunautaire (facultatif)" : "N° de TVA intracommunautaire"}
+          aide={
+            profil.franchise_tva
+              ? "Sans lui, vos factures partent en PDF simple : la facture électronique (Factur-X) l'exige. Il se demande gratuitement à votre service des impôts."
+              : "Obligatoire pour émettre une facture."
+          }
+          {...texte("tva_intracom")}
+          placeholder="FR + 11 caractères"
+          maxLength={20}
+        />
       </Section>
 
       <Section titre="Coordonnées">

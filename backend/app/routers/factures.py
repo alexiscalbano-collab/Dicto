@@ -32,6 +32,7 @@ from app.services.factures import (
     Paiement,
     a_payer,
     acomptes_valables,
+    archiver_acquittee,
     avoir_de,
     charger,
     detail,
@@ -145,6 +146,7 @@ def paiement(facture_id: uuid.UUID, data: Paiement, user: Utilisateur = Depends(
     else:
         f.statut, f.date_paiement = "emise", None
     db.commit()
+    archiver_acquittee(f, db)
     return detail(f, db)
 
 

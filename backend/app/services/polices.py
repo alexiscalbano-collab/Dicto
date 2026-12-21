@@ -3,6 +3,7 @@
 Liberation Sans a les mêmes dimensions qu'Helvetica : la mise en page ne change pas. Licence SIL OFL 1.1
 (app/polices/LICENCE-OFL.txt), qui permet de l'embarquer dans un logiciel, même vendu.
 """
+import unicodedata
 from pathlib import Path
 
 from reportlab import rl_config
@@ -22,3 +23,20 @@ pdfmetrics.registerFontFamily(NORMAL, normal=NORMAL, bold=GRAS, italic=NORMAL, b
 # page et celle des cellules de tableau, posée même quand la cellule ne contient que des paragraphes
 rl_config.canvas_basefontname = NORMAL
 CellStyle.fontname = NORMAL
+
+
+# Caractères que la police ne sait pas dessiner (émojis, ✓…) : sans ce filtre, ils sortent en case vide, ce que
+# PDF/A interdit (glyphe .notdef). Quelques-uns ont un équivalent lisible ; les autres sont retirés.
+_GLYPHES = set(pdfmetrics.getFont(NORMAL).face.charToGlyph) & set(pdfmetrics.getFont(GRAS).face.charToGlyph)
+_EQUIVALENTS = {"✓": "oui", "✔": "oui", "✗": "non", "✘": "non", "→": "->", "⇒": "=>", "≥": ">=", "≤": "<="}
+
+
+def lisible(texte: str) -> str:
+    """Texte que la police embarquée peut afficher en entier."""
+    sortie = []
+    for c in unicodedata.normalize("NFC", texte or ""):
+        if ord(c) in _GLYPHES or c in "\n\t":
+            sortie.append(c)
+        elif c in _EQUIVALENTS:
+            sortie.append(_EQUIVALENTS[c])
+    return "".join(sortie)

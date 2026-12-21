@@ -93,6 +93,15 @@ def categorie(taux: float, franchise: bool, mention: str | None, jour: date) -> 
     return "E", (mention or "Exonération de TVA")[:100]
 
 
+def autoliquidation(f) -> bool:
+    """Au moins une ligne en autoliquidation (catégorie AE) : le SIREN du client est alors obligatoire (BR-AE-02)."""
+    franchise = bool((f.emetteur or {}).get("franchise_tva"))
+    return any(
+        categorie(float(l.get("taux_tva", f.taux_tva) or 0), franchise, f.mention_exoneration, f.date_emission)[0] == "AE"
+        for l in f.lignes
+    )
+
+
 def _adresse(parent, adresse: str, code_postal: str | None = None, ville: str | None = None) -> None:
     """Adresse postale. Celle du client est d'un seul tenant : le code postal et la ville en sont extraits."""
     a = _e(parent, "ram:PostalTradeAddress")
