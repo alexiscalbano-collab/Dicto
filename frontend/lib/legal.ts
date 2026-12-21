@@ -21,7 +21,7 @@ export const EDITEUR = {
   siret: "[SIRET à compléter]",
   adresse: "[Adresse à compléter]",
   email: "alexis.calbano@gmail.com",
-  telephone: "[Téléphone à compléter]",
+  telephone: "06 02 32 69 68",
   tva: mentionFranchise(),
   ville_tribunal: "Toulouse",
 };
