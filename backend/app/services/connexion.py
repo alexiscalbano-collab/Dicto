@@ -43,6 +43,9 @@ def apres_identification(user: Utilisateur, request: Request, response: Response
 
 
 def demande_de_code(user_id: str, email: str) -> ReponseConnexion:
+    """Écran « Confirmez votre adresse ». Aussi pour une adresse déjà inscrite (jeton sans compte) : le délai
+    avant de pouvoir redemander un code démarre pareil, pour qu'aucune réponse ne trahisse la différence."""
+    security.limiteur_renvoi.echec(user_id)
     return ReponseConnexion(
         etape="email",
         token_temporaire=security.creer_token(user_id, security.ETAPE_EMAIL_A_VERIFIER, minutes=30),

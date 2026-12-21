@@ -270,7 +270,7 @@ def envoyer_code_email(db: Session, user: Utilisateur, but: str, email: str, tac
         .order_by(CodeEmail.created_at.desc())
     )
     if dernier and (maintenant - _utc(dernier.created_at)).total_seconds() < CODE_EMAIL_DELAI_RENVOI_S:
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Patientez 30 secondes avant de redemander un code")
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, ATTENDRE_AVANT_NOUVEAU_CODE)
 
     db.execute(
         update(CodeEmail)
@@ -447,3 +447,6 @@ class LimiteurTentatives:
 limiteur = LimiteurTentatives()
 limiteur_inscriptions = LimiteurTentatives(max_echecs=20, fenetre=60 * 60)  # 20 comptes par IP et par heure
 limiteur_avis_compte = LimiteurTentatives(max_echecs=1, fenetre=60 * 60)  # 1 « compte déjà existant » par adresse et par heure
+# Renvoi du code de confirmation : 30 s d'attente par jeton, que l'adresse soit libre ou déjà inscrite (même réponse)
+limiteur_renvoi = LimiteurTentatives(max_echecs=1, fenetre=30)
+ATTENDRE_AVANT_NOUVEAU_CODE = "Patientez 30 secondes avant de redemander un code"

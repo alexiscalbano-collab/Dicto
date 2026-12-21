@@ -117,9 +117,16 @@ def renvoyer_code_inscription(data: TokenTemporaire, request: Request, db: Sessi
     payload = security.lire_token(data.token_temporaire)
     if payload.get("etape") != security.ETAPE_EMAIL_A_VERIFIER:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Token non valide pour cette étape")
+    if not security.limiteur_renvoi.disponible(payload["sub"]):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, security.ATTENDRE_AVANT_NOUVEAU_CODE)
+    security.limiteur_renvoi.echec(payload["sub"])
     user = db.get(Utilisateur, uuid.UUID(payload["sub"]))
     if user is not None and user.email_verifie_le is None:
-        security.envoyer_code_email(db, user, security.BUT_INSCRIPTION, user.email)
+        try:
+            security.envoyer_code_email(db, user, security.BUT_INSCRIPTION, user.email)
+        except HTTPException as e:
+            if e.status_code != status.HTTP_429_TOO_MANY_REQUESTS:
+                raise
     return {"ok": True}
 
 

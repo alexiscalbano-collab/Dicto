@@ -3,6 +3,7 @@
 import pyotp
 from sqlalchemy import func, select
 
+from app import security
 from app.config import settings
 from app.models import Utilisateur
 from tests.conftest import CODES_EMAIL, TestSession
@@ -65,7 +66,14 @@ def test_adresse_deja_inscrite_rien_ne_change_et_rien_ne_fuit(client, monkeypatc
     r = inscription(client, mdp="MotDePasseDeLAttaquant1", entreprise="Pirate")
     assert r["etape"] == "email" and CODES_EMAIL == []  # aucun code n'est envoyé : aucun ne peut marcher
     assert client.post("/auth/email/verifier", json={"token_temporaire": r["token_temporaire"], "code": "123456"}).status_code == 401
-    assert client.post("/auth/email/renvoyer", json={"token_temporaire": r["token_temporaire"]}).json() == {"ok": True}
+    # Renvoi du code : même délai et même réponse que pour une adresse libre (429 tout de suite, puis 200)
+    libre = inscription(client, email="libre@exemple.fr")
+    for jeton in (r["token_temporaire"], libre["token_temporaire"]):
+        refus = client.post("/auth/email/renvoyer", json={"token_temporaire": jeton})
+        assert refus.status_code == 429 and refus.json()["detail"] == "Patientez 30 secondes avant de redemander un code"
+    security.limiteur_renvoi._echecs.clear()  # 30 secondes plus tard
+    for jeton in (r["token_temporaire"], libre["token_temporaire"]):
+        assert client.post("/auth/email/renvoyer", json={"token_temporaire": jeton}).json() == {"ok": True}
     assert nb_comptes() == 1 and connecter(client, ADRESSE, "MotDePasseDeLAttaquant1").status_code == 401
     # Le vrai titulaire est guidé par e-mail (connexion, mot de passe oublié), une fois par heure au plus
     assert avis == [ADRESSE]
