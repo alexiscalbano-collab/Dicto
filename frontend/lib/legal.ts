@@ -11,7 +11,7 @@ export const DATE_MISE_A_JOUR = "17 décembre 2026";
 // ordonnance n° 2026-671 du 27 juillet 2026) ; l'ancienne mention reste admise jusqu'au 30 juin 2028.
 // Même règle que l'API (backend/app/services/entreprise.py, mention_franchise).
 export function mentionFranchise(jour: Date = new Date()): string {
-  return jour >= new Date(2027, 0, 1) ? "TVA non applicable, art. L. 223-3 du CIBS" : "TVA non applicable, art. 293 B du CGI";
+  return jour >= new Date(2027, 0, 1) ? "TVA non applicable, art. L. 233-3 du CIBS" : "TVA non applicable, art. 293 B du CGI";
 }
 
 export const EDITEUR = {

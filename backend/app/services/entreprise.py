@@ -33,14 +33,14 @@ OBLIGATOIRES = {
 
 
 # Franchise en base de TVA : le texte de loi cité change le 1er janvier 2027 (recodification de la TVA dans le
-# CIBS, ordonnance n° 2025-1247 du 17 décembre 2025, reportée par l'ordonnance n° 2026-671 du 27 juillet 2026).
+# CIBS, reportée et renumérotée par l'ordonnance n° 2026-671 du 27 juillet 2026 : art. L. 233-3, pas L. 223-3).
 # L'ancienne mention reste admise jusqu'au 30 juin 2028 : la date du document décide.
 CIBS_EN_VIGUEUR = date(2027, 1, 1)
 
 
 def mention_franchise(jour: date) -> str:
     if jour >= CIBS_EN_VIGUEUR:
-        return "TVA non applicable, art. L. 223-3 du CIBS"
+        return "TVA non applicable, art. L. 233-3 du CIBS"
     return "TVA non applicable, art. 293 B du CGI"
 
 

@@ -119,7 +119,7 @@ def test_mention_de_franchise_selon_la_date():
 
     from app.services.entreprise import mention_franchise
     assert mention_franchise(date(2026, 12, 31)) == "TVA non applicable, art. 293 B du CGI"
-    assert mention_franchise(date(2027, 1, 1)) == "TVA non applicable, art. L. 223-3 du CIBS"
+    assert mention_franchise(date(2027, 1, 1)) == "TVA non applicable, art. L. 233-3 du CIBS"
 
 
 def test_unites_et_adresse_du_client():
