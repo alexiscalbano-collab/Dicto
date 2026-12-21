@@ -27,6 +27,7 @@ PROFIL = {
     "ville": "Montberon",
     "telephone": "06 12 34 56 78",
     "siret": "12345678900015",  # fictif, clé valide
+    "tva_intracom": "FR32123456789",  # fictif, clé calculée sur le SIREN : obligatoire pour facturer
     "immatriculation": "RM 123 456 789 Toulouse",  # fictif
     "assurance_nom": "Assurance Exemple Pro",
     "assurance_coordonnees": "1 place de l'Exemple, 75000 Paris",

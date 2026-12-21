@@ -12,6 +12,7 @@ const PROFIL = {
   code_postal: "31140",
   ville: "Montberon",
   siret: "73282932000074",
+  tva_intracom: "FR44732829320",
   assurance_nom: "MAAF Pro",
   assurance_zone: "France métropolitaine",
   mediateur_nom: "CM2C",

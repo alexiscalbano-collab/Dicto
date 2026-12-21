@@ -54,6 +54,43 @@ jobs:
         env:
           DATABASE_URL: postgresql+psycopg://dicto:dicto@localhost:5432/dicto
 
+  facture_electronique:
+    name: Facture électronique (PDF/A-3 avec veraPDF)
+    runs-on: ubuntu-latest
+    env:
+      VERAPDF: "1.30.4"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+        working-directory: backend
+      - name: Factures, acompte et avoir en PDF
+        working-directory: backend
+        run: python -m pytest -q tests/test_facturx.py -k pdf_a3
+        env:
+          FACTURES_PDF: /tmp/factures
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Installer veraPDF
+        run: |
+          majeure="${VERAPDF%.*}"
+          curl -sSfL -o /tmp/verapdf.zip "https://software.verapdf.org/releases/${majeure}/verapdf-greenfield-${VERAPDF}-installer.zip"
+          unzip -q /tmp/verapdf.zip -d /tmp
+          java -jar "/tmp/verapdf-greenfield-${VERAPDF}/verapdf-izpack-installer-${VERAPDF}.jar" .github/verapdf-install.xml
+      - name: Contrôle PDF/A-3b
+        run: |
+          /tmp/verapdf/verapdf --flavour 3b --format text /tmp/factures/*.pdf | tee /tmp/resultat.txt
+          if ! grep -q "^PASS" /tmp/resultat.txt || grep -q "^FAIL" /tmp/resultat.txt; then
+            /tmp/verapdf/verapdf --flavour 3b --format text --verbose /tmp/factures/*.pdf
+            exit 1
+          fi
+
   front:
     name: Front (lint, types, build)
     runs-on: ubuntu-latest

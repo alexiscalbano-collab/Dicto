@@ -296,6 +296,8 @@ def devis_pret(db: Session, devis_id: uuid.UUID, user: Utilisateur, quoi: str) -
     d = db.get(Devis, devis_id)
     verifier_appartenance(d, user)
     manque = problemes(d)
+    if not d.entreprise.franchise_tva and not (d.entreprise.tva_intracom or "").strip():
+        manque.append("Mon entreprise : n° de TVA intracommunautaire (obligatoire sur une facture)")
     if manque:
         raise HTTPException(status.HTTP_409_CONFLICT, f"À compléter avant {quoi} : " + " ; ".join(manque))
     return d
@@ -319,6 +321,9 @@ def pdf_de_facture(f: Facture, db: Session) -> bytes:
     try:  # Factur-X : les données de la facture jointes au PDF, pour la facturation électronique
         xml = facturx.xml_cii(f, detail_tva_euros, origine=origine)
         return facturx.joindre(pdf_simple, xml, nom_fichier(f).removesuffix(".pdf"))
+    except facturx.FacturXImpossible as raison:
+        log.info("Facture %s sans Factur-X (%s) : PDF simple", f.numero, raison)
+        return pdf_simple
     except Exception:
         log.exception("Factur-X impossible pour la facture %s : PDF simple envoyé", f.numero)
         return pdf_simple

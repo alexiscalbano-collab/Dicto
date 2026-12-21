@@ -32,6 +32,7 @@ import {
   totalLigneCentimes,
 } from "@/lib/devis";
 import { metier, type ProfilMetier } from "@/lib/metiers";
+import { mentionFranchise } from "@/lib/legal";
 
 const OPTIONS_TVA = (batiment: boolean) => [
   { valeur: 20, label: "20 % (taux normal)" },
@@ -334,7 +335,7 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
       <section className="flex flex-col gap-3 rounded-2xl border border-bordure bg-white p-4">
         {devis.franchise_tva ? (
           <p className="text-sm">
-            <strong>TVA non applicable</strong> (art. 293 B du CGI) : réglé dans{" "}
+            <strong>{mentionFranchise()}</strong> : réglé dans{" "}
             <Link href="/entreprise" className="font-semibold text-primaire underline">
               Mon entreprise
             </Link>

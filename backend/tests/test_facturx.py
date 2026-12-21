@@ -3,6 +3,7 @@ from facturx import get_xml_from_pdf, xml_check_xsd
 from lxml import etree
 
 from app.services import facturx
+from tests.en16931 import violations
 from tests.test_auth import auth, inscrire
 from tests.test_factures import emettre
 from tests.test_pdf_envoi import pret
@@ -16,6 +17,7 @@ def xml_du_pdf(client, token, facture_id):
     nom, xml = get_xml_from_pdf(r.content, check_xsd=True)
     assert nom == "factur-x.xml"
     xml_check_xsd(xml, flavor="factur-x", level="en16931")
+    assert violations(xml) == []  # règles métier officielles (Schematron EN 16931)
     arbre = etree.fromstring(xml)
     regles_de_calcul(arbre)
     return arbre
@@ -85,13 +87,39 @@ def test_acompte_puis_facture_et_avoir(client):
 def test_franchise_de_tva(client):
     token = inscrire(client)
     from tests.test_pdf_envoi import PROFIL
-    client.put("/entreprise", json={**PROFIL, "franchise_tva": True, "tva_intracom": ""}, headers=auth(token))
+    client.put("/entreprise", json={**PROFIL, "franchise_tva": True}, headers=auth(token))
     d = pret(client, token, taux_tva=0)
-    client.put("/entreprise", json={**PROFIL, "franchise_tva": True, "tva_intracom": ""}, headers=auth(token))
+    client.put("/entreprise", json={**PROFIL, "franchise_tva": True}, headers=auth(token))
     f = emettre(client, token, d["id"]).json()
     x = xml_du_pdf(client, token, f["id"])
     assert set(lire(x, "//ram:ApplicableTradeTax/ram:CategoryCode")) == {"E"}
-    assert lire(x, "//ram:ExemptionReason") == [facturx.MENTION_FRANCHISE]
+    assert lire(x, "//ram:ExemptionReasonCode") == ["VATEX-FR-FRANCHISE"]
+    assert lire(x, "//ram:ExemptionReason") == ["TVA non applicable, art. 293 B du CGI"]  # facture de 2026
+
+    # Sans n° de TVA : la facture reste possible (franchise), mais sans Factur-X plutôt qu'un fichier refusé
+    client.put("/entreprise", json={**PROFIL, "franchise_tva": True, "tva_intracom": ""}, headers=auth(token))
+    d2 = pret(client, token, taux_tva=0)
+    client.put("/entreprise", json={**PROFIL, "franchise_tva": True, "tva_intracom": ""}, headers=auth(token))
+    f2 = emettre(client, token, d2["id"]).json()
+    pdf = client.get(f"/factures/{f2['id']}/pdf", headers=auth(token)).content
+    assert pdf.startswith(b"%PDF") and get_xml_from_pdf(pdf)[1] is False
+
+
+def test_facture_sans_numero_de_tva_refusee(client):
+    token = inscrire(client)
+    from tests.test_pdf_envoi import PROFIL
+    d = pret(client, token)
+    client.put("/entreprise", json={**PROFIL, "tva_intracom": ""}, headers=auth(token))
+    r = emettre(client, token, d["id"])
+    assert r.status_code == 409 and "TVA intracommunautaire" in r.json()["detail"]
+
+
+def test_mention_de_franchise_selon_la_date():
+    from datetime import date
+
+    from app.services.entreprise import mention_franchise
+    assert mention_franchise(date(2026, 12, 31)) == "TVA non applicable, art. 293 B du CGI"
+    assert mention_franchise(date(2027, 1, 1)) == "TVA non applicable, art. L. 223-3 du CIBS"
 
 
 def test_unites_et_adresse_du_client():
@@ -100,3 +128,30 @@ def test_unites_et_adresse_du_client():
     racine = etree.Element("r")
     facturx._adresse(racine, "8 avenue des Lilas, 31000 Toulouse")
     assert [e.text for e in racine[0]] == ["31000", "8 avenue des Lilas", "Toulouse", "FR"]
+
+
+def test_pdf_a3_polices_embarquees_et_profil_de_couleur(client):
+    """Ce que PDF/A-3 exige et qu'on peut vérifier ici ; la CI passe en plus chaque facture à veraPDF."""
+    import io
+    import os
+
+    from pypdf import PdfReader
+
+    token = inscrire(client)
+    d = pret(client, token)
+    a = client.post(f"/factures/acompte/{d['id']}", json={"pourcentage": 30}, headers=auth(token)).json()
+    f = emettre(client, token, d["id"]).json()
+    av = client.post(f"/factures/{f['id']}/avoir", json={"motif": "Erreur"}, headers=auth(token)).json()
+    for nom, facture in (("acompte", a), ("facture", f), ("avoir", av)):
+        pdf = client.get(f"/factures/{facture['id']}/pdf", headers=auth(token)).content
+        if os.environ.get("FACTURES_PDF"):  # dossier où la CI récupère les PDF pour veraPDF
+            os.makedirs(os.environ["FACTURES_PDF"], exist_ok=True)
+            open(os.path.join(os.environ["FACTURES_PDF"], f"{nom}.pdf"), "wb").write(pdf)
+        racine = PdfReader(io.BytesIO(pdf)).trailer["/Root"]
+        assert [o.get_object()["/S"] for o in racine["/OutputIntents"]] == ["/GTS_PDFA1"]
+        assert "<pdfaid:part>3</pdfaid:part>" in racine["/Metadata"].get_object().get_data().decode()
+        for page in PdfReader(io.BytesIO(pdf)).pages:
+            for police in page["/Resources"]["/Font"].values():
+                p = police.get_object()
+                desc = p.get("/FontDescriptor") or p["/DescendantFonts"][0].get_object()["/FontDescriptor"]
+                assert "/FontFile2" in desc.get_object(), f"police non embarquée : {p.get('/BaseFont')}"

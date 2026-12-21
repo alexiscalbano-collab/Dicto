@@ -9,6 +9,7 @@ import { Protege } from "@/components/Protege";
 import { Bouton, Champ, Erreur } from "@/components/ui";
 import { entrepriseApi, type ProfilEntreprise, type ProfilSortie } from "@/lib/api";
 import { LISTE_METIERS, metier, type Metier } from "@/lib/metiers";
+import { mentionFranchise } from "@/lib/legal";
 
 const FORMES = ["EI", "EI (micro-entreprise)", "EURL", "SARL", "SASU", "SAS", "Autre"];
 
@@ -245,7 +246,7 @@ function Formulaire() {
         <Champ label="Immatriculation (RM ou RCS)" {...texte("immatriculation")} placeholder="Ex. : RM 732 829 320 Toulouse" maxLength={80} />
         <label className="flex min-h-11 items-center gap-3 text-sm">
           <input type="checkbox" checked={profil.franchise_tva} onChange={(e) => changer({ franchise_tva: e.target.checked })} disabled={lectureSeule} className="h-5 w-5" />
-          Franchise en base de TVA (pas de TVA facturée, art. 293 B du CGI)
+          Franchise en base de TVA (pas de TVA facturée : « {mentionFranchise()} »)
         </label>
         {!profil.franchise_tva && <Champ label="N° de TVA intracommunautaire" {...texte("tva_intracom")} placeholder="FR + 11 caractères" maxLength={20} />}
       </Section>

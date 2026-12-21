@@ -7,6 +7,13 @@
  */
 export const DATE_MISE_A_JOUR = "17 décembre 2026";
 
+// Franchise en base de TVA : le texte de loi cité change le 1er janvier 2027 (TVA recodifiée dans le CIBS,
+// ordonnance n° 2026-671 du 27 juillet 2026) ; l'ancienne mention reste admise jusqu'au 30 juin 2028.
+// Même règle que l'API (backend/app/services/entreprise.py, mention_franchise).
+export function mentionFranchise(jour: Date = new Date()): string {
+  return jour >= new Date(2027, 0, 1) ? "TVA non applicable, art. L. 223-3 du CIBS" : "TVA non applicable, art. 293 B du CGI";
+}
+
 export const EDITEUR = {
   nom: "Alexis Calbano EI", // « EI » obligatoire juste avant ou après le nom d'un entrepreneur individuel
   personne: "Alexis Calbano",
@@ -15,7 +22,7 @@ export const EDITEUR = {
   adresse: "[Adresse à compléter]",
   email: "[adresse e-mail de contact à compléter]",
   telephone: "[Téléphone à compléter]",
-  tva: "TVA non applicable, article 293 B du Code général des impôts",
+  tva: mentionFranchise(),
   ville_tribunal: "Toulouse",
 };
 

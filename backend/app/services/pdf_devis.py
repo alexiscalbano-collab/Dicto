@@ -8,7 +8,7 @@ des déchets et mention « Devis reçu avant l'exécution des travaux ».
 Avec une clientèle de particuliers : médiateur de la consommation et délai de rétractation.
 """
 import io
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from xml.sax.saxutils import escape
 from zoneinfo import ZoneInfo
 
@@ -17,9 +17,19 @@ from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    Image,
+    KeepTogether,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
 from app.metiers import profil
+from app.services import polices
+from app.services.entreprise import mention_franchise
 
 PARIS = ZoneInfo("Europe/Paris")
 
@@ -32,10 +42,10 @@ PRIMAIRE = colors.HexColor("#1d4ed8")
 MARGE = 16 * mm
 LARGEUR = A4[0] - 2 * MARGE
 
-STYLE = ParagraphStyle("normal", fontName="Helvetica", fontSize=9, leading=12, textColor=ENCRE)
+STYLE = ParagraphStyle("normal", fontName=polices.NORMAL, fontSize=9, leading=12, textColor=ENCRE)
 PETIT = ParagraphStyle("petit", parent=STYLE, fontSize=7.5, leading=10, textColor=DOUX)
-GRAS = ParagraphStyle("gras", parent=STYLE, fontName="Helvetica-Bold")
-TITRE = ParagraphStyle("titre", parent=STYLE, fontName="Helvetica-Bold", fontSize=20, leading=24, textColor=PRIMAIRE, alignment=TA_RIGHT)
+GRAS = ParagraphStyle("gras", parent=STYLE, fontName=polices.GRAS)
+TITRE = ParagraphStyle("titre", parent=STYLE, fontName=polices.GRAS, fontSize=20, leading=24, textColor=PRIMAIRE, alignment=TA_RIGHT)
 DROITE = ParagraphStyle("droite", parent=STYLE, alignment=TA_RIGHT)
 SECTION = ParagraphStyle("section", parent=GRAS, fontSize=9.5, spaceBefore=5, spaceAfter=2)
 
@@ -102,7 +112,7 @@ def tableau_lignes(lignes: list[tuple]) -> Table:
     return tableau
 
 
-def bloc_totaux(total_ht: float, detail: list, total_ttc: float, franchise: bool, mention_exoneration: str | None,
+def bloc_totaux(total_ht: float, detail: list, total_ttc: float, franchise: bool, mention_exoneration: str | None, jour: date,
                 libelle_ttc: str = "Total TTC", lignes_en_plus: list | None = None) -> list:
     """Totaux avec la TVA détaillée par taux. detail : [(taux, base HT, TVA)] en euros."""
     lignes_totaux = [[p("Total HT"), p(montant(total_ht), DROITE)]]
@@ -124,7 +134,7 @@ def bloc_totaux(total_ht: float, detail: list, total_ttc: float, franchise: bool
     ]))
     bloc = [tableau]
     if franchise:
-        bloc += [Spacer(1, 1.5 * mm), p("TVA non applicable, art. 293 B du CGI", DROITE)]
+        bloc += [Spacer(1, 1.5 * mm), p(mention_franchise(jour), DROITE)]
     elif mention_exoneration and any(taux == 0 for taux, _, _ in detail):
         bloc += [Spacer(1, 1.5 * mm), p(texte(mention_exoneration), DROITE)]
     return bloc
@@ -169,18 +179,18 @@ def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, 
 
     def decor(canvas, doc):
         canvas.saveState()
-        canvas.setFont("Helvetica", 7)
+        canvas.setFont(polices.NORMAL, 7)
         canvas.setFillColor(DOUX)
         canvas.drawString(MARGE, 8 * mm, pied[:160])
         canvas.drawRightString(A4[0] - MARGE, 8 * mm, f"Devis {devis.numero} · page {doc.page}")
         if apercu is not None:
             # Filigrane : un aperçu incomplet ne doit jamais passer pour le vrai devis
             canvas.setFillColor(colors.Color(0.86, 0.15, 0.15, alpha=0.13))
-            canvas.setFont("Helvetica-Bold", 64)
+            canvas.setFont(polices.GRAS, 64)
             canvas.translate(A4[0] / 2, A4[1] / 2)
             canvas.rotate(35)
             canvas.drawCentredString(0, 0, "APERÇU")
-            canvas.setFont("Helvetica-Bold", 20)
+            canvas.setFont(polices.GRAS, 20)
             canvas.drawCentredString(0, -28, "document non valable")
         canvas.restoreState()
 
@@ -247,7 +257,7 @@ def generer(devis, entreprise, totaux, logo: bytes | None, valeur, total_ligne, 
 
     # ---------- Totaux ----------
     detail = [(t.taux, t.base_ht, t.tva) for t in totaux.detail_tva]
-    elements += [KeepTogether(bloc_totaux(totaux.total_ht, detail, totaux.total_ttc, franchise, devis.mention_exoneration)),
+    elements += [KeepTogether(bloc_totaux(totaux.total_ht, detail, totaux.total_ttc, franchise, devis.mention_exoneration, date_devis)),
                  Spacer(1, 3 * mm)]
 
     # ---------- Conditions et mentions ----------

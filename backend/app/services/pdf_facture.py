@@ -10,12 +10,33 @@ from datetime import date
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
-from reportlab.platypus import Image, KeepTogether, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    Image,
+    KeepTogether,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
 from app.metiers import profil
+from app.services import polices
 from app.services.pdf_devis import (
-    BORDURE, DOUX, DROITE, LARGEUR, MARGE, PETIT, SECTION, TITRE, assurance, bloc_totaux, denomination, montant, p,
-    tableau_lignes, texte,
+    BORDURE,
+    DOUX,
+    DROITE,
+    LARGEUR,
+    MARGE,
+    PETIT,
+    SECTION,
+    TITRE,
+    assurance,
+    bloc_totaux,
+    denomination,
+    montant,
+    p,
+    tableau_lignes,
+    texte,
 )
 
 __all__ = ["generer", "montant"]
@@ -47,7 +68,7 @@ def generer(facture, logo: bytes | None, detail: list[tuple[float, float, float]
 
     def decor(canvas, doc):
         canvas.saveState()
-        canvas.setFont("Helvetica", 7)
+        canvas.setFont(polices.NORMAL, 7)
         canvas.setFillColor(DOUX)
         canvas.drawString(MARGE, 8 * mm, pied[:160])
         canvas.drawRightString(A4[0] - MARGE, 8 * mm, f"{nom_document} {facture.numero} · page {doc.page}")
@@ -132,7 +153,7 @@ def generer(facture, logo: bytes | None, detail: list[tuple[float, float, float]
     )
     elements += [KeepTogether(bloc_totaux(
         facture.total_ht_centimes / 100, detail, facture.total_ttc_centimes / 100, franchise, facture.mention_exoneration,
-        libelle_ttc=libelle_ttc, lignes_en_plus=en_plus,
+        facture.date_emission, libelle_ttc=libelle_ttc, lignes_en_plus=en_plus,
     )), Spacer(1, 4 * mm)]
 
     # ---------- Paiement et mentions ----------

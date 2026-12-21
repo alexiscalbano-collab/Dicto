@@ -14,10 +14,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Devis, Document, Entreprise, LigneDevis, Utilisateur
-from app.services.entreprise import champs_manquants, valeur
 from app.security import LimiteurTentatives, verifier_appartenance
 from app.services import pdf_devis, stockage
 from app.services.devis import nombres
+from app.services.entreprise import champs_manquants, valeur
 
 StatutLigne = Literal["ok", "valide", "a_verifier", "a_completer"]
 StatutDevis = Literal["brouillon", "envoye", "accepte", "refuse"]

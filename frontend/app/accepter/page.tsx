@@ -9,6 +9,7 @@ import { LiensLegaux } from "@/components/PageLegale";
 import { Bouton, Carte, Champ, Erreur } from "@/components/ui";
 import { acceptationApi, type DevisPublic } from "@/lib/api";
 import { dateCourte, euros } from "@/lib/devis";
+import { mentionFranchise } from "@/lib/legal";
 
 function taux(t: number) {
   return `${String(t).replace(".", ",")} %`;
@@ -111,7 +112,7 @@ export default function Accepter() {
         <div className="mt-4 flex flex-col gap-1 border-t pt-3 text-right">
           <span>Total HT : {euros.format(devis.total_ht)}</span>
           {devis.franchise_tva ? (
-            <span className="text-texte-doux">TVA non applicable, art. 293 B du CGI</span>
+            <span className="text-texte-doux">{mentionFranchise()}</span>
           ) : (
             devis.detail_tva.map((t) => (
               <span key={t.taux}>

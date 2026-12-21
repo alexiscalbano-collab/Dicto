@@ -7,14 +7,27 @@ acceptés ; la transmission par une plateforme agréée reste à brancher.
 
 Le XML est construit ici à partir des informations figées sur la facture (jamais des valeurs actuelles de
 l'entreprise), vérifié contre le schéma officiel, puis joint au PDF par la bibliothèque factur-x (pièce jointe
-et métadonnées PDF/A-3). Reste à faire pour une conformité PDF/A-3 complète, contrôlée par veraPDF : embarquer
-les polices dans le PDF (reportlab utilise Helvetica, non embarquée).
+et métadonnées PDF/A-3). Le PDF embarque ses polices (services/polices.py) et déclare un profil de couleur sRGB.
+Les tests vérifient le XML contre le Schematron officiel EN 16931 ; la CI contrôle le PDF/A-3 avec veraPDF.
 """
+import io
 import re
 from datetime import date
+from functools import lru_cache
 
 from facturx import generate_from_binary, xml_check_xsd
 from lxml import etree
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import (
+    ArrayObject,
+    DictionaryObject,
+    NameObject,
+    NumberObject,
+    StreamObject,
+    TextStringObject,
+)
+
+from app.services.entreprise import mention_franchise
 
 NS = {
     "rsm": "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100",
@@ -37,7 +50,7 @@ UNITES = {
     "kg": "KGM", "t": "TNE", "l": "LTR", "litre": "LTR",
 }
 
-MENTION_FRANCHISE = "TVA non applicable, art. 293 B du CGI"
+CODE_FRANCHISE = "VATEX-FR-FRANCHISE"  # code d'exonération de l'extension française de la norme
 
 
 class FacturXImpossible(Exception):
@@ -69,10 +82,10 @@ def unite(texte: str) -> str:
     return UNITES.get((texte or "").strip().lower().rstrip("."), "C62")
 
 
-def categorie(taux: float, franchise: bool, mention: str | None) -> tuple[str, str | None]:
+def categorie(taux: float, franchise: bool, mention: str | None, jour: date) -> tuple[str, str | None]:
     """Catégorie de TVA (UNTDID 5305) et motif d'exonération."""
     if franchise:
-        return "E", MENTION_FRANCHISE
+        return "E", mention_franchise(jour)
     if taux > 0:
         return "S", None
     if mention and "autoliquidation" in mention.lower():
@@ -106,6 +119,9 @@ def xml_cii(f, detail: list[tuple[float, float, float]], origine=None) -> bytes:
     """XML de la facture. detail : TVA par taux [(taux, base HT, TVA)] en euros, comme sur le PDF."""
     e = f.emetteur
     franchise = bool(e.get("franchise_tva"))
+    if not e.get("tva_intracom"):
+        # Règles BR-S-02 / BR-E-02 : sans n° de TVA du vendeur, une plateforme agréée refuserait la facture
+        raise FacturXImpossible("n° de TVA intracommunautaire du vendeur manquant")
     racine = etree.Element(f"{{{NS['rsm']}}}CrossIndustryInvoice", nsmap=NS)
 
     contexte = _e(racine, "rsm:ExchangedDocumentContext")
@@ -124,7 +140,7 @@ def xml_cii(f, detail: list[tuple[float, float, float]], origine=None) -> bytes:
     transaction = _e(racine, "rsm:SupplyChainTradeTransaction")
     for i, l in enumerate(f.lignes, 1):
         taux = float(l.get("taux_tva", f.taux_tva) or 0)
-        code, _ = categorie(taux, franchise, f.mention_exoneration)
+        code, _ = categorie(taux, franchise, f.mention_exoneration, f.date_emission)
         ligne = _e(transaction, "ram:IncludedSupplyChainTradeLineItem")
         _e(_e(ligne, "ram:AssociatedDocumentLineDocument"), "ram:LineID", str(i))
         _e(_e(ligne, "ram:SpecifiedTradeProduct"), "ram:Name", (l["libelle"] or "Prestation")[:200])
@@ -149,7 +165,7 @@ def xml_cii(f, detail: list[tuple[float, float, float]], origine=None) -> bytes:
     _adresse(vendeur, e.get("adresse") or "", e.get("code_postal"), e.get("ville"))
     if e.get("email_contact"):
         _e(_e(vendeur, "ram:URIUniversalCommunication"), "ram:URIID", e["email_contact"], schemeID="EM")
-    if e.get("tva_intracom") and not franchise:
+    if e.get("tva_intracom"):  # aussi en franchise : la norme exige un identifiant TVA du vendeur (BR-E-02)
         _e(_e(vendeur, "ram:SpecifiedTaxRegistration"), "ram:ID", e["tva_intracom"].replace(" ", ""), schemeID="VA")
     acheteur = _e(accord, "ram:BuyerTradeParty")
     _e(acheteur, "ram:Name", (f.client_nom or "Client")[:200])
@@ -166,7 +182,7 @@ def xml_cii(f, detail: list[tuple[float, float, float]], origine=None) -> bytes:
     reglement = _e(transaction, "ram:ApplicableHeaderTradeSettlement")
     _e(reglement, "ram:InvoiceCurrencyCode", "EUR")
     for taux, base, montant_tva in detail:
-        code, motif = categorie(taux, franchise, f.mention_exoneration)
+        code, motif = categorie(taux, franchise, f.mention_exoneration, f.date_emission)
         tva = _e(reglement, "ram:ApplicableTradeTax")
         _e(tva, "ram:CalculatedAmount", f"{abs(montant_tva):.2f}")
         _e(tva, "ram:TypeCode", "VAT")
@@ -174,6 +190,8 @@ def xml_cii(f, detail: list[tuple[float, float, float]], origine=None) -> bytes:
             _e(tva, "ram:ExemptionReason", motif)
         _e(tva, "ram:BasisAmount", f"{abs(base):.2f}")
         _e(tva, "ram:CategoryCode", code)
+        if franchise:
+            _e(tva, "ram:ExemptionReasonCode", CODE_FRANCHISE)
         _e(tva, "ram:RateApplicablePercent", _taux(0 if franchise else taux))
     if f.type != "avoir":
         termes = _e(reglement, "ram:SpecifiedTradePaymentTerms")
@@ -200,9 +218,37 @@ def xml_cii(f, detail: list[tuple[float, float, float]], origine=None) -> bytes:
     return xml
 
 
+@lru_cache(maxsize=1)
+def profil_srgb() -> bytes:
+    """Profil de couleur sRGB (généré par LittleCMS via Pillow : aucun fichier sous licence à embarquer)."""
+    from PIL import ImageCms
+
+    return ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+
+
+def _ajouter_intention_de_sortie(pdf: bytes) -> bytes:
+    """PDF/A : les couleurs RGB du document se rapportent à un profil sRGB déclaré (OutputIntent)."""
+    lecteur = PdfReader(io.BytesIO(pdf))
+    ecrivain = PdfWriter(clone_from=lecteur)
+    icc = StreamObject()
+    icc.set_data(profil_srgb())
+    icc[NameObject("/N")] = NumberObject(3)
+    intention = DictionaryObject({
+        NameObject("/Type"): NameObject("/OutputIntent"),
+        NameObject("/S"): NameObject("/GTS_PDFA1"),
+        NameObject("/OutputConditionIdentifier"): TextStringObject("sRGB"),
+        NameObject("/Info"): TextStringObject("sRGB IEC61966-2.1"),
+        NameObject("/DestOutputProfile"): ecrivain._add_object(icc),
+    })
+    ecrivain._root_object[NameObject("/OutputIntents")] = ArrayObject([ecrivain._add_object(intention)])
+    sortie = io.BytesIO()
+    ecrivain.write(sortie)
+    return sortie.getvalue()
+
+
 def joindre(pdf: bytes, xml: bytes, titre: str) -> bytes:
-    """PDF avec le XML joint (factur-x.xml) et les métadonnées Factur-X / PDF/A-3."""
+    """PDF/A-3 : XML joint (factur-x.xml), métadonnées Factur-X, polices embarquées, profil de couleur sRGB."""
     return generate_from_binary(
-        pdf, xml, flavor="factur-x", level=NIVEAU, check_xsd=False, lang="fr-FR",
+        _ajouter_intention_de_sortie(pdf), xml, flavor="factur-x", level=NIVEAU, check_xsd=False, lang="fr-FR",
         pdf_metadata={"title": titre, "subject": "Facture Factur-X", "author": "Dicto", "keywords": "Factur-X"},
     )

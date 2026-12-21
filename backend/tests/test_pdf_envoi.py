@@ -21,6 +21,7 @@ PROFIL = {
     "telephone": "06 12 34 56 78",
     "email_contact": "contact@plomberie-martin.fr",
     "siret": "732 829 320 00074",
+    "tva_intracom": "FR44732829320",
     "immatriculation": "RM 732 829 320 Toulouse",
     "assurance_nom": "MAAF Pro",
     "assurance_coordonnees": "Chaban, 79180 Chauray",
