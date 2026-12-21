@@ -20,7 +20,7 @@ export const EDITEUR = {
   statut: "Entrepreneur individuel (micro-entreprise)",
   siret: "[SIRET à compléter]",
   adresse: "[Adresse à compléter]",
-  email: "[adresse e-mail de contact à compléter]",
+  email: "alexis.calbano@gmail.com",
   telephone: "[Téléphone à compléter]",
   tva: mentionFranchise(),
   ville_tribunal: "Toulouse",
