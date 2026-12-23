@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import Devis, Facture, Utilisateur
 from app.security import utilisateur_courant, verifier_appartenance
-from app.services import email, pdf_facture, relances
+from app.services import email, langues, pdf_facture, relances
 from app.services.devis_enregistres import (
     envois,
 )
@@ -104,7 +104,11 @@ def avoir(facture_id: uuid.UUID, data: DemandeAvoir, user: Utilisateur = Depends
         client_siren=f.client_siren, taux_tva=f.taux_tva, mention_exoneration=f.mention_exoneration,
         emetteur=f.emetteur, lignes=lignes, total_ht_centimes=-f.total_ht_centimes,
         total_tva_centimes=-f.total_tva_centimes, total_ttc_centimes=-f.total_ttc_centimes,
+        langue=langues.valide(f.langue), traductions=f.traductions,
     )
+    if champs["langue"] != "fr" and champs["motif"]:  # le motif de l'avoir, tapé maintenant : traduit s'il le peut
+        traduites, _ = langues.completer(f.traductions, [*(f.traductions or {}), champs["motif"]], champs["langue"])
+        champs["traductions"] = traduites or None
     return detail(inserer(db, user.entreprise_id, champs), db)
 
 
@@ -172,13 +176,20 @@ def envoyer(facture_id: uuid.UUID, data: Envoi, user: Utilisateur = Depends(util
     else:
         montant_texte = (f"Montant à régler : {pdf_facture.montant(a_payer(f) / 100).replace(chr(160), ' ')} TTC, "
                          f"avant le {f.date_echeance.strftime('%d/%m/%Y')}.")
-    corps = data.message.strip() or (
+    L = langues.Bilingue(f.langue)
+    somme = pdf_facture.montant((-f.total_ttc_centimes if f.type == "avoir" else a_payer(f)) / 100).replace(chr(160), " ")
+    corps = data.message.strip() or langues.email_bilingue(
+        f.langue,
         f"Bonjour,\n\nVeuillez trouver ci-joint notre {quoi} {f.numero} pour : {f.titre}.\n"
-        f"{montant_texte}\n\nCordialement,\n{nom}"
+        f"{montant_texte}\n\nCordialement,\n{nom}",
+        "email_facture", quoi=langues.nom_commun(L.cle(f"{f.type}_court"), f.langue), n=f.numero,
+        t=(f.traductions or {}).get(f.titre, f.titre), nom=nom,
+        montant=L.cle("montant_avoir", m=somme) if f.type == "avoir"
+        else L.cle("montant_a_payer", m=somme, d=f.date_echeance.strftime("%d/%m/%Y")),
     )
     piece = (nom_fichier(f), pdf_de_facture(f, db), "application/pdf")
     try:
-        email.envoyer(str(data.email), f"{quoi[0].upper()}{quoi[1:]} {f.numero} – {nom}", corps, pieces_jointes=[piece],
+        email.envoyer(str(data.email), f"{L.slash(quoi[0].upper() + quoi[1:], f.type + '_court')} {f.numero} – {nom}", corps, pieces_jointes=[piece],
                       repondre_a=e.email_contact or user.email)
     except email.EnvoiImpossible as err:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(err))

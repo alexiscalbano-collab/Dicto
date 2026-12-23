@@ -15,7 +15,7 @@ from app.db import get_db
 from app.metiers import profil
 from app.models import Devis, Facture, Utilisateur
 from app.security import utilisateur_courant
-from app.services import email, pdf_devis
+from app.services import email, langues, pdf_devis
 from app.services.acceptation import creer_lien
 from app.services.devis_enregistres import (
     Creation,
@@ -34,6 +34,7 @@ from app.services.devis_enregistres import (
     resume,
     sans_ids,
     totaux,
+    traduire,
 )
 from app.services.entreprise import valeur
 
@@ -60,6 +61,8 @@ def creer(data: Creation, user: Utilisateur = Depends(utilisateur_courant), db: 
         )
         db.add(d)
         appliquer(d, data, db, user)
+        db.flush()
+        traduire(d)
         try:
             db.commit()
         except IntegrityError:
@@ -82,14 +85,28 @@ def modifier(devis_id: uuid.UUID, data: Modification, user: Utilisateur = Depend
     if d.signe_le:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ce devis a été accepté en ligne par le client : il ne se modifie plus. "
                                                       "Faites un nouveau devis si besoin.")
-    avant = detail(d).model_dump(include={"titre", "client", "adresse", "delai", "taux_tva", "lignes", "mention_exoneration"})
+    contenu = {"titre", "client", "adresse", "delai", "taux_tva", "lignes", "mention_exoneration", "langue"}
+    avant = detail(d).model_dump(include=contenu)
     appliquer(d, data, db, user)
     db.flush()
-    apres = detail(d).model_dump(include={"titre", "client", "adresse", "delai", "taux_tva", "lignes", "mention_exoneration"})
+    traduire(d)
+    apres = detail(d).model_dump(include=contenu)
     if sans_ids(avant) != sans_ids(apres):
         d.lien_empreinte = d.lien_expire_le = None  # le client ne doit pas accepter une version qu'il n'a pas reçue
     d.statut = data.statut
     d.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(d)
+    return detail(d)
+
+
+@router.post("/{devis_id:uuid}/traduire", response_model=DevisDetail)
+def retraduire(devis_id: uuid.UUID, user: Utilisateur = Depends(utilisateur_courant), db: Session = Depends(get_db)):
+    """Relance la traduction des textes saisis (si le modèle de langage était indisponible au dernier enregistrement)."""
+    d = charger(db, devis_id, user)
+    if d.signe_le:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ce devis a été accepté en ligne par le client : il ne se modifie plus.")
+    traduire(d)
     db.commit()
     db.refresh(d)
     return detail(d)
@@ -134,17 +151,21 @@ def envoyer(devis_id: uuid.UUID, data: Envoi, user: Utilisateur = Depends(utilis
     nom = " ".join(e.nom.split())  # pas de retour à la ligne dans un en-tête d'e-mail
     lien = creer_lien(d) if d.statut != "accepte" and not d.signe_le else None  # déjà accepté : pas de lien
     en_ligne = f"Pour l'accepter en ligne, en un clic :\n{lien.url}\n\nOu renvoyez-le" if lien else "Pour l'accepter, renvoyez-le"
-    corps = data.message.strip() or (
+    mention = profil(valeur(e, "metier")).mention_accord
+    somme = pdf_devis.montant(totaux(d).total_ttc).replace(chr(160), " ")
+    L = langues.Bilingue(d.langue)
+    corps = data.message.strip() or langues.email_bilingue(
+        d.langue,
         f"Bonjour,\n\nVeuillez trouver ci-joint notre devis {d.numero} pour : {d.titre}.\n"
-        f"Montant : {pdf_devis.montant(totaux(d).total_ttc).replace(chr(160), ' ')} TTC.\n\n"
-        f"{en_ligne} signé avec la mention « {profil(valeur(e, 'metier')).mention_accord} ».\n\n"
-        f"Cordialement,\n{nom}"
+        f"Montant : {somme} TTC.\n\n{en_ligne} signé avec la mention « {mention} ».\n\nCordialement,\n{nom}",
+        "email_devis", n=d.numero, t=(d.traductions or {}).get(d.titre, d.titre), m=somme, nom=nom,
+        accepter=L.cle("accepter_lien", url=lien.url, m=mention) if lien else L.cle("accepter_sans_lien", m=mention),
     )
     if lien and data.message.strip():
         corps += f"\n\nAccepter le devis en ligne : {lien.url}"
     piece = (nom_fichier_pdf(d), pdf_du_devis(d), "application/pdf")
     try:
-        email.envoyer(str(data.email), f"Devis {d.numero} – {nom}", corps, pieces_jointes=[piece], repondre_a=repondre_a)
+        email.envoyer(str(data.email), f"{langues.Bilingue(d.langue).slash('Devis', 'devis_court')} {d.numero} – {nom}", corps, pieces_jointes=[piece], repondre_a=repondre_a)
     except email.EnvoiImpossible as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(e))
     if data.copie and user.email.lower() != str(data.email).lower():

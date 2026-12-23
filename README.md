@@ -11,6 +11,7 @@ Artisans du bâtiment, cabinets d'expertise comptable, avocats, notaires et juri
 - 🎤 Dictée vocale et transcription automatique
 - 📂 Envoi de ses documents (PDF même scannés, Excel, Word, CSV, photos) et lecture automatique du texte
 - 📄 Devis généré à partir de ses propres prix (RAG), TVA par ligne, puis facture, acompte ou avoir en un clic, au format Factur-X (facture électronique)
+- 🌍 Devis, factures et e-mails bilingues pour un client étranger : français + anglais, espagnol, allemand, italien ou portugais
 - ✍️ Le client accepte le devis en ligne, sans compte ; relances automatiques des devis et des factures
 - 👥 Plusieurs personnes par entreprise (le patron invite ses employés)
 - 🧰 Adapté au métier, choisi à la première connexion : bâtiment, comptabilité, juridique et notariat, ou toute autre activité
@@ -290,7 +291,7 @@ fait le passage, même avec plusieurs workers ou serveurs.
 **Factur-X** : le PDF de chaque facture, acompte et avoir est un PDF/A-3 qui porte ses données en XML (norme CII,
 profil EN 16931, `services/facturx.py`) : SIREN et TVA du vendeur, SIREN du client, lignes, TVA par taux
 (franchise en base : catégorie E, code `VATEX-FR-FRANCHISE`), échéance, acomptes déduits, facture annulée par un
-avoir. Les polices sont embarquées (Liberation Sans, licence SIL OFL, `app/polices/`) et un profil de couleur sRGB
+avoir. Les polices sont embarquées (Liberation Sans normale, grasse et italique, licence SIL OFL, `app/polices/`) et un profil de couleur sRGB
 est déclaré. Contrôles :
 
 - le XML est vérifié contre le schéma officiel (XSD) avant d'être joint ;
@@ -413,6 +414,7 @@ l'un prêt à envoyer, l'autre avec des lignes à relire. Options : `--email`, `
 | `POST /entreprise/logo` · `GET` · `DELETE` | Logo PNG ou JPEG, réenregistré en PNG (sans métadonnées), 800 px max |
 | `GET /devis/{id}/pdf` | PDF du devis ; `?apercu=true` donne un aperçu en filigrane tant qu'il manque quelque chose |
 | `POST /devis/{id}/envoyer` | Envoie le PDF au client par e-mail (réponses adressées à l'entreprise, copie possible) |
+| `POST /devis/{id}/traduire` | Relance la traduction des textes saisis (si l'IA ne répondait pas à l'enregistrement) |
 
 Le PDF est mis en page par le code (ReportLab), jamais par l'IA. Il porte les mentions d'un devis du bâtiment :
 identité, SIRET et immatriculation de l'entreprise, date, durée de validité et gratuité du devis, détail HT des
@@ -424,6 +426,23 @@ des travaux » à signer.
 Le PDF et l'envoi sont refusés tant que le devis a des lignes à revoir, pas de client, ou qu'il manque une
 information obligatoire dans « Mon entreprise ». Envois limités à 30 par heure et par entreprise.
 Sans `SMTP_HOST` dans le `.env`, l'e-mail s'affiche dans le terminal de l'API, avec le nom de la pièce jointe.
+
+### Langue du client
+
+Pour un client qui ne parle pas français, on choisit sa langue sur le devis : anglais, espagnol, allemand, italien
+ou portugais. Le devis, puis ses factures, acomptes et avoirs, restent rédigés en français, aux normes françaises :
+la loi du 4 août 1994 (dite loi Toubon) impose le français sur les devis et les factures, surtout envers un
+particulier, et un tribunal français ne retient pas un contrat en langue étrangère sans traduction certifiée. La
+traduction est donc ajoutée sous chaque texte, en gris italique, avec la mention « le français fait foi ».
+
+- Intitulés et mentions légales : traduits une fois pour toutes dans `app/services/langues.py` ; le formulaire de
+  rétractation reprend le modèle officiel de la directive 2011/83/UE dans chaque langue.
+- Textes saisis (objet, lignes, délai, conditions de paiement, gestion des déchets, motif d'un avoir) : traduits
+  par l'IA à l'enregistrement, gardés avec le devis et figés sur la facture à l'émission. Si l'IA ne répond pas,
+  ils restent en français seul (le document reste valable) et l'écran propose de réessayer.
+- L'e-mail d'envoi est bilingue lui aussi. Le XML Factur-X reste en français.
+- Les normes d'un autre pays (TVA étrangère, autres mentions obligatoires) ne sont pas gérées : les documents
+  sont ceux d'une entreprise française.
 
 ### Acceptation en ligne
 
@@ -567,6 +586,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 - [x] Administration et formules d'abonnement
 - [x] Application installable (PWA)
 - [x] Préparation de la mise en ligne (Docker, https, sauvegardes, alertes)
+- [x] Devis et factures bilingues (français + langue du client)
 - [ ] Mise en ligne sur un serveur (OVH)
 - [ ] Tests avec de vrais utilisateurs (artisans, comptables, juristes…)
 - [ ] Abonnements (Stripe)

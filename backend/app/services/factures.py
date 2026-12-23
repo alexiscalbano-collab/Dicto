@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Devis, Entreprise, Facture, Utilisateur
 from app.security import verifier_appartenance
-from app.services import facturx, pdf_facture, stockage
+from app.services import facturx, langues, pdf_facture, stockage
 from app.services.devis_enregistres import (
     COMPTES_DANS_LE_TOTAL,
     DetailTva,
@@ -125,6 +125,7 @@ class FactureDetail(FactureResume):
     annulee_par: dict | None  # facture annulée : {"id", "numero"} de l'avoir
     acomptes_deduits: list[AcompteDeduit]
     electronique: bool  # PDF avec le XML Factur-X (facture électronique) ; sinon PDF simple
+    langue: str  # fr = PDF en français seul ; sinon bilingue
 
 
 def avoir_de(db: Session, f: Facture) -> Facture | None:
@@ -187,6 +188,7 @@ def detail(f: Facture, db: Session) -> FactureDetail:
         total_ht=f.total_ht_centimes / 100, total_tva=f.total_tva_centimes / 100, detail_tva=detail_de(f),
         relances=f.relances or 0, relance_le=f.relance_le, envoye_le=f.envoye_le, envoye_a=f.envoye_a,
         electronique=f.facturx if f.facturx is not None else bool(f.emetteur.get("tva_intracom")),
+        langue=langues.valide(f.langue),
     )
 
 
@@ -244,7 +246,17 @@ def _base(d: Devis, data: Emission, aujourd_hui: date) -> dict:
         titre=d.titre, client_nom=d.client_nom, client_adresse=d.client_adresse, client_email=d.client_email,
         client_siren=data.client_siren or None, taux_tva=taux_applique(d),
         mention_exoneration=d.mention_exoneration, emetteur=_emetteur(e),
+        langue=langues.valide(d.langue),
     )
+
+
+def figer_traductions(champs: dict, traductions: dict | None) -> dict:
+    """Traductions utiles à la facture, figées comme le reste : celles du devis pour ses textes."""
+    if champs.get("langue", "fr") == "fr":
+        return {**champs, "traductions": None}
+    textes = [champs.get("titre"), champs.get("mention_exoneration"), *(l["libelle"] for l in champs["lignes"])]
+    gardees = {t: v for t, v in (traductions or {}).items() if t in textes}
+    return {**champs, "traductions": gardees or None}
 
 
 def figer(d: Devis, data: Emission, aujourd_hui: date, acomptes: list[Facture]) -> dict:
@@ -257,8 +269,8 @@ def figer(d: Devis, data: Emission, aujourd_hui: date, acomptes: list[Facture]) 
     montants = _totaux_lignes(lignes, taux_applique(d))
     deduits = [{"numero": a.numero, "date": a.date_emission.isoformat(), "ttc_centimes": a.total_ttc_centimes} for a in acomptes]
     reste = montants["total_ttc_centimes"] - sum(a["ttc_centimes"] for a in deduits)
-    return dict(**_base(d, data, aujourd_hui), type="facture", lignes=lignes, **montants,
-                acomptes_deduits=deduits or None, reste_a_payer_centimes=reste if deduits else None)
+    return figer_traductions(dict(**_base(d, data, aujourd_hui), type="facture", lignes=lignes, **montants,
+                                  acomptes_deduits=deduits or None, reste_a_payer_centimes=reste if deduits else None), d.traductions)
 
 
 def figer_acompte(d: Devis, pourcentage: float, aujourd_hui: date) -> dict:
@@ -266,18 +278,25 @@ def figer_acompte(d: Devis, pourcentage: float, aujourd_hui: date) -> dict:
     t = totaux(d)
     part = Decimal(str(pourcentage)) / 100
     lignes = []
+    traduites = dict(d.traductions or {})
+    L = langues.Bilingue(d.langue)
     for x in t.detail_tva:
         if x.base_ht == 0:
             continue
         ht = int((Decimal(str(x.base_ht)) * 100 * part).quantize(Decimal("1"), ROUND_HALF_UP))
         libelle = f"Acompte de {pourcentage:g} % sur le devis n° {d.numero}"
+        traduit = L.cle("acompte_ligne", p=f"{pourcentage:g}".replace(".", ","), n=d.numero)
         if len(t.detail_tva) > 1:
             libelle += f" (part à {x.taux:g} % de TVA)"
+            traduit += L.cle("acompte_part", t=f"{x.taux:g}".replace(".", ","))
+        if traduit:
+            traduites[libelle.replace(".", ",")] = traduit
         lignes.append({"libelle": libelle.replace(".", ","), "quantite": 1, "unite": "forfait", "taux_tva": x.taux,
                        "prix_unitaire_centimes": ht, "total_centimes": ht})
     base = _base(d, Emission(), aujourd_hui)
     base["date_execution"] = aujourd_hui
-    return dict(**base, type="acompte", pourcentage=pourcentage, lignes=lignes, **_totaux_lignes(lignes, taux_applique(d)))
+    return figer_traductions(dict(**base, type="acompte", pourcentage=pourcentage, lignes=lignes,
+                                  **_totaux_lignes(lignes, taux_applique(d))), traduites)
 
 
 def inserer(db: Session, entreprise_id: uuid.UUID, champs: dict) -> Facture:

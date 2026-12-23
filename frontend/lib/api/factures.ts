@@ -42,6 +42,7 @@ export type Facture = ResumeFacture & {
   annulee_par: { id: string; numero: string } | null;
   acomptes_deduits: { numero: string; date: string; ttc: number }[];
   electronique: boolean; // PDF avec le XML Factur-X (facture électronique) ; sinon PDF simple
+  langue: string; // fr = français seul ; sinon français + traduction (copiée du devis, figée)
 };
 
 export type FacturesDuDevis = {

@@ -153,6 +153,28 @@ test("pages légales accessibles sans compte", async ({ page }) => {
   }
 });
 
+test("langue du client : devis bilingue", async ({ page }) => {
+  await inscrire(page);
+  expect((await page.request.put("/api/entreprise", { data: PROFIL })).ok()).toBeTruthy();
+  const reponse = await page.request.post("/api/devis", {
+    data: {
+      titre: "Douche à l'italienne", client: "Mr Smith", adresse: "Balma", taux_tva: 10, dictee: "", suggestions: [],
+      lignes: [{ libelle: "Pose", quantite: 1, unite: "forfait", prix_unitaire: 600, statut: "valide" }],
+    },
+  });
+  const devis = await reponse.json();
+  await aller(page, `/devis/${devis.id}`);
+  await page.getByLabel("Langue du client").selectOption("en");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page.getByText("Devis enregistré.")).toBeVisible();
+  // Pas d'IA dans la CI : les lignes restent en français seul, et l'écran le dit
+  await expect(page.getByText("Traduction incomplète")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Langue du client")).toHaveValue("en");
+  const pdf = await page.request.get(`/api/devis/${devis.id}/pdf?apercu=true`);
+  expect(pdf.ok()).toBeTruthy();
+});
+
 test("devis → facture → payée", async ({ page }) => {
   await inscrire(page);
   // Le devis est créé par l'API (la dictée et l'IA ne tournent pas dans la CI)

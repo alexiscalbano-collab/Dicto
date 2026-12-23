@@ -226,6 +226,9 @@ class Devis(Base):
     # Obligatoire dès qu'une ligne est à 0 % sans franchise : « Exonération de TVA, article 261-4-4° du CGI »…
     mention_exoneration: Mapped[str | None] = mapped_column(String(200), nullable=True)
     suggestions: Mapped[list] = mapped_column(JSON, default=list)  # [{"libelle", "raison"}]
+    # Langue du client : le PDF est bilingue (français + cette langue) ; traductions des textes saisis {français: traduction}
+    langue: Mapped[str] = mapped_column(String(5), default="fr", server_default="fr")
+    traductions: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=maintenant, onupdate=maintenant)
 
@@ -310,6 +313,8 @@ class Facture(Base):
     total_tva_centimes: Mapped[int] = mapped_column(Integer)
     total_ttc_centimes: Mapped[int] = mapped_column(Integer)
     emetteur: Mapped[dict] = mapped_column(JSON)  # informations de l'entreprise au jour de l'émission
+    langue: Mapped[str] = mapped_column(String(5), default="fr", server_default="fr")  # copiée du devis, figée
+    traductions: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # figées à l'émission
     envoye_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     envoye_a: Mapped[str | None] = mapped_column(String(254), nullable=True)
     relances: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # relances de paiement envoyées

@@ -13,9 +13,10 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.metiers import profil
 from app.models import Devis, Document, Entreprise, LigneDevis, Utilisateur
 from app.security import LimiteurTentatives, verifier_appartenance
-from app.services import pdf_devis, stockage
+from app.services import langues, pdf_devis, stockage
 from app.services.devis import nombres
 from app.services.entreprise import champs_manquants, valeur
 
@@ -23,6 +24,7 @@ StatutLigne = Literal["ok", "valide", "a_verifier", "a_completer"]
 StatutDevis = Literal["brouillon", "envoye", "accepte", "refuse"]
 COMPTES_DANS_LE_TOTAL = ("ok", "valide")
 TauxTva = Literal[0.0, 2.1, 5.5, 10.0, 20.0]
+Langue = Literal["fr", "en", "es", "de", "it", "pt"]  # les clés de langues.LANGUES
 
 
 class SourceEntree(BaseModel):
@@ -57,6 +59,7 @@ class DevisEntree(BaseModel):
     mention_exoneration: str = Field(default="", max_length=200)
     lignes: list[LigneEntree] = Field(default_factory=list, max_length=100)
     suggestions: list[Suggestion] = Field(default_factory=list, max_length=10)
+    langue: Langue | None = None  # langue du client (PDF bilingue) ; vide = inchangée
 
 
 class Creation(DevisEntree):
@@ -129,6 +132,8 @@ class DevisDetail(DevisResume):
     refuse_le: datetime | None
     refus_motif: str | None
     a_completer_avant_envoi: list[str]  # vide quand le PDF peut partir
+    langue: str  # fr = PDF en français seul ; sinon PDF bilingue
+    traduction_complete: bool  # tous les textes saisis ont leur traduction (sinon ils restent en français seul)
     lignes: list[LigneSortie]
     suggestions: list[Suggestion]
 
@@ -210,7 +215,24 @@ def detail(d: Devis) -> DevisDetail:
                         and _utc(d.lien_expire_le) > datetime.now(timezone.utc)),
         relance_le=d.relance_le, signe_le=d.signe_le, signe_par=d.signe_par, refuse_le=d.refuse_le, refus_motif=d.refus_motif,
         lignes=lignes, suggestions=[Suggestion(**s) for s in (d.suggestions or [])],
+        langue=langues.valide(d.langue),
+        traduction_complete=all(t in (d.traductions or {}) for t in textes_a_traduire(d)) if langues.valide(d.langue) != "fr" else True,
     )
+
+
+def textes_a_traduire(d: Devis) -> list[str]:
+    """Textes saisis qui apparaissent sur le PDF (les intitulés fixes sont traduits dans services/langues.py)."""
+    e = d.entreprise
+    textes = [d.titre, d.delai or "", d.mention_exoneration or "", *(l.libelle for l in d.lignes)]
+    textes.append(valeur(e, "conditions_paiement") or "")
+    if profil(valeur(e, "metier")).dechets:
+        textes.append(valeur(e, "gestion_dechets") or "")
+    return [t.strip() for t in textes if t and t.strip()]
+
+
+def traduire(d: Devis) -> None:
+    """Complète les traductions des textes saisis (appel au modèle de langage pour ceux qui manquent)."""
+    d.traductions, _ = langues.completer(d.traductions, textes_a_traduire(d), d.langue)
 
 
 def _utc(dt: datetime) -> datetime:
@@ -258,6 +280,8 @@ def appliquer(d: Devis, data: DevisEntree, db: Session, user: Utilisateur) -> No
     d.taux_tva = float(data.taux_tva)
     d.mention_exoneration = data.mention_exoneration.strip() or None
     d.suggestions = [s.model_dump() for s in data.suggestions if s.libelle.strip()]
+    if data.langue:
+        d.langue = data.langue
     d.lignes.clear()
     db.flush()
     for i, l in enumerate(data.lignes):
@@ -315,7 +339,8 @@ def pdf_du_devis(d: Devis, apercu: list[str] | None = None) -> bytes:
     logo = None
     if e.logo and stockage.chemin_absolu(e.logo).exists():
         logo = stockage.chemin_absolu(e.logo).read_bytes()
-    return pdf_devis.generer(d, e, totaux(d), logo, valeur, total_ligne, taux_ligne, apercu=apercu)
+    return pdf_devis.generer(d, e, totaux(d), logo, valeur, total_ligne, taux_ligne, apercu=apercu,
+                             langue=langues.Bilingue(d.langue, d.traductions))
 
 
 def nom_fichier_pdf(d: Devis) -> str:

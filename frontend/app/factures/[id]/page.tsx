@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { BarreNavigation } from "@/components/BarreNavigation";
 import { Protege } from "@/components/Protege";
 import { Bouton, Champ, Erreur } from "@/components/ui";
-import { facturesApi, NOMS_FACTURE, STATUTS_FACTURE, type Facture } from "@/lib/api";
+import { facturesApi, LANGUES, NOMS_FACTURE, STATUTS_FACTURE, type Facture } from "@/lib/api";
 import { ecrireNombre, euros } from "@/lib/devis";
 
 const date = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -182,6 +182,11 @@ function Fiche({ id }: { id: string }) {
           Ajoutez-le dans{" "}
           <Link href="/entreprise" className="font-semibold underline">Mon entreprise</Link> pour que vos prochaines
           factures soient électroniques.
+        </p>
+      )}
+      {facture.langue !== "fr" && (
+        <p className="text-sm text-texte-doux">
+          PDF bilingue : français et {LANGUES.find((l) => l.code === facture.langue)?.nom.split(" (")[0].toLowerCase() ?? facture.langue}.
         </p>
       )}
       {facture.type !== "avoir" && !facture.annulee_par && (

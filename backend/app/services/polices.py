@@ -14,10 +14,12 @@ from reportlab.platypus.tables import CellStyle
 DOSSIER = Path(__file__).resolve().parent.parent / "polices"
 NORMAL = "Liberation"
 GRAS = "Liberation-Gras"
+ITALIQUE = "Liberation-Italique"  # les traductions des documents bilingues
 
 pdfmetrics.registerFont(TTFont(NORMAL, str(DOSSIER / "LiberationSans-Regular.ttf")))
 pdfmetrics.registerFont(TTFont(GRAS, str(DOSSIER / "LiberationSans-Bold.ttf")))
-pdfmetrics.registerFontFamily(NORMAL, normal=NORMAL, bold=GRAS, italic=NORMAL, boldItalic=GRAS)
+pdfmetrics.registerFont(TTFont(ITALIQUE, str(DOSSIER / "LiberationSans-Italic.ttf")))
+pdfmetrics.registerFontFamily(NORMAL, normal=NORMAL, bold=GRAS, italic=ITALIQUE, boldItalic=GRAS)
 
 # Polices par défaut de reportlab (Helvetica, non embarquée : refusée en PDF/A) : celle de départ de chaque
 # page et celle des cellules de tableau, posée même quand la cellule ne contient que des paragraphes
@@ -27,7 +29,8 @@ CellStyle.fontname = NORMAL
 
 # Caractères que la police ne sait pas dessiner (émojis, ✓…) : sans ce filtre, ils sortent en case vide, ce que
 # PDF/A interdit (glyphe .notdef). Quelques-uns ont un équivalent lisible ; les autres sont retirés.
-_GLYPHES = set(pdfmetrics.getFont(NORMAL).face.charToGlyph) & set(pdfmetrics.getFont(GRAS).face.charToGlyph)
+_GLYPHES = (set(pdfmetrics.getFont(NORMAL).face.charToGlyph) & set(pdfmetrics.getFont(GRAS).face.charToGlyph)
+            & set(pdfmetrics.getFont(ITALIQUE).face.charToGlyph))
 _EQUIVALENTS = {"✓": "oui", "✔": "oui", "✗": "non", "✘": "non", "→": "->", "⇒": "=>", "≥": ">=", "≤": "<="}
 
 

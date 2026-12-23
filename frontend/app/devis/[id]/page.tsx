@@ -12,10 +12,12 @@ import { Bouton, Champ, Erreur } from "@/components/ui";
 import {
   devisApi,
   facturesApi,
+  LANGUES,
   NOMS_FACTURE,
   STATUTS_FACTURE,
   type DevisEnregistre,
   type FacturesDuDevis,
+  type Langue,
   type LigneEnregistree,
   type StatutDevis,
   type StatutLigne,
@@ -63,6 +65,7 @@ type Edition = {
   delai: string;
   taux_tva: number;
   mention_exoneration: string;
+  langue: Langue;
   statut: StatutDevis;
   lignes: LigneEdition[];
   suggestions: { libelle: string; raison: string }[];
@@ -80,6 +83,7 @@ function versEdition(d: DevisEnregistre): Edition {
     delai: d.delai,
     taux_tva: d.taux_tva,
     mention_exoneration: d.mention_exoneration,
+    langue: d.langue,
     statut: d.statut,
     suggestions: d.suggestions,
     lignes: d.lignes.map((l) => ({
@@ -119,6 +123,7 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
   const [reference, setReference] = useState(""); // dernier état enregistré, pour savoir s'il y a des changements
   const [erreur, setErreur] = useState<string | null>(null);
   const [enregistrement, setEnregistrement] = useState(false);
+  const [traduction, setTraduction] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [introuvable, setIntrouvable] = useState(false);
 
@@ -227,6 +232,21 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
     }
   }
 
+  async function retraduire() {
+    setErreur(null);
+    setTraduction(true);
+    try {
+      const d = await devisApi.traduire(id);
+      setDevis(d);
+      setMessage(d.traduction_complete ? "Traduction terminée." : null);
+      if (!d.traduction_complete) setErreur("L'IA ne répond toujours pas. Réessayez dans un moment.");
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "La traduction a échoué.");
+    } finally {
+      setTraduction(false);
+    }
+  }
+
   async function supprimer() {
     if (!window.confirm(`Supprimer définitivement le devis ${devis!.numero} ?`)) return;
     try {
@@ -275,7 +295,47 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
         <Champ label={profil.lieu} id="adresse" value={edition.adresse} onChange={(e) => changer({ adresse: e.target.value })} maxLength={200} placeholder={profil.lieuExemple} />
         <Champ label="E-mail du client" id="client_email" type="email" value={edition.client_email} onChange={(e) => changer({ client_email: e.target.value })} maxLength={254} placeholder="Pour lui envoyer le devis" />
         <Champ label={profil.delai} id="delai" value={edition.delai} onChange={(e) => changer({ delai: e.target.value })} maxLength={200} placeholder={profil.delaiExemple} />
+        <div className="flex flex-col gap-1">
+          <label htmlFor="langue" className="text-sm font-medium">
+            Langue du client
+          </label>
+          <select
+            id="langue"
+            value={edition.langue}
+            onChange={(e) => changer({ langue: e.target.value as Langue })}
+            className="min-h-11 rounded-lg border border-bordure bg-white px-3"
+            aria-describedby="aide-langue"
+          >
+            {LANGUES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.nom}
+              </option>
+            ))}
+          </select>
+          <p id="aide-langue" className="text-xs text-texte-doux">
+            {edition.langue === "fr"
+              ? "Pour un client qui ne parle pas français : le devis et la facture restent en français, comme la loi l'exige, avec la traduction en dessous."
+              : "Devis, facture et e-mail en français avec la traduction en dessous. Vos lignes sont traduites à l'enregistrement."}
+          </p>
+        </div>
       </section>
+
+      {devis.langue !== "fr" && !devis.traduction_complete && reference === JSON.stringify(edition) && (
+        <div role="status" className="flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p>
+            <strong>Traduction incomplète</strong> : l&apos;IA n&apos;a pas répondu. Les textes non traduits restent en français
+            seul sur le PDF (il reste valable).
+          </p>
+          <button
+            type="button"
+            onClick={retraduire}
+            disabled={traduction}
+            className="min-h-11 self-start rounded-lg border border-amber-300 bg-white px-4 font-semibold disabled:opacity-60"
+          >
+            {traduction ? "Traduction…" : "Réessayer la traduction"}
+          </button>
+        </div>
+      )}
 
       {totaux.aRevoir > 0 && (
         <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

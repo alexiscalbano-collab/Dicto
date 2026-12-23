@@ -6,6 +6,17 @@ import type { LigneDevis } from "./dictee";
 export type StatutLigne = LigneDevis["statut"] | "valide";
 export type StatutDevis = "brouillon" | "envoye" | "accepte" | "refuse";
 
+/** Langue du client : le PDF reste en français (obligatoire) avec la traduction en dessous. */
+export const LANGUES = [
+  { code: "fr", nom: "Français seul" },
+  { code: "en", nom: "Anglais (English)" },
+  { code: "es", nom: "Espagnol (Español)" },
+  { code: "de", nom: "Allemand (Deutsch)" },
+  { code: "it", nom: "Italien (Italiano)" },
+  { code: "pt", nom: "Portugais (Português)" },
+] as const;
+export type Langue = (typeof LANGUES)[number]["code"];
+
 export type DetailTva = { taux: number; base_ht: number; tva: number };
 export type LigneEnregistree = Omit<LigneDevis, "statut" | "source"> & {
   id: string;
@@ -48,6 +59,8 @@ export type DevisEnregistre = ResumeDevis & {
   refuse_le: string | null;
   refus_motif: string | null;
   a_completer_avant_envoi: string[];
+  langue: Langue;
+  traduction_complete: boolean; // sinon, des textes saisis restent en français seul sur le PDF
   lignes: LigneEnregistree[];
   suggestions: { libelle: string; raison: string }[];
 };
@@ -61,6 +74,7 @@ export type DevisAEnregistrer = {
   delai?: string;
   taux_tva: number;
   mention_exoneration?: string;
+  langue?: Langue;
   lignes: {
     libelle: string;
     quantite: number;
@@ -80,6 +94,7 @@ export const devisApi = {
   creer: (devis: DevisAEnregistrer & { dictee: string }) => api<DevisEnregistre>("/devis", { method: "POST", json: devis }),
   modifier: (id: string, devis: DevisAEnregistrer & { statut: StatutDevis }) =>
     api<DevisEnregistre>(`/devis/${id}`, { method: "PUT", json: devis }),
+  traduire: (id: string) => api<DevisEnregistre>(`/devis/${id}/traduire`, { method: "POST" }),
   supprimer: (id: string) => api<void>(`/devis/${id}`, { method: "DELETE" }),
   urlPdf: (id: string, apercu = false) => `${API}/devis/${id}/pdf${apercu ? "?apercu=true" : ""}`,
   envoyer: (id: string, envoi: { email: string; message: string; copie: boolean }) =>
