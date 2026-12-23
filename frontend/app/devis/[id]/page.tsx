@@ -35,6 +35,7 @@ import {
 } from "@/lib/devis";
 import { metier, type ProfilMetier } from "@/lib/metiers";
 import { mentionFranchise } from "@/lib/legal";
+import { locale } from "@/lib/i18n/format";
 
 const OPTIONS_TVA = (batiment: boolean) => [
   { valeur: 20, label: "20 % (taux normal)" },
@@ -377,8 +378,8 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
             {edition.suggestions.map((s) => (
               <li key={s.libelle} className="flex items-center justify-between gap-3">
                 <span className="text-sm">
-                  <span className="font-semibold">{s.libelle}</span>
-                  {s.raison && <span className="block text-texte-doux">{s.raison}</span>}
+                  <span className="font-semibold"><span translate="no">{s.libelle}</span></span>
+                  {s.raison && <span className="block text-texte-doux"><span translate="no">{s.raison}</span></span>}
                 </span>
                 <button
                   onClick={() => ajouterLigne(s.libelle)}
@@ -483,7 +484,7 @@ function Editeur({ id, profil }: { id: string; profil: ProfilMetier }) {
       {devis.dictee && (
         <details className="rounded-2xl border border-bordure bg-white p-4 text-sm">
           <summary className="cursor-pointer font-semibold">Ce que vous avez dicté</summary>
-          <p className="mt-2 whitespace-pre-line text-texte-doux">{devis.dictee}</p>
+          <p className="mt-2 whitespace-pre-line text-texte-doux"><span translate="no">{devis.dictee}</span></p>
         </details>
       )}
 
@@ -740,8 +741,8 @@ function PdfEtEnvoi({ devis, modifie, apresEnvoi }: { devis: DevisEnregistre; mo
       {modifie && <p className="text-sm text-texte-doux">Enregistrez vos modifications pour qu&apos;elles apparaissent dans le PDF.</p>}
       {devis.envoye_le && !succes && (
         <p className="text-sm text-texte-doux">
-          Envoyé à {devis.envoye_a} le {new Date(devis.envoye_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.
-          {devis.relance_le && ` Relancé le ${new Date(devis.relance_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`}
+          Envoyé à {devis.envoye_a} le {new Date(devis.envoye_le).toLocaleDateString(locale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.
+          {devis.relance_le && ` Relancé le ${new Date(devis.relance_le).toLocaleDateString(locale(), { day: "numeric", month: "long" })}.`}
         </p>
       )}
       {succes && (
@@ -753,7 +754,7 @@ function PdfEtEnvoi({ devis, modifie, apresEnvoi }: { devis: DevisEnregistre; mo
       {devis.signe_le && (
         <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-900">
           <strong>Accepté en ligne</strong> par {devis.signe_par} le{" "}
-          {new Date(devis.signe_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}.
+          {new Date(devis.signe_le).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}.
           Le devis ne se modifie plus.
         </p>
       )}

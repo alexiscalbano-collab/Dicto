@@ -7,6 +7,7 @@ import { BarreNavigation } from "@/components/BarreNavigation";
 import { Protege } from "@/components/Protege";
 import { Bouton, Champ, Erreur } from "@/components/ui";
 import { equipeApi, type Equipe } from "@/lib/api";
+import { locale } from "@/lib/i18n/format";
 
 export default function PageEquipe() {
   return (
@@ -95,7 +96,7 @@ function GestionEquipe() {
             <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
                 <p className="truncate font-medium">
-                  {m.email}
+                  <span translate="no">{m.email}</span>
                   {m.moi && <span className="text-texte-doux"> (vous)</span>}
                 </p>
                 <p className="text-sm text-texte-doux">{m.role === "patron" ? "Responsable" : "Employé"}</p>
@@ -124,8 +125,8 @@ function GestionEquipe() {
             {equipe.invitations.map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{i.email}</p>
-                  <p className="text-sm text-texte-doux">Valable jusqu&apos;au {new Date(i.expire_le).toLocaleDateString("fr-FR")}</p>
+                  <p className="truncate font-medium"><span translate="no">{i.email}</span></p>
+                  <p className="text-sm text-texte-doux">Valable jusqu&apos;au {new Date(i.expire_le).toLocaleDateString(locale())}</p>
                 </div>
                 <button type="button" disabled={chargement} onClick={() => lancer(() => equipeApi.annuler(i.id))} className="min-h-11 shrink-0 text-sm font-medium text-red-700">
                   Annuler

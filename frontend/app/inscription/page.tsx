@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { BoutonsSSO } from "@/components/BoutonsSSO";
+import { ChoixLangue } from "@/components/ChoixLangue";
 import { CaseConditions } from "@/components/CaseConditions";
 import { ConfirmationEmail } from "@/components/ConfirmationEmail";
 import { LiensLegaux } from "@/components/PageLegale";
@@ -58,7 +59,8 @@ export default function Inscription() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-8 bg-white px-6 py-16">
+    <main className="relative mx-auto flex min-h-screen max-w-sm flex-col gap-8 bg-white px-6 py-16">
+      <ChoixLangue className="absolute right-4 top-4" />
       <div className="flex flex-col items-center gap-4 text-center">
         <Logo grand />
         <div>

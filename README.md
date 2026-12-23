@@ -11,6 +11,7 @@ Artisans du bâtiment, cabinets d'expertise comptable, avocats, notaires et juri
 - 🎤 Dictée vocale et transcription automatique
 - 📂 Envoi de ses documents (PDF même scannés, Excel, Word, CSV, photos) et lecture automatique du texte
 - 📄 Devis généré à partir de ses propres prix (RAG), TVA par ligne, puis facture, acompte ou avoir en un clic, au format Factur-X (facture électronique)
+- 🗣️ Interface en 6 langues (français, anglais, espagnol, allemand, italien, portugais), au choix en haut de la page de connexion et de l'accueil
 - 🌍 Devis, factures et e-mails bilingues pour un client étranger : français + anglais, espagnol, allemand, italien ou portugais
 - ✍️ Le client accepte le devis en ligne, sans compte ; relances automatiques des devis et des factures
 - 👥 Plusieurs personnes par entreprise (le patron invite ses employés)
@@ -427,6 +428,20 @@ Le PDF et l'envoi sont refusés tant que le devis a des lignes à revoir, pas de
 information obligatoire dans « Mon entreprise ». Envois limités à 30 par heure et par entreprise.
 Sans `SMTP_HOST` dans le `.env`, l'e-mail s'affiche dans le terminal de l'API, avec le nom de la pièce jointe.
 
+### Langue de l'interface
+
+L'interface existe en français, anglais, espagnol, allemand, italien et portugais. La langue se choisit en haut
+des pages de connexion, d'inscription, d'accueil et d'acceptation d'un devis ; à la première visite, c'est celle
+du navigateur si elle est proposée. Le choix est gardé dans le navigateur.
+
+Les écrans restent écrits en français : `components/Traduction.tsx` remplace à l'affichage chaque texte par sa
+traduction, prise dans un dictionnaire par langue (`lib/i18n/dicos/`, { texte français : traduction }), et suit
+les changements faits par React. Un texte absent du dictionnaire reste en français, l'écran ne casse pas. Ce que
+les utilisateurs saisissent (clients, lignes, documents, réponses de l'assistant) est marqué `translate="no"` et
+n'est jamais traduit. Dates et montants suivent la langue (`lib/i18n/format.ts`). Les pages légales restent en
+français, avec une note qui le signale. Ajouter une langue : un dictionnaire de plus, et son code dans
+`lib/i18n/langues.ts`.
+
 ### Langue du client
 
 Pour un client qui ne parle pas français, on choisit sa langue sur le devis : anglais, espagnol, allemand, italien
@@ -587,6 +602,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 - [x] Application installable (PWA)
 - [x] Préparation de la mise en ligne (Docker, https, sauvegardes, alertes)
 - [x] Devis et factures bilingues (français + langue du client)
+- [x] Interface en 6 langues
 - [ ] Mise en ligne sur un serveur (OVH)
 - [ ] Tests avec de vrais utilisateurs (artisans, comptables, juristes…)
 - [ ] Abonnements (Stripe)

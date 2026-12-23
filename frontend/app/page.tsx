@@ -7,6 +7,7 @@ import { Demarrage } from "@/components/Demarrage";
 import { ListeDevis } from "@/components/ListeDevis";
 import { Protege } from "@/components/Protege";
 import { Logo } from "@/components/ui";
+import { ChoixLangue } from "@/components/ChoixLangue";
 import { metier } from "@/lib/metiers";
 
 function initiales(nom: string) {
@@ -28,6 +29,7 @@ export default function Accueil() {
                 <Logo />
                 <span className="text-lg font-bold">Dicto</span>
               </span>
+              <ChoixLangue className="ml-auto mr-3" />
               <Link
                 href="/securite"
                 aria-label="Mon compte et sécurité"
@@ -44,7 +46,7 @@ export default function Accueil() {
             )}
 
             <div>
-              <p className="text-sm text-texte-doux">Bonjour, {moi.entreprise}</p>
+              <p className="text-sm text-texte-doux">Bonjour, <span translate="no">{moi.entreprise}</span></p>
               <h1 className="text-2xl font-bold">Que voulez-vous faire ?</h1>
             </div>
 

@@ -153,6 +153,19 @@ test("pages légales accessibles sans compte", async ({ page }) => {
   }
 });
 
+test("langue de l'interface : choix sur la page de connexion, gardé ensuite", async ({ page }) => {
+  await aller(page, "/connexion");
+  await page.getByRole("combobox").first().selectOption("en");
+  await expect(page.getByRole("heading", { name: "Sign in to Dicto" })).toBeVisible();
+  await expect(page.getByLabel("Email address")).toBeVisible();
+  await page.reload();
+  await pret(page);
+  await expect(page.getByRole("heading", { name: "Sign in to Dicto" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.getByRole("combobox").first().selectOption("fr");
+  await expect(page.getByRole("heading", { name: "Connexion à Dicto" })).toBeVisible();
+});
+
 test("langue du client : devis bilingue", async ({ page }) => {
   await inscrire(page);
   expect((await page.request.put("/api/entreprise", { data: PROFIL })).ok()).toBeTruthy();

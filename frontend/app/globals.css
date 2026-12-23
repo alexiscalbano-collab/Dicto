@@ -32,3 +32,8 @@ body {
   color: var(--color-primaire);
   text-decoration: underline;
 }
+
+/* Le temps de traduire l'interface (components/Traduction.tsx) : pas de flash en français */
+html[data-traduction="attente"] body {
+  visibility: hidden;
+}

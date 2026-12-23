@@ -6,9 +6,10 @@ import { useEffect, useState } from "react";
 import { Bouton, Champ, Erreur } from "@/components/ui";
 import { prixApi, type ComparaisonPrix, type DevisEnregistre, type EtatPrix, type OffrePrix } from "@/lib/api";
 import { euros } from "@/lib/devis";
+import { locale } from "@/lib/i18n/format";
 
-const dateCourte = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
-const coefTexte = (k: number) => `× ${k.toLocaleString("fr-FR")}`;
+const dateCourte = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" });
+const coefTexte = (k: number) => `× ${k.toLocaleString(locale())}`;
 
 function remise(o: OffrePrix): number | null {
   const paye = o.prix_ht ?? o.prix_ttc;

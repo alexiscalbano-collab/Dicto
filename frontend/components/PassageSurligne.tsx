@@ -64,7 +64,7 @@ export function PassageSurligne({ contenu, question }: { contenu: string; questi
   });
 
   return (
-    <div ref={boite} className="relative max-h-40 overflow-auto text-sm whitespace-pre-wrap text-encre">
+    <div ref={boite} translate="no" className="relative max-h-40 overflow-auto text-sm whitespace-pre-wrap text-encre">
       {lignes.map((l, i) => (
         <span
           key={i}

@@ -4,9 +4,10 @@ import { useState } from "react";
 
 import { PassageSurligne } from "@/components/PassageSurligne";
 import type { DevisPropose as Devis, LigneDevis } from "@/lib/api";
+import { formatNombre } from "@/lib/i18n/format";
 
-const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
-const nombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+const euros = formatNombre({ style: "currency", currency: "EUR" });
+const nombre = formatNombre({ maximumFractionDigits: 2 });
 
 const BADGES: Record<LigneDevis["statut"], { texte: string; style: string }> = {
   ok: { texte: "Prix vérifié", style: "bg-green-100 text-green-800" },
@@ -21,7 +22,7 @@ export function DevisPropose({ devis }: { devis: Devis }) {
       <div className="rounded-2xl border border-bordure bg-white p-4">
         <p className="text-xs font-semibold tracking-wide text-texte-doux uppercase">Brouillon de devis</p>
         <h2 id="titre-devis" className="text-xl font-bold">
-          {devis.titre}
+          <span translate="no">{devis.titre}</span>
         </h2>
         <p className="text-sm text-texte-doux">
           {devis.client || "Client non précisé"}
@@ -73,8 +74,8 @@ export function DevisPropose({ devis }: { devis: Devis }) {
           <ul className="flex flex-col gap-2 text-sm">
             {devis.suggestions.map((s) => (
               <li key={s.libelle}>
-                <span className="font-semibold">{s.libelle}</span>
-                {s.raison && <span className="block text-texte-doux">{s.raison}</span>}
+                <span className="font-semibold"><span translate="no">{s.libelle}</span></span>
+                {s.raison && <span className="block text-texte-doux"><span translate="no">{s.raison}</span></span>}
               </li>
             ))}
           </ul>
@@ -90,7 +91,7 @@ function Ligne({ ligne: l }: { ligne: LigneDevis }) {
   return (
     <li className="flex flex-col gap-2 p-4">
       <div className="flex items-start justify-between gap-3">
-        <p className="font-semibold">{l.libelle}</p>
+        <p className="font-semibold"><span translate="no">{l.libelle}</span></p>
         <p className={`shrink-0 font-semibold tabular-nums ${l.statut === "a_verifier" ? "text-texte-doux" : ""}`}>
           {l.statut === "a_completer" ? "—" : euros.format(l.total_ht)}
         </p>

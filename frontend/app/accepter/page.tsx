@@ -5,6 +5,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 
+import { ChoixLangue } from "@/components/ChoixLangue";
 import { LiensLegaux } from "@/components/PageLegale";
 import { Bouton, Carte, Champ, Erreur } from "@/components/ui";
 import { acceptationApi, type DevisPublic } from "@/lib/api";
@@ -83,14 +84,15 @@ export default function Accepter() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col gap-6 bg-white px-6 py-10">
+    <main className="relative mx-auto flex min-h-screen max-w-xl flex-col gap-6 bg-white px-6 py-10">
+      <ChoixLangue className="self-end" />
       <div>
-        <p className="text-texte-doux">{devis.entreprise}</p>
+        <p className="text-texte-doux"><span translate="no">{devis.entreprise}</span></p>
         <h1 className="text-2xl font-bold">
-          Devis n° {devis.numero} — {devis.titre}
+          Devis n° {devis.numero} — <span translate="no">{devis.titre}</span>
         </h1>
         <p className="text-texte-doux">
-          Pour {devis.client}
+          Pour <span translate="no">{devis.client}</span>
           {devis.adresse ? `, ${devis.adresse}` : ""}
         </p>
       </div>
@@ -100,7 +102,7 @@ export default function Accepter() {
           {devis.lignes.map((l, i) => (
             <li key={i} className="flex justify-between gap-4">
               <span>
-                {l.libelle}{" "}
+                <span translate="no">{l.libelle}</span>{" "}
                 <span className="text-texte-doux">
                   ({String(l.quantite).replace(".", ",")} {l.unite} × {euros.format(l.prix_unitaire)})
                 </span>
@@ -134,7 +136,7 @@ export default function Accepter() {
 
       {devis.statut === "accepte" ? (
         <div className="rounded-lg bg-green-50 p-4 text-green-900" role="status">
-          Devis accepté le {devis.signe_le ? dateCourte(devis.signe_le) : ""} par {devis.signe_par}. {devis.entreprise} a été
+          Devis accepté le {devis.signe_le ? dateCourte(devis.signe_le) : ""} par <span translate="no">{devis.signe_par}</span>. {devis.entreprise} a été
           prévenu.
         </div>
       ) : refus ? (

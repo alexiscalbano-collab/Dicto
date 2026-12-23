@@ -9,8 +9,9 @@ import { Protege } from "@/components/Protege";
 import { Bouton, Champ, Erreur } from "@/components/ui";
 import { facturesApi, LANGUES, NOMS_FACTURE, STATUTS_FACTURE, type Facture } from "@/lib/api";
 import { ecrireNombre, euros } from "@/lib/devis";
+import { locale } from "@/lib/i18n/format";
 
-const date = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+const date = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
 
 export default function PageFacture() {
   const { id } = useParams<{ id: string }>();
@@ -65,9 +66,9 @@ function Fiche({ id }: { id: string }) {
       </header>
 
       <section className="flex flex-col gap-1 rounded-2xl border border-bordure bg-white p-4 text-sm">
-        <p className="text-base font-semibold">{facture.titre}</p>
+        <p className="text-base font-semibold"><span translate="no">{facture.titre}</span></p>
         <p>
-          {facture.client}
+          <span translate="no">{facture.client}</span>
           {facture.client_siren ? ` · SIREN ${facture.client_siren}` : ""}
         </p>
         {facture.adresse && <p className="text-texte-doux">{facture.adresse}</p>}
@@ -114,7 +115,7 @@ function Fiche({ id }: { id: string }) {
           {facture.lignes.map((l, i) => (
             <li key={i} className="flex justify-between gap-3 px-4 py-3 text-sm">
               <span>
-                {l.libelle}
+                <span translate="no">{l.libelle}</span>
                 <span className="block text-texte-doux">
                   {ecrireNombre(l.quantite)} {l.unite} × {euros.format(l.prix_unitaire)}
                 </span>

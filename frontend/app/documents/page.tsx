@@ -7,6 +7,7 @@ import { PassageSurligne } from "@/components/PassageSurligne";
 import { Protege } from "@/components/Protege";
 import { Bouton, Erreur, Liste } from "@/components/ui";
 import { demarrageApi, documentsApi, type Categorie, type DocumentArtisan, type DocumentDetail, type ResultatRecherche } from "@/lib/api";
+import { locale } from "@/lib/i18n/format";
 
 const CATEGORIES: { valeur: Categorie; titre: string; exemple: string }[] = [
   { valeur: "tarifs", titre: "Vos tarifs", exemple: "vos prix de vente : grille de prix, taux horaire" },
@@ -27,7 +28,7 @@ function taille(octets: number) {
 }
 
 function date(iso: string) {
-  return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 }
 
 function Pastille({ extension }: { extension: string }) {
@@ -361,7 +362,7 @@ function PageDocuments() {
                   {e.etat === "en_cours" ? "⏳" : e.etat === "ok" ? "✓" : "✕"}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{e.nom}</span>
+                  <span className="block truncate font-medium"><span translate="no">{e.nom}</span></span>
                   <span className={e.etat === "erreur" ? "text-red-700" : "text-texte-doux"}>
                     {e.etat === "en_cours" ? "Envoi et lecture en cours…" : (e.message ?? "Ajouté et lu par l'IA")}
                   </span>
@@ -495,7 +496,7 @@ function LigneDocument({
       >
         <Pastille extension={doc.extension} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{doc.nom}</span>
+          <span className="block truncate font-semibold"><span translate="no">{doc.nom}</span></span>
           <span className="block text-sm text-texte-doux">
             {taille(doc.taille)} · {date(doc.created_at)}
           </span>
@@ -518,7 +519,7 @@ function LigneDocument({
           {doc.statut === "pret" && (
             <div className="flex flex-col gap-1">
               <p className="text-xs font-semibold text-texte-doux">
-                Texte lu par l&apos;IA ({doc.nb_caracteres.toLocaleString("fr-FR")} caractères)
+                Texte lu par l&apos;IA ({doc.nb_caracteres.toLocaleString(locale())} caractères)
               </p>
               <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg border border-bordure bg-white p-3 font-sans text-sm">
                 {detail ? detail.apercu : "Chargement…"}

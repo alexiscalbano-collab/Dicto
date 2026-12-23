@@ -64,10 +64,10 @@ function Liste() {
             <li key={f.id}>
               <Link href={`/factures/${f.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
                 <div className="min-w-0">
-                  <p className="truncate font-semibold">{f.titre}</p>
+                  <p className="truncate font-semibold"><span translate="no">{f.titre}</span></p>
                   <p className="truncate text-sm text-texte-doux">
                     {f.type !== "facture" ? `${NOMS_FACTURE[f.type]} · ` : ""}
-                    {f.client} · {f.numero} · {dateCourte(f.date_emission)}
+                    <span translate="no">{f.client}</span> · {f.numero} · {dateCourte(f.date_emission)}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">

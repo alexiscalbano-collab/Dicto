@@ -19,6 +19,7 @@ import {
   type Moi,
   type SessionAppareil,
 } from "@/lib/api";
+import { locale } from "@/lib/i18n/format";
 
 export default function Securite() {
   return (
@@ -33,7 +34,7 @@ export default function Securite() {
               <h1 className="text-lg font-semibold">Sécurité du compte</h1>
             </header>
             <p className="text-sm text-texte-doux">
-              Connecté en tant que <strong className="text-encre">{moi.email}</strong> ({moi.role}) · {moi.entreprise}
+              Connecté en tant que <strong className="text-encre"><span translate="no">{moi.email}</span></strong> ({moi.role}) · {moi.entreprise}
               <span className="block">
                 Formule {NOMS_FORMULE[moi.formule]}
                 {moi.formule_offerte ? " (offerte)" : ""}
@@ -554,7 +555,7 @@ function Appareils() {
                 {s.actuelle && <span className="ml-2 text-xs font-semibold text-green-700">cet appareil</span>}
               </p>
               <p className="text-sm text-texte-doux">
-                {new Date(s.derniere_activite).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}
+                {new Date(s.derniere_activite).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" })}
               </p>
             </div>
             {!s.actuelle && (

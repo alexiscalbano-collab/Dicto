@@ -89,7 +89,7 @@ function Conversation() {
       <ol className="flex flex-col gap-4" aria-live="polite">
         {echanges.map((e) => (
           <li key={e.id} className="flex flex-col gap-2">
-            <p className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-primaire px-4 py-2.5 text-white">{e.question}</p>
+            <p className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-primaire px-4 py-2.5 text-white"><span translate="no">{e.question}</span></p>
             {!e.reponse && !e.erreur && (
               <p role="status" className="flex items-center gap-2 self-start rounded-2xl border border-bordure bg-white px-4 py-3 text-sm text-texte-doux">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-blue-100 border-t-primaire" aria-hidden="true" />
@@ -154,7 +154,7 @@ function Reponse({ r, question }: { r: ReponseAssistant; question: string }) {
   const [ouverte, setOuverte] = useState<number | null>(null);
   return (
     <div className="flex max-w-[92%] flex-col gap-2 self-start rounded-2xl rounded-bl-md border border-bordure bg-white px-4 py-3">
-      <p className="whitespace-pre-line">{r.reponse}</p>
+      <p className="whitespace-pre-line"><span translate="no">{r.reponse}</span></p>
       {!r.trouve && (
         <Link href="/documents" className="text-sm font-semibold text-primaire underline">
           Ajouter un document
@@ -175,7 +175,7 @@ function Reponse({ r, question }: { r: ReponseAssistant; question: string }) {
                 aria-expanded={ouverte === i}
                 className="self-start text-left text-sm font-semibold text-primaire underline"
               >
-                {s.nom}
+                <span translate="no">{s.nom}</span>
                 {s.contexte && s.contexte !== s.nom ? ` · ${s.contexte.split(" · ").filter((x) => x !== s.nom).join(" · ")}` : ""}
               </button>
               {ouverte === i && <PassageSurligne contenu={s.extrait} question={aSurligner(question, r.reponse)} />}

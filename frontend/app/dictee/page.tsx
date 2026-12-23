@@ -513,7 +513,7 @@ function PrixTrouves({ texte, quoi }: { texte: string; quoi: string }) {
           {resultats.map((r, i) => (
             <li key={`${r.document_id}-${i}`} className="flex flex-col gap-1.5">
               <p className="text-sm font-semibold">
-                {r.nom}
+                <span translate="no">{r.nom}</span>
                 {sansNom(r) && <span className="font-normal text-texte-doux"> · {sansNom(r)}</span>}
               </p>
               <PassageSurligne contenu={r.contenu} question={cherche} />

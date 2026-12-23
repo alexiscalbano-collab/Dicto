@@ -2,9 +2,10 @@
 // Les totaux affichés pendant la saisie suivent les mêmes règles que l'API, qui reste la référence.
 
 import type { StatutDevis, StatutLigne } from "@/lib/api";
+import { formatNombre, locale } from "@/lib/i18n/format";
 
-export const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
-export const nombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
+export const euros = formatNombre({ style: "currency", currency: "EUR" });
+export const nombre = formatNombre({ maximumFractionDigits: 3 });
 
 export const BADGES_LIGNE: Record<StatutLigne, { texte: string; style: string }> = {
   ok: { texte: "Prix vérifié", style: "bg-green-100 text-green-800" },
@@ -69,5 +70,5 @@ export function calculerTotaux(
 }
 
 export function dateCourte(iso: string) {
-  return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  return new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { NoteLegale } from "@/components/NoteLegale";
 import { Logo } from "@/components/ui";
 import { A_COMPLETER, DATE_MISE_A_JOUR } from "@/lib/legal";
 
@@ -19,7 +20,8 @@ export function PageLegale({ titre, children }: { titre: string; children: React
         <h1 className="text-2xl font-bold">{titre}</h1>
         <p className="text-sm text-texte-doux">Dernière mise à jour : {DATE_MISE_A_JOUR}</p>
       </div>
-      <div className="texte-legal flex flex-col gap-4 leading-relaxed">{children}</div>
+      <NoteLegale />
+      <div className="texte-legal flex flex-col gap-4 leading-relaxed" translate="no">{children}</div>
       <LiensLegaux />
     </main>
   );

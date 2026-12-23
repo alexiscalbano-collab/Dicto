@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Pret } from "@/components/Pret";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { Traduction } from "@/components/Traduction";
+import { SCRIPT_AVANT_AFFICHAGE } from "@/lib/i18n/langues";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,9 +22,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="fr" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_AVANT_AFFICHAGE }} />
+      </head>
       <body className="min-h-screen font-sans">
-        {children}
+        <Traduction>{children}</Traduction>
         <ServiceWorker />
         <Pret />
       </body>
